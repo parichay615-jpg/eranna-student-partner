@@ -212,3 +212,57 @@ body.dark .tab.active {
     flex: 1;
   }
 }
+/* ERANNA AI V7 DASHBOARD */
+
+.v7-dashboard {
+  background: linear-gradient(135deg, #e4f8ed, #ffffff);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 25px;
+  margin-bottom: 25px;
+}
+
+.v7-dashboard > p {
+  color: var(--muted);
+}
+
+.v7-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 16px;
+  margin-top: 22px;
+}
+
+.v7-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: var(--shadow);
+}
+
+.v7-card h3 {
+  margin-top: 0;
+}
+
+.v7-card p {
+  color: var(--muted);
+}
+
+.v7-card button {
+  background: var(--primary);
+  color: white;
+  border: 0;
+  padding: 10px 15px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.v7-card button:hover {
+  background: var(--primary-dark);
+}
+
+body.dark .v7-dashboard {
+  background: linear-gradient(135deg, #183c2d, #18251f);
+}
