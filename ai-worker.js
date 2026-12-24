@@ -8,43 +8,51 @@ env.backends.onnx.wasm.numThreads = 1;
 let generator = null;
 
 async function loadModel() {
-  if (generator) return generator;
-
-  generator = await pipeline(
-    "text-generation",
-    "onnx-community/SmolLM2-135M-Instruct-ONNX-MHA",
-    {
-      dtype: "q4",
-      device: "wasm"
-    }
-  );
+  if (!generator) {
+    generator = await pipeline(
+      "text-generation",
+      "onnx-community/SmolLM2-135M-Instruct-ONNX-MHA",
+      {
+        dtype: "q4",
+        device: "wasm"
+      }
+    );
+  }
 
   return generator;
 }
 
 self.onmessage = async (event) => {
-  const { question } = event.data;
+  const { id, question } = event.data;
 
   try {
-    self.postMessage({ type: "loading" });
+    self.postMessage({ id, type: "loading" });
 
     const model = await loadModel();
 
-    self.postMessage({ type: "generating" });
+    self.postMessage({ id, type: "generating" });
 
     const result = await model(question, {
       max_new_tokens: 80,
-      temperature: 0.5,
-      do_sample: true
+      do_sample: false
     });
 
+    let answer = result[0].generated_text;
+
+    if (typeof answer === "string" &&
+        answer.startsWith(question)) {
+      answer = answer.slice(question.length);
+    }
+
     self.postMessage({
+      id,
       type: "result",
-      answer: result[0].generated_text
+      answer: String(answer).trim()
     });
 
   } catch (error) {
     self.postMessage({
+      id,
       type: "error",
       message: error.message
     });
