@@ -215,3 +215,177 @@ if ($("clearBtn")) {
     addMessage("Chat cleared!", "bot");
   });
 }
+// =====================================
+// VOICE ASSISTANT
+// =====================================
+
+if ($("voiceBtn")) {
+  $("voiceBtn").addEventListener("click", () => {
+    const SpeechRecognition =
+      window.SpeechRecognition ||
+      window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+      alert("Voice input is not supported in this browser.");
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = "en-IN";
+    recognition.interimResults = false;
+
+    recognition.onresult = event => {
+      $("question").value =
+        event.results[0][0].transcript;
+    };
+
+    recognition.onerror = () => {
+      alert("Voice recognition failed.");
+    };
+
+    recognition.start();
+  });
+}
+
+// =====================================
+// EXAM PREPARATION
+// =====================================
+
+if ($("examBtn")) {
+  $("examBtn").addEventListener("click", async () => {
+    const subject = $("subject").value.trim();
+    const topic = $("topic").value.trim();
+    const type = $("examType").value;
+    const button = $("examBtn");
+
+    if (!subject || !topic) {
+      alert("Enter subject and topic.");
+      return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Preparing...";
+
+    try {
+      const answer = await generateAI(
+        `Subject: ${subject}.
+         Topic: ${topic}.
+         Prepare a ${type} engineering exam answer.
+         Include definitions, explanations, formulas,
+         SI units and examples where relevant.`
+      );
+
+      $("examResult").textContent = answer;
+    } catch (error) {
+      $("examResult").textContent =
+        "Error: " + error.message;
+    } finally {
+      button.disabled = false;
+      button.textContent = "Prepare for Exam";
+    }
+  });
+}
+
+// =====================================
+// CODING ASSISTANT
+// =====================================
+
+if ($("codeBtn")) {
+  $("codeBtn").addEventListener("click", async () => {
+    const language = $("language").value;
+    const question = $("codeQuestion").value.trim();
+    const button = $("codeBtn");
+
+    if (!question) {
+      alert("Describe your coding problem.");
+      return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Solving...";
+
+    try {
+      const answer = await generateAI(
+        `Act as a beginner-friendly ${language} tutor.
+         Explain this problem step by step:
+         ${question}`
+      );
+
+      $("codeResult").textContent = answer;
+    } catch (error) {
+      $("codeResult").textContent =
+        "Error: " + error.message;
+    } finally {
+      button.disabled = false;
+      button.textContent = "Solve Coding Problem";
+    }
+  });
+}
+
+// =====================================
+// PDF READER
+// =====================================
+
+if ($("readPdfBtn")) {
+  $("readPdfBtn").addEventListener("click", async () => {
+    const file = $("pdfFile").files[0];
+    const button = $("readPdfBtn");
+
+    if (!file) {
+      alert("Please select a PDF file.");
+      return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Reading PDF...";
+    $("pdfResult").textContent = "Extracting PDF text...";
+
+    try {
+      const pdfjs = await import(
+        "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs"
+      );
+
+      pdfjs.GlobalWorkerOptions.workerSrc =
+        "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+
+      const buffer = await file.arrayBuffer();
+
+      const pdf = await pdfjs.getDocument({
+        data: new Uint8Array(buffer)
+      }).promise;
+
+      let fullText = "";
+
+      for (
+        let pageNumber = 1;
+        pageNumber <= Math.min(pdf.numPages, 30);
+        pageNumber++
+      ) {
+        const page = await pdf.getPage(pageNumber);
+        const content = await page.getTextContent();
+
+        fullText += content.items
+          .map(item => item.str)
+          .join(" ") + "\n";
+      }
+
+      if (!fullText.trim()) {
+        throw new Error("No selectable text found in PDF.");
+      }
+
+      const summary = await generateAI(
+        "Summarize these study materials with important points:\n" +
+        fullText.slice(0, 4000)
+      );
+
+      $("pdfResult").textContent = summary;
+
+    } catch (error) {
+      $("pdfResult").textContent =
+        "PDF error: " + error.message;
+    } finally {
+      button.disabled = false;
+      button.textContent = "Read PDF";
+    }
+  });
+}
