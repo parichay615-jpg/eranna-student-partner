@@ -816,3 +816,105 @@ loadHistory();
 setupAdvancedNotes();
 
 console.log("Eranna AI V6 initialized successfully.");
+/* ERANNA AI V6.1 - ENGINEERING STUDY LIBRARY */
+
+(function addEngineeringLibrary() {
+  const notesSection = document.getElementById("notes");
+
+  if (!notesSection || !window.engineeringLibrary) return;
+  if (document.getElementById("engineeringLibrary")) return;
+
+  const library = document.createElement("div");
+  library.id = "engineeringLibrary";
+  library.className = "result";
+
+  library.innerHTML = `
+    <h2>📚 Engineering Study Library</h2>
+    <p>Explore ready-made engineering notes and answers.</p>
+
+    <input id="librarySearch" type="search"
+      placeholder="Search subjects or topics...">
+
+    <select id="librarySubject">
+      <option value="all">All Subjects</option>
+    </select>
+
+    <div id="libraryResults"></div>
+  `;
+
+  notesSection.appendChild(library);
+
+  const search = library.querySelector("#librarySearch");
+  const subject = library.querySelector("#librarySubject");
+  const results = library.querySelector("#libraryResults");
+
+  const subjects = [...new Set(
+    window.engineeringLibrary.map(item => item.subject)
+  )];
+
+  subjects.forEach(name => {
+    const option = document.createElement("option");
+    option.value = name;
+    option.textContent = name;
+    subject.appendChild(option);
+  });
+
+  function renderLibrary() {
+    const query = search.value.toLowerCase();
+    const selectedSubject = subject.value;
+
+    const filtered = window.engineeringLibrary.filter(item => {
+      const matchesSearch =
+        item.topic.toLowerCase().includes(query) ||
+        item.subject.toLowerCase().includes(query) ||
+        item.content.toLowerCase().includes(query);
+
+      const matchesSubject =
+        selectedSubject === "all" ||
+        item.subject === selectedSubject;
+
+      return matchesSearch && matchesSubject;
+    });
+
+    results.replaceChildren();
+
+    if (!filtered.length) {
+      results.textContent = "No matching study notes found.";
+      return;
+    }
+
+    filtered.forEach(item => {
+      const card = document.createElement("article");
+      card.className = "library-card";
+
+      const heading = document.createElement("h3");
+      heading.textContent = item.topic;
+
+      const details = document.createElement("p");
+      details.textContent = item.subject + " • " + item.type;
+
+      const content = document.createElement("pre");
+      content.textContent = item.content;
+
+      const copy = document.createElement("button");
+      copy.textContent = "📋 Copy Answer";
+
+      copy.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(item.content);
+          copy.textContent = "✓ Copied";
+        } catch {
+          copy.textContent = "Copy unavailable";
+        }
+      });
+
+      card.append(heading, details, content, copy);
+      results.appendChild(card);
+    });
+  }
+
+  search.addEventListener("input", renderLibrary);
+  subject.addEventListener("change", renderLibrary);
+
+  renderLibrary();
+})();
