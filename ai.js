@@ -5,6 +5,7 @@ const $ = id => document.getElementById(id);
 
 env.allowLocalModels = false;
 env.useBrowserCache = true;
+env.backends.onnx.wasm.numThreads = 1;
 
 let generator = null;
 let loadingModel = null;
