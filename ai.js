@@ -68,7 +68,7 @@ async function generateAI(question) {
   ];
 
   const result = await model(messages, {
-    max_new_tokens: 250,
+    max_new_tokens: 120,
     do_sample: false
   });
 
