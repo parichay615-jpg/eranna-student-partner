@@ -1,0 +1,18 @@
+{
+  "name": "Eranna AI Engineering Student Edition",
+  "short_name": "Eranna AI",
+  "description": "AI assistant for engineering students",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#146c43",
+  "icons": [
+    {
+      "src": "https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/72x72/1f393.png",
+      "sizes": "72x72",
+      "type": "image/png"
+    }
+  ]
+}
