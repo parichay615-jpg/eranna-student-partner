@@ -234,6 +234,37 @@
       color: white;
       border-color: #555;
     }
+    /* MOBILE CHATGPT SIDEBAR */
+
+#sidebarToggle {
+  font-size: 22px;
+  padding: 8px 14px;
+}
+
+@media (max-width: 700px) {
+  .sidebar {
+    display: block !important;
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 280px;
+    max-width: 85vw;
+    z-index: 1000;
+    overflow-y: auto;
+    transform: translateX(-110%);
+    transition: transform 0.25s ease;
+    box-shadow: 3px 0 15px #00000030;
+  }
+
+  .sidebar.open {
+    transform: translateX(0);
+  }
+
+  .main-area {
+    width: 100%;
+  }
+}
   </style>
 </head>
 
@@ -406,6 +437,20 @@
     document.getElementById("question").focus();
     document.querySelector('[data-page="chat"]').click();
   });
+  // MOBILE SIDEBAR TOGGLE
+const sidebarToggle = document.getElementById("sidebarToggle");
+const sidebar = document.querySelector(".sidebar");
+
+sidebarToggle.addEventListener("click", () => {
+  sidebar.classList.toggle("open");
+});
+
+// Close sidebar after selecting a tab
+document.querySelectorAll(".tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    sidebar.classList.remove("open");
+  });
+});
 </script>
 
 <script src="./library.js"></script>
