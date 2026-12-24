@@ -136,66 +136,6 @@ async function loadAI() {
 
   return loadingModel;
 }
-
-let aiWorker = null;
-let workerRequestId = 0;
-const workerRequests = new Map();
-
-function getAIWorker() {
-  if (aiWorker) return aiWorker;
-
-  aiWorker = new Worker("./ai-worker.js", {
-    type: "module"
-  });
-
-  aiWorker.onmessage = (event) => {
-    const { type, answer, message, id } = event.data;
-    const request = workerRequests.get(id);
-
-    if (!request) return;
-
-    if (type === "result") {
-      workerRequests.delete(id);
-      request.resolve(answer);
-    }
-
-    if (type === "error") {
-      workerRequests.delete(id);
-      request.reject(new Error(message));
-    }
-  };
-
-  aiWorker.onerror = (error) => {
-    workerRequests.forEach((request) => {
-      request.reject(new Error("AI worker failed to load."));
-    });
-    workerRequests.clear();
-  };
-
-  return aiWorker;
-}
-
-async function generateAI(question) {
-  const cleanQuestion = String(question)
-    .trim()
-    .slice(0, 2000);
-
-  if (!cleanQuestion) {
-    return "Please enter a question.";
-  }
-
-  const worker = getAIWorker();
-  const id = ++workerRequestId;
-
-  return new Promise((resolve, reject) => {
-    workerRequests.set(id, { resolve, reject });
-
-    worker.postMessage({
-      id,
-      question: `${SYSTEM_PROMPT}\n\nUser: ${cleanQuestion}\nAssistant:`
-    });
-  });
-}
 // =====================================
 // AI CHAT
 // =====================================
