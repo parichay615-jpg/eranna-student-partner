@@ -1,106 +1,185 @@
 import { pipeline } from
   "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2";
 
-const MODEL =
-  "onnx-community/SmolLM2-135M-Instruct-ONNX-MHA";
+const MODEL = "onnx-community/Qwen2.5-0.5B-Instruct";
 
 const statusBox = document.getElementById("ai-status");
 const chatBox = document.getElementById("ai-chat");
 const questionBox = document.getElementById("ai-question");
 const sendButton = document.getElementById("ai-send");
+const modeBox = document.getElementById("answerMode");
+const clearButton = document.getElementById("clear-chat");
 
 let generator = null;
-let loading = false;
+let loadingPromise = null;
+let busy = false;
+let history = [];
 
-function addMessage(text, type = "ai-message") {
-  const message = document.createElement("div");
-  message.className = "ai-message " +
-    (type === "user" ? "user" : "");
-  message.textContent = text;
-  chatBox.appendChild(message);
+function addMessage(text, type) {
+  const item = document.createElement("div");
+  item.className = type === "user"
+    ? "user-message"
+    : "ai-message";
+
+  item.textContent = text;
+  chatBox.appendChild(item);
   chatBox.scrollTop = chatBox.scrollHeight;
-  return message;
+  return item;
 }
 
 async function loadAI() {
   if (generator) return generator;
-  if (loading) throw new Error("AI is already loading.");
+  if (loadingPromise) return loadingPromise;
 
-  loading = true;
   statusBox.textContent =
-    "Downloading AI model... First launch may take time.";
+    "Downloading AI model. First download may be large. Please wait.";
+
+  loadingPromise = pipeline(
+    "text-generation",
+    MODEL,
+    { dtype: "q4" }
+  );
 
   try {
-    generator = await pipeline("text-generation", MODEL);
+    generator = await loadingPromise;
     statusBox.textContent = "Eranna AI is ready!";
     return generator;
   } catch (error) {
+    loadingPromise = null;
     statusBox.textContent =
-      "Could not load AI. Check your internet and try again.";
+      "Model could not load. Check internet and try again.";
     throw error;
-  } finally {
-    loading = false;
   }
+}
+
+function getInstructions(mode) {
+  if (mode === "simple") {
+    return "Explain in very simple English, step by step, with an easy example.";
+  }
+
+  if (mode === "exam") {
+    return "Write an exam-ready answer with definition, headings, important points, examples and conclusion. Use a suitable length for an engineering student.";
+  }
+
+  if (mode === "short") {
+    return "Give a concise and direct answer. Include only the most important points.";
+  }
+
+  return "Give a detailed, accurate, well-organized explanation. Use headings, steps, examples, formulas and practical applications when useful.";
 }
 
 async function askAI() {
   const question = questionBox.value.trim();
 
-  if (!question) {
-    statusBox.textContent = "Please enter a question.";
-    return;
-  }
+  if (!question || busy) return;
 
-  questionBox.value = "";
-  addMessage(question, "user");
-
+  busy = true;
   sendButton.disabled = true;
 
-  const answerBox = addMessage("Thinking...");
+  addMessage(question, "user");
+  questionBox.value = "";
+
+  const answerBox = addMessage("Thinking...", "ai");
 
   try {
     const ai = await loadAI();
 
-    statusBox.textContent = "Generating your answer...";
+    statusBox.textContent = "Preparing your answer...";
 
-    const prompt =
+    const systemPrompt =
+      "You are Eranna AI, a helpful and honest engineering student tutor. " +
+      "Answer questions in clear English. Help with engineering, mathematics, " +
+      "science, programming and general learning. " +
+      "Show calculations step by step when needed. " +
+      "Check units in numerical problems. " +
+      "Never invent facts, formulas or references. " +
+      "If information is uncertain, clearly say so. " +
+      getInstructions(modeBox.value);
+
+    const recentHistory = history.slice(-4);
+
+    let prompt =
       "<|im_start|>system\n" +
-      "You are Eranna AI, a helpful engineering student tutor. " +
-      "Explain concepts in simple English. Give clear steps, " +
-      "examples and formulas when useful. Be honest if unsure. " +
-      "Do not invent facts.\n<|im_end|>\n" +
+      systemPrompt +
+      "<|im_end|>\n";
+
+    for (const item of recentHistory) {
+      prompt +=
+        "<|im_start|>user\n" + item.question +
+        "<|im_end|>\n" +
+        "<|im_start|>assistant\n" + item.answer +
+        "<|im_end|>\n";
+    }
+
+    prompt +=
       "<|im_start|>user\n" +
       question +
-      "\n<|im_end|>\n" +
+      "<|im_end|>\n" +
       "<|im_start|>assistant\n";
 
+    statusBox.textContent = "Generating your answer...";
+
     const result = await ai(prompt, {
-      max_new_tokens: 120,
+      max_new_tokens: 220,
       do_sample: false,
       return_full_text: false
     });
 
-    const answer =
-      result?.[0]?.generated_text?.trim();
+    let answer = result?.[0]?.generated_text;
 
-    answerBox.textContent =
-      answer || "I couldn't generate an answer. Try again.";
+    if (typeof answer !== "string") {
+      answer = "";
+    }
 
-    statusBox.textContent = "Answer generated.";
+    answer = answer
+      .replace(/<\|im_end\|>/g, "")
+      .replace(/<\|endoftext\|>/g, "")
+      .trim();
+
+    if (!answer) {
+      answer = "I couldn't generate an answer. Please try again.";
+    }
+
+    answerBox.textContent = answer;
+
+    history.push({ question, answer });
+    history = history.slice(-6);
+
+    statusBox.textContent = "Answer generated successfully.";
+
   } catch (error) {
+    console.error("Eranna AI error:", error);
+
     answerBox.textContent =
-      "Sorry, the AI could not answer. Please try again.";
-    console.error(error);
+      "Sorry, I could not generate your answer. " +
+      "Check your internet connection and try again.";
+
+    statusBox.textContent = "AI error. Please try again.";
   } finally {
+    busy = false;
     sendButton.disabled = false;
-    questionBox.focus();
   }
 }
 
 sendButton.addEventListener("click", askAI);
 
-questionBox.addEventListener("keydown", (event) => {
-  if (event.key === "Enter") askAI();
+questionBox.addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    askAI();
+  }
 });
 
-loadAI().catch(console.error);
+clearButton.addEventListener("click", () => {
+  history = [];
+  chatBox.replaceChildren();
+
+  addMessage(
+    "Chat cleared. Ask me a new question!",
+    "ai"
+  );
+
+  statusBox.textContent = generator
+    ? "Eranna AI is ready!"
+    : "AI is waiting to load.";
+});
