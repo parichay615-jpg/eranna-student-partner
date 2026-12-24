@@ -467,6 +467,15 @@ document.querySelectorAll(".tab").forEach(tab => {
     sidebar.classList.remove("open");
   });
 });
+  // FIX MOBILE SIDEBAR MENU
+const menuButton = document.getElementById("sidebarToggle");
+const sideMenu = document.querySelector(".sidebar");
+
+if (menuButton && sideMenu) {
+  menuButton.addEventListener("click", function () {
+    sideMenu.classList.toggle("open");
+  });
+}
 </script>
 
 <script src="./library.js"></script>
