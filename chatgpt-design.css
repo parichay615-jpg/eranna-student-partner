@@ -277,3 +277,7 @@ body.dark .message.user {
     max-width: 95%;
   }
 }
+/* DESIGN TEST */
+body {
+  background: #e8f5ee !important;
+}
