@@ -1,30 +1,58 @@
 import { pipeline, env } from
   "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1";
 
-const $ = id => document.getElementById(id);
-
 env.allowLocalModels = false;
 env.useBrowserCache = true;
 env.backends.onnx.wasm.numThreads = 1;
 
+// =====================================
+// ERANNA AI V6 - CONFIGURATION
+// =====================================
+
+const $ = id => document.getElementById(id);
+
+const SYSTEM_PROMPT = `
+You are Eranna AI, an engineering student study assistant.
+Give accurate, simple, educational answers.
+Explain engineering concepts step by step.
+Use examples, formulas and units where appropriate.
+For exam answers, use clear headings and suitable length.
+For coding, explain the code and provide examples.
+If uncertain, say so instead of inventing facts.
+`;
+
 let generator = null;
 let loadingModel = null;
-let chatHistory = JSON.parse(localStorage.getItem("erannaChat") || "[]");
+let chatHistory = [];
 
-const SYSTEM_PROMPT = `You are Eranna AI, a helpful engineering student assistant.
-Explain concepts in simple language.
-Use headings, bullet points and examples.
-For exams, use clear 5-mark and 10-mark formats.
-For programming, explain code step by step.
-Never invent facts. If uncertain, say so.`;
+const NOTES_KEY = "eranna_v6_notes";
+const OLD_NOTES_KEY = "eranna_notes";
+
+// =====================================
+// CHAT HISTORY
+// =====================================
+
+function loadHistory() {
+  try {
+    chatHistory = JSON.parse(
+      localStorage.getItem("eranna_chat_history") || "[]"
+    );
+  } catch {
+    chatHistory = [];
+  }
+}
+
+function saveHistory() {
+  localStorage.setItem(
+    "eranna_chat_history",
+    JSON.stringify(chatHistory)
+  );
+}
 
 function addMessage(text, sender) {
   const message = document.createElement("div");
   message.className = "message " + sender;
   message.textContent = text;
-
-  $("chatBox").appendChild(message);
-  $("chatBox").scrollTop = $("chatBox").scrollHeight;
 
   if (sender === "bot" && "speechSynthesis" in window) {
     const speakButton = document.createElement("button");
@@ -32,35 +60,33 @@ function addMessage(text, sender) {
     speakButton.className = "speak-button";
 
     speakButton.onclick = () => {
-      window.speechSynthesis.cancel();
-
+      speechSynthesis.cancel();
       const speech = new SpeechSynthesisUtterance(text);
       speech.lang = "en-IN";
       speech.rate = 1;
-      speech.pitch = 1;
-
-      window.speechSynthesis.speak(speech);
+      speechSynthesis.speak(speech);
     };
 
     message.appendChild(speakButton);
   }
-}
-function saveHistory() {
-  localStorage.setItem("erannaChat", JSON.stringify(chatHistory));
+
+  $("chatBox").appendChild(message);
+  $("chatBox").scrollTop = $("chatBox").scrollHeight;
 }
 
-function showResult(id, text) {
-  $(id).textContent = text;
-}
+// =====================================
+// AI MODEL
+// =====================================
+
 async function loadAI() {
   if (generator) return generator;
   if (loadingModel) return loadingModel;
 
   loadingModel = (async () => {
     try {
-      addMessage("Preparing Eranna AI. Please wait...", "bot");
+      addMessage("Loading Eranna AI model. Please wait...", "bot");
 
-      const model = await pipeline(
+      generator = await pipeline(
         "text-generation",
         "onnx-community/SmolLM2-135M-Instruct-ONNX-MHA",
         {
@@ -69,7 +95,6 @@ async function loadAI() {
         }
       );
 
-      generator = model;
       return generator;
     } catch (error) {
       generator = null;
@@ -86,25 +111,21 @@ async function loadAI() {
 async function generateAI(question) {
   const model = await loadAI();
 
-  const cleanQuestion = String(question).trim().slice(0, 2000);
+  const cleanQuestion = String(question)
+    .trim()
+    .slice(0, 2000);
 
   if (!cleanQuestion) {
     return "Please enter a question.";
   }
 
   const messages = [
-    {
-      role: "system",
-      content: SYSTEM_PROMPT
-    },
-    {
-      role: "user",
-      content: cleanQuestion
-    }
+    { role: "system", content: SYSTEM_PROMPT },
+    { role: "user", content: cleanQuestion }
   ];
 
   const result = await model(messages, {
-    max_new_tokens: 120,
+    max_new_tokens: 160,
     do_sample: false
   });
 
@@ -117,25 +138,10 @@ async function generateAI(question) {
   return String(generated);
 }
 
-// Navigation
-function switchPage(page) {
-  document.querySelectorAll(".page").forEach(element =>
-    element.classList.remove("active")
-  );
+// =====================================
+// AI CHAT
+// =====================================
 
-  document.querySelectorAll(".tab").forEach(element =>
-    element.classList.remove("active")
-  );
-
-  $(page).classList.add("active");
-  document.querySelector(`[data-page="${page}"]`).classList.add("active");
-}
-
-document.querySelectorAll(".tab").forEach(button => {
-  button.addEventListener("click", () => switchPage(button.dataset.page));
-});
-
-// AI chat
 async function askAI(question) {
   const button = $("askBtn");
   const input = $("question");
@@ -148,7 +154,6 @@ async function askAI(question) {
 
   try {
     const answer = await generateAI(question);
-
     addMessage(answer, "bot");
 
     chatHistory.push({
@@ -158,11 +163,9 @@ async function askAI(question) {
     });
 
     saveHistory();
-
   } catch (error) {
-    console.error("Eranna AI error:", error);
+    console.error(error);
     addMessage("AI error: " + error.message, "bot");
-
   } finally {
     button.disabled = false;
     button.textContent = "Ask AI";
@@ -185,120 +188,138 @@ $("askBtn").addEventListener("click", () => {
   $("question").value = "";
   askAI(question);
 });
-// Exam preparation
-$("examBtn").addEventListener("click", async () => {
-  const subject = $("subject").value.trim();
-  const topic = $("topic").value.trim();
 
-  if (!subject || !topic) return alert("Enter subject and topic.");
-
-  $("examBtn").disabled = true;
-  showResult("examResult", "Preparing exam material...");
-
-  try {
-    const answer = await generateAI(
-      `Prepare ${$("examType").value} for ${subject}, topic ${topic}.
-       Use simple language and accurate information.`
-    );
-
-    showResult("examResult", answer);
-  } catch (error) {
-    showResult("examResult", "AI error: " + error.message);
-  } finally {
-    $("examBtn").disabled = false;
+$("question").addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    $("askBtn").click();
   }
 });
 
-// Coding assistant
-$("codeBtn").addEventListener("click", async () => {
-  const problem = $("codeQuestion").value.trim();
-
-  if (!problem) return alert("Describe your coding problem.");
-
-  $("codeBtn").disabled = true;
-  showResult("codeResult", "Solving your question...");
-
-  try {
-    const answer = await generateAI(
-      `Help me with ${$("language").value} programming.
-       Explain the problem and give example code if appropriate:
-       ${problem}`
-    );
-
-    showResult("codeResult", answer);
-  } catch (error) {
-    showResult("codeResult", "AI error: " + error.message);
-  } finally {
-    $("codeBtn").disabled = false;
-  }
+$("clearBtn").addEventListener("click", () => {
+  chatHistory = [];
+  saveHistory();
+  $("chatBox").replaceChildren();
+  addMessage("Chat cleared!", "bot");
 });
 
-// Study notes
-$("notesText").value = localStorage.getItem("erannaNotes") || "";
+// =====================================
+// VOICE INPUT
+// =====================================
 
-$("saveNotesBtn").addEventListener("click", () => {
-  localStorage.setItem("erannaNotes", $("notesText").value);
-  $("notesStatus").textContent = "Notes saved on this device!";
-});
-
-// Calculator
-$("calcBtn").addEventListener("click", () => {
-  const expression = $("calcInput").value.trim();
-
-  if (!/^[0-9+\-*/().%\s]+$/.test(expression)) {
-    return showResult("calcResult", "Enter a valid arithmetic expression.");
-  }
-
-  try {
-    const result = Function('"use strict";return (' + expression + ')')();
-    showResult("calcResult",
-      Number.isFinite(result) ? String(result) : "Invalid calculation."
-    );
-  } catch {
-    showResult("calcResult", "Invalid expression.");
-  }
-});
-
-// Dark mode
-$("themeBtn").addEventListener("click", () => {
-  document.body.classList.toggle("dark");
-});
-
-// Voice input
 $("voiceBtn").addEventListener("click", () => {
-  const Recognition =
-    window.SpeechRecognition || window.webkitSpeechRecognition;
+  const SpeechRecognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
 
-  if (!Recognition) {
-    return alert("Voice input is not supported in this browser.");
+  if (!SpeechRecognition) {
+    alert("Voice input is not supported in this browser.");
+    return;
   }
 
-  const recognition = new Recognition();
+  const recognition = new SpeechRecognition();
   recognition.lang = "en-IN";
+  recognition.interimResults = false;
 
   recognition.onresult = event => {
-    $("question").value = event.results[0][0].transcript;
+    $("question").value =
+      event.results[0][0].transcript;
+  };
+
+  recognition.onerror = () => {
+    alert("Voice recognition failed. Please try again.");
   };
 
   recognition.start();
 });
 
-// PDF reader and AI summarizer
-$("readPdfBtn").addEventListener("click", async () => {
-  const file = $("pdfFile").files[0];
+// =====================================
+// EXAM PREPARATION
+// =====================================
 
-  if (!file) return alert("Choose a PDF first.");
+$("examBtn").addEventListener("click", async () => {
+  const subject = $("subject").value.trim();
+  const topic = $("topic").value.trim();
+  const type = $("examType").value;
+  const button = $("examBtn");
 
-  if (file.type !== "application/pdf") {
-    return alert("Please select a PDF file.");
+  if (!subject || !topic) {
+    alert("Enter subject and topic.");
+    return;
   }
 
-  const button = $("readPdfBtn");
   button.disabled = true;
+  button.textContent = "Preparing...";
 
   try {
-    showResult("pdfResult", "Opening PDF reader...");
+    const answer = await generateAI(
+      `Subject: ${subject}. Topic: ${topic}.
+       Prepare ${type} for an engineering student.
+       Make the answer easy to understand.`
+    );
 
+    $("examResult").textContent = answer;
+  } catch (error) {
+    $("examResult").textContent =
+      "Error: " + error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = "Prepare for Exam";
+  }
+});
+
+// =====================================
+// CODING ASSISTANT
+// =====================================
+
+$("codeBtn").addEventListener("click", async () => {
+  const language = $("language").value;
+  const question = $("codeQuestion").value.trim();
+  const button = $("codeBtn");
+
+  if (!question) {
+    alert("Describe your coding problem.");
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Solving...";
+
+  try {
+    const answer = await generateAI(
+      `Act as a ${language} programming tutor.
+       Explain this problem step by step:
+       ${question}`
+    );
+
+    $("codeResult").textContent = answer;
+  } catch (error) {
+    $("codeResult").textContent =
+      "Error: " + error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = "Solve Coding Problem";
+  }
+});
+
+// =====================================
+// PDF READER
+// =====================================
+
+$("readPdfBtn").addEventListener("click", async () => {
+  const file = $("pdfFile").files[0];
+  const button = $("readPdfBtn");
+
+  if (!file) {
+    alert("Please select a PDF file.");
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Reading PDF...";
+  $("pdfResult").textContent = "Extracting PDF text...";
+
+  try {
     const pdfjs = await import(
       "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs"
     );
@@ -314,66 +335,484 @@ $("readPdfBtn").addEventListener("click", async () => {
 
     let fullText = "";
 
-    for (let pageNumber = 1;
-         pageNumber <= Math.min(pdf.numPages, 30);
-         pageNumber++) {
-
-      showResult(
-        "pdfResult",
-        `Reading PDF page ${pageNumber} of ${pdf.numPages}...`
-      );
-
+    for (
+      let pageNumber = 1;
+      pageNumber <= Math.min(pdf.numPages, 30);
+      pageNumber++
+    ) {
       const page = await pdf.getPage(pageNumber);
       const content = await page.getTextContent();
 
-      const pageText = content.items
-        .map(item => item.str || "")
-        .join(" ");
-
-      fullText += `\nPage ${pageNumber}:\n${pageText}\n`;
-
-      if (fullText.length > 12000) break;
+      fullText += content.items
+        .map(item => item.str)
+        .join(" ") + "\n";
     }
 
     if (!fullText.trim()) {
-      throw new Error("No readable text found in this PDF.");
+      throw new Error("No selectable text found in this PDF.");
     }
 
-    showResult(
-      "pdfResult",
-      "PDF text extracted successfully. Generating summary..."
-    );
-
     const summary = await generateAI(
-      `Summarise this engineering study document.
-       Include important concepts, definitions, formulas and exam points.
-       Use simple language.
-       Document text:\n${fullText.slice(0, 10000)}`
+      "Summarize these PDF study materials with important points:\n" +
+      fullText.slice(0, 12000)
     );
 
-    showResult(
-      "pdfResult",
-      `PDF: ${file.name}\nPages: ${pdf.numPages}\n\nAI SUMMARY:\n${summary}`
-    );
-
-    $("notesText").value =
-      $("notesText").value +
-      "\n\n--- PDF SUMMARY: " + file.name + " ---\n" + summary;
-
+    $("pdfResult").textContent = summary;
   } catch (error) {
-    console.error(error);
-    showResult("pdfResult", "PDF error: " + error.message);
+    $("pdfResult").textContent =
+      "PDF error: " + error.message;
   } finally {
     button.disabled = false;
+    button.textContent = "Read PDF";
   }
 });
 
-// Restore notes and welcome message
-addMessage("Welcome to Eranna AI Advanced V4!", "bot");
+// =====================================
+// V6 ADVANCED ENGINEERING NOTES
+// =====================================
 
-if (chatHistory.length) {
-  addMessage(
-    `${chatHistory.length} previous conversations are saved on this device.`,
-    "bot"
+let studyNotes = [];
+
+function loadNotes() {
+  try {
+    studyNotes = JSON.parse(
+      localStorage.getItem(NOTES_KEY) || "[]"
+    );
+
+    if (!Array.isArray(studyNotes)) {
+      studyNotes = [];
+    }
+  } catch {
+    studyNotes = [];
+  }
+}
+
+function saveNotesToStorage() {
+  localStorage.setItem(
+    NOTES_KEY,
+    JSON.stringify(studyNotes)
   );
 }
+
+function createNoteInterface() {
+  const section = $("notes");
+
+  const wrapper = document.createElement("div");
+  wrapper.id = "advancedNotes";
+
+  wrapper.innerHTML = `
+    <hr>
+    <h3>📚 Advanced Engineering Notes</h3>
+
+    <input id="noteTitle"
+      placeholder="Enter note title">
+
+    <select id="noteSubject">
+      <option value="General">General</option>
+      <option value="Engineering Mathematics">Engineering Mathematics</option>
+      <option value="Engineering Physics">Engineering Physics</option>
+      <option value="Engineering Chemistry">Engineering Chemistry</option>
+      <option value="C Programming">C Programming</option>
+      <option value="Python">Python</option>
+      <option value="Basic Electrical Engineering">Basic Electrical Engineering</option>
+      <option value="Mechanical Engineering">Mechanical Engineering</option>
+      <option value="Other">Other</option>
+    </select>
+
+    <textarea id="advancedNoteText"
+      placeholder="Write your engineering notes here..."></textarea>
+
+    <button id="addNoteBtn" class="primary">
+      Save New Note
+    </button>
+
+    <button id="cancelEditBtn" class="secondary"
+      style="display:none">
+      Cancel Editing
+    </button>
+
+    <p id="advancedNoteStatus"></p>
+
+    <h3>My Saved Notes</h3>
+
+    <input id="noteSearch"
+      placeholder="Search notes...">
+
+    <select id="noteFilter">
+      <option value="All">All Subjects</option>
+      <option value="General">General</option>
+      <option value="Engineering Mathematics">Engineering Mathematics</option>
+      <option value="Engineering Physics">Engineering Physics</option>
+      <option value="Engineering Chemistry">Engineering Chemistry</option>
+      <option value="C Programming">C Programming</option>
+      <option value="Python">Python</option>
+      <option value="Basic Electrical Engineering">Basic Electrical Engineering</option>
+      <option value="Mechanical Engineering">Mechanical Engineering</option>
+      <option value="Other">Other</option>
+    </select>
+
+    <div id="savedNotesList"></div>
+  `;
+
+  section.appendChild(wrapper);
+}
+
+let editingNoteId = null;
+
+function resetNoteEditor() {
+  $("noteTitle").value = "";
+  $("noteSubject").value = "General";
+  $("advancedNoteText").value = "";
+  editingNoteId = null;
+  $("addNoteBtn").textContent = "Save New Note";
+  $("cancelEditBtn").style.display = "none";
+}
+
+function renderNotes() {
+  const list = $("savedNotesList");
+  const search = $("noteSearch").value.toLowerCase();
+  const filter = $("noteFilter").value;
+
+  list.replaceChildren();
+
+  const filtered = studyNotes.filter(note => {
+    const matchesSearch =
+      note.title.toLowerCase().includes(search) ||
+      note.content.toLowerCase().includes(search) ||
+      note.subject.toLowerCase().includes(search);
+
+    const matchesSubject =
+      filter === "All" || note.subject === filter;
+
+    return matchesSearch && matchesSubject;
+  });
+
+  if (filtered.length === 0) {
+    list.textContent = "No matching notes found.";
+    return;
+  }
+
+  filtered.forEach(note => {
+    const card = document.createElement("div");
+    card.className = "note-card";
+    card.style.padding = "12px";
+    card.style.margin = "12px 0";
+    card.style.border = "1px solid #cccccc";
+    card.style.borderRadius = "10px";
+
+    const title = document.createElement("h3");
+    title.textContent = note.title;
+
+    const subject = document.createElement("p");
+    subject.textContent = "Subject: " + note.subject;
+
+    const content = document.createElement("p");
+    content.textContent = note.content;
+    content.style.whiteSpace = "pre-wrap";
+
+    const editButton = document.createElement("button");
+    editButton.textContent = "✏️ Edit";
+
+    editButton.onclick = () => {
+      editingNoteId = note.id;
+      $("noteTitle").value = note.title;
+      $("noteSubject").value = note.subject;
+      $("advancedNoteText").value = note.content;
+      $("addNoteBtn").textContent = "Update Note";
+      $("cancelEditBtn").style.display = "inline-block";
+      $("noteTitle").scrollIntoView({ behavior: "smooth" });
+    };
+
+    const deleteButton = document.createElement("button");
+    deleteButton.textContent = "🗑️ Delete";
+
+    deleteButton.onclick = () => {
+      if (!confirm("Delete this note permanently?")) return;
+
+      studyNotes = studyNotes.filter(
+        item => item.id !== note.id
+      );
+
+      saveNotesToStorage();
+      renderNotes();
+      $("advancedNoteStatus").textContent = "Note deleted.";
+    };
+
+    const copyButton = document.createElement("button");
+    copyButton.textContent = "📋 Copy";
+
+    copyButton.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(
+          note.title + "\n" + note.subject +
+          "\n\n" + note.content
+        );
+        $("advancedNoteStatus").textContent =
+          "Note copied successfully.";
+      } catch {
+        $("advancedNoteStatus").textContent =
+          "Copy is unavailable in this browser.";
+      }
+    };
+
+    card.append(
+      title,
+      subject,
+      content,
+      editButton,
+      deleteButton,
+      copyButton
+    );
+
+    list.appendChild(card);
+  });
+}
+
+function saveAdvancedNote() {
+  const title = $("noteTitle").value.trim();
+  const subject = $("noteSubject").value;
+  const content = $("advancedNoteText").value.trim();
+
+  if (!title || !content) {
+    alert("Enter both a note title and note content.");
+    return;
+  }
+
+  if (editingNoteId !== null) {
+    const note = studyNotes.find(
+      item => item.id === editingNoteId
+    );
+
+    if (note) {
+      note.title = title;
+      note.subject = subject;
+      note.content = content;
+      note.updatedAt = Date.now();
+    }
+
+    $("advancedNoteStatus").textContent =
+      "Note updated successfully.";
+  } else {
+    studyNotes.unshift({
+      id: Date.now().toString() + Math.random().toString(16).slice(2),
+      title,
+      subject,
+      content,
+      createdAt: Date.now(),
+      updatedAt: Date.now()
+    });
+
+    $("advancedNoteStatus").textContent =
+      "New note saved successfully.";
+  }
+
+  saveNotesToStorage();
+  resetNoteEditor();
+  renderNotes();
+}
+
+function setupAdvancedNotes() {
+  loadNotes();
+  createNoteInterface();
+
+  $("addNoteBtn").addEventListener(
+    "click",
+    saveAdvancedNote
+  );
+
+  $("cancelEditBtn").addEventListener("click", () => {
+    resetNoteEditor();
+  });
+
+  $("noteSearch").addEventListener(
+    "input",
+    renderNotes
+  );
+
+  $("noteFilter").addEventListener(
+    "change",
+    renderNotes
+  );
+
+  renderNotes();
+}
+
+// =====================================
+// ORIGINAL STUDY NOTES COMPATIBILITY
+// =====================================
+
+$("saveNotesBtn").addEventListener("click", () => {
+  const text = $("notesText").value;
+
+  localStorage.setItem(OLD_NOTES_KEY, text);
+
+  $("notesStatus").textContent =
+    "Your original study notes have been saved.";
+});
+
+// Restore previously saved original notes
+$("notesText").value =
+  localStorage.getItem(OLD_NOTES_KEY) || "";
+
+// =====================================
+// ENGINEERING CALCULATOR
+// =====================================
+
+function calculateExpression(expression) {
+  const tokens = expression.match(
+    /\d*\.?\d+|[()+\-*/%^]/g
+  );
+
+  if (!tokens || tokens.join("") !== expression.replace(/\s/g, "")) {
+    throw new Error("Use a valid arithmetic expression.");
+  }
+
+  let position = 0;
+
+  function parseExpression() {
+    let value = parseTerm();
+
+    while (tokens[position] === "+" ||
+           tokens[position] === "-") {
+      const operator = tokens[position++];
+      const next = parseTerm();
+
+      value = operator === "+"
+        ? value + next
+        : value - next;
+    }
+
+    return value;
+  }
+
+  function parseTerm() {
+    let value = parsePower();
+
+    while (["*", "/", "%"].includes(tokens[position])) {
+      const operator = tokens[position++];
+      const next = parsePower();
+
+      if (next === 0 && operator === "/") {
+        throw new Error("Cannot divide by zero.");
+      }
+
+      if (operator === "*") value *= next;
+      if (operator === "/") value /= next;
+      if (operator === "%") value %= next;
+    }
+
+    return value;
+  }
+
+  function parsePower() {
+    let value = parsePrimary();
+
+    if (tokens[position] === "^") {
+      position++;
+      value = Math.pow(value, parsePower());
+    }
+
+    return value;
+  }
+
+  function parsePrimary() {
+    if (tokens[position] === "-") {
+      position++;
+      return -parsePrimary();
+    }
+
+    if (tokens[position] === "+") {
+      position++;
+      return parsePrimary();
+    }
+
+    if (tokens[position] === "(") {
+      position++;
+      const value = parseExpression();
+
+      if (tokens[position] !== ")") {
+        throw new Error("Missing closing bracket.");
+      }
+
+      position++;
+      return value;
+    }
+
+    const token = tokens[position++];
+
+    if (!token || !/^\d*\.?\d+$/.test(token)) {
+      throw new Error("Invalid expression.");
+    }
+
+    return Number(token);
+  }
+
+  const result = parseExpression();
+
+  if (position !== tokens.length || !Number.isFinite(result)) {
+    throw new Error("Invalid calculation.");
+  }
+
+  return result;
+}
+
+$("calcBtn").addEventListener("click", () => {
+  try {
+    const expression = $("calcInput").value;
+    const result = calculateExpression(expression);
+
+    $("calcResult").textContent = "Answer: " + result;
+  } catch (error) {
+    $("calcResult").textContent =
+      "Calculation error: " + error.message;
+  }
+});
+
+// =====================================
+// DARK MODE
+// =====================================
+
+$("themeBtn").addEventListener("click", () => {
+  document.body.classList.toggle("dark");
+
+  const isDark =
+    document.body.classList.contains("dark");
+
+  localStorage.setItem("eranna_dark_mode", isDark);
+  $("themeBtn").textContent = isDark ? "☀️" : "🌙";
+});
+
+if (localStorage.getItem("eranna_dark_mode") === "true") {
+  document.body.classList.add("dark");
+  $("themeBtn").textContent = "☀️";
+}
+
+// =====================================
+// NAVIGATION TABS
+// =====================================
+
+document.querySelectorAll(".tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(item => {
+      item.classList.remove("active");
+    });
+
+    document.querySelectorAll(".page").forEach(page => {
+      page.classList.remove("active");
+    });
+
+    tab.classList.add("active");
+
+    const page = $(tab.dataset.page);
+    if (page) page.classList.add("active");
+  });
+});
+
+// =====================================
+// START ERANNA AI V6
+// =====================================
+
+loadHistory();
+setupAdvancedNotes();
+
+console.log("Eranna AI V6 initialized successfully.");
