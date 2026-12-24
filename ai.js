@@ -21,10 +21,29 @@ function addMessage(text, sender) {
   const message = document.createElement("div");
   message.className = "message " + sender;
   message.textContent = text;
+
   $("chatBox").appendChild(message);
   $("chatBox").scrollTop = $("chatBox").scrollHeight;
-}
 
+  if (sender === "bot" && "speechSynthesis" in window) {
+    const speakButton = document.createElement("button");
+    speakButton.textContent = "🔊 Listen";
+    speakButton.className = "speak-button";
+
+    speakButton.onclick = () => {
+      window.speechSynthesis.cancel();
+
+      const speech = new SpeechSynthesisUtterance(text);
+      speech.lang = "en-IN";
+      speech.rate = 1;
+      speech.pitch = 1;
+
+      window.speechSynthesis.speak(speech);
+    };
+
+    message.appendChild(speakButton);
+  }
+}
 function saveHistory() {
   localStorage.setItem("erannaChat", JSON.stringify(chatHistory));
 }
