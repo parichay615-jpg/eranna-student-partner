@@ -2,78 +2,105 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#146c43">
-  <meta name="description" content="Eranna AI advanced engineering student assistant">
-  <title>Eranna AI Advanced</title>
-
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#087f5b">
+  <meta name="description" content="Eranna AI - Your engineering student study assistant">
+  <title>Eranna AI Advanced V4</title>
   <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon-192.png">
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <main class="app">
-    <header class="header">
-      <div class="logo">E</div>
-      <div>
-        <h1>Eranna AI</h1>
-        <p>Advanced Engineering Student Edition</p>
-      </div>
-    </header>
+  <header class="topbar">
+    <div>
+      <h1>🎓 Eranna AI</h1>
+      <p>Your Engineering Study Partner</p>
+    </div>
+    <button id="themeBtn" class="small-btn">🌙</button>
+  </header>
 
-    <section class="panel">
-      <div class="intro">
-        <h2>Your AI Study Partner</h2>
-        <p>Ask questions. Understand concepts. Learn step by step.</p>
-      </div>
+  <nav class="tabs">
+    <button class="tab active" data-page="chat">AI Chat</button>
+    <button class="tab" data-page="exam">Exam Prep</button>
+    <button class="tab" data-page="coding">Coding</button>
+    <button class="tab" data-page="notes">PDF & Notes</button>
+    <button class="tab" data-page="tools">Tools</button>
+  </nav>
 
-      <div id="ai-status" class="status">
-        AI is waiting to load.
-      </div>
-
-      <label for="answerMode">Answer style</label>
-      <select id="answerMode">
-        <option value="detailed">Detailed explanation</option>
-        <option value="simple">Simple explanation</option>
-        <option value="exam">Exam answer</option>
-        <option value="short">Short answer</option>
-      </select>
-
-      <div id="ai-chat" class="chat" aria-live="polite">
-        <div class="ai-message">
-          Hello! I am Eranna AI. What would you like to learn today?
+  <main>
+    <section id="chat" class="page active">
+      <h2>Ask Eranna AI</h2>
+      <div id="chatBox" class="chat-box">
+        <div class="message bot">
+          Hello! I'm Eranna AI. Ask me an engineering or study question.
         </div>
       </div>
-
-      <label for="ai-question">Your question</label>
-      <textarea id="ai-question"
-        rows="3"
-        placeholder="Ask an engineering, science, maths or programming question..."></textarea>
-
+      <textarea id="question" placeholder="Ask your question here..."></textarea>
       <div class="actions">
-        <button id="ai-send" type="button">Ask Eranna AI</button>
-        <button id="clear-chat" class="secondary" type="button">Clear chat</button>
+        <button id="voiceBtn">🎤 Speak</button>
+        <button id="askBtn" class="primary">Ask AI</button>
       </div>
-
-      <p class="note">
-        First use requires internet to download the AI model.
-        Keep this page open while it loads.
-      </p>
+      <button id="clearBtn" class="secondary">Clear Chat</button>
     </section>
 
-    <footer>
-      Eranna AI · Made for students
-    </footer>
+    <section id="exam" class="page">
+      <h2>Exam Preparation</h2>
+      <input id="subject" placeholder="Subject name">
+      <input id="topic" placeholder="Topic or chapter">
+      <select id="examType">
+        <option value="Important questions">Important questions</option>
+        <option value="Short 5-mark answers">5-mark answers</option>
+        <option value="Detailed 10-mark answers">10-mark answers</option>
+        <option value="Multiple choice questions">MCQs</option>
+        <option value="Quick revision notes">Quick revision notes</option>
+      </select>
+      <button id="examBtn" class="primary">Prepare for Exam</button>
+      <div id="examResult" class="result"></div>
+    </section>
+
+    <section id="coding" class="page">
+      <h2>Coding Assistant</h2>
+      <select id="language">
+        <option>C</option>
+        <option>Python</option>
+        <option>Java</option>
+        <option>HTML/CSS/JavaScript</option>
+      </select>
+      <textarea id="codeQuestion" placeholder="Describe your coding problem..."></textarea>
+      <button id="codeBtn" class="primary">Solve Coding Problem</button>
+      <div id="codeResult" class="result"></div>
+    </section>
+
+    <section id="notes" class="page">
+      <h2>PDF Reader & Study Notes</h2>
+      <input type="file" id="pdfFile" accept="application/pdf">
+      <button id="readPdfBtn" class="primary">Read PDF</button>
+      <div id="pdfResult" class="result"></div>
+      <h3>My Study Notes</h3>
+      <textarea id="notesText" placeholder="Write your notes here..."></textarea>
+      <button id="saveNotesBtn" class="primary">Save Notes</button>
+      <p id="notesStatus"></p>
+    </section>
+
+    <section id="tools" class="page">
+      <h2>Engineering Tools</h2>
+      <h3>Calculator</h3>
+      <input id="calcInput" placeholder="Example: (25+5)*2">
+      <button id="calcBtn" class="primary">Calculate</button>
+      <div id="calcResult" class="result"></div>
+      <h3>Common formulas</h3>
+      <ul>
+        <li>Ohm's Law: V = IR</li>
+        <li>Power: P = VI</li>
+        <li>Force: F = ma</li>
+        <li>Density: ρ = m/V</li>
+        <li>Speed: v = d/t</li>
+        <li>Efficiency = (Output/Input) × 100%</li>
+      </ul>
+    </section>
   </main>
 
-  <script type="module" src="./ai.js"></script>
-
-  <script>
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js")
-          .catch(error => console.error("Service worker:", error));
-      });
-    }
-  </script>
+  <footer>Eranna AI Advanced V4 · Made for Students</footer>
+  <script src="./ai.js"></script>
 </body>
 </html>
