@@ -1,14 +1,28 @@
-const $ = (id) => document.getElementById(id);
+import { pipeline, env } from
+  "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1";
 
+const $ = id => document.getElementById(id);
+
+env.allowLocalModels = false;
+env.useBrowserCache = true;
+
+let generator = null;
+let loadingModel = null;
 let chatHistory = JSON.parse(localStorage.getItem("erannaChat") || "[]");
 
+const SYSTEM_PROMPT = `You are Eranna AI, a helpful engineering student assistant.
+Explain concepts in simple language.
+Use headings, bullet points and examples.
+For exam answers, use clear 5-mark or 10-mark formats.
+For programming, explain code step by step.
+Never invent facts. If uncertain, say so.`;
+
 function addMessage(text, sender) {
-  const box = $("chatBox");
   const message = document.createElement("div");
   message.className = "message " + sender;
   message.textContent = text;
-  box.appendChild(message);
-  box.scrollTop = box.scrollHeight;
+  $("chatBox").appendChild(message);
+  $("chatBox").scrollTop = $("chatBox").scrollHeight;
 }
 
 function saveHistory() {
@@ -19,65 +33,90 @@ function showResult(id, text) {
   $(id).textContent = text;
 }
 
-function switchPage(page) {
-  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
-  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
-  $(page).classList.add("active");
-  document.querySelector(`[data-page="${page}"]`).classList.add("active");
+async function loadAI() {
+  if (generator) return generator;
+  if (loadingModel) return loadingModel;
+
+  loadingModel = (async () => {
+    addMessage(
+      "Loading Eranna AI model. The first download may take some time. Please keep this page open.",
+      "bot"
+    );
+
+    generator = await pipeline(
+      "text-generation",
+      "onnx-community/SmolLM2-135M-Instruct-ONNX-MHA",
+      { dtype: "q4" }
+    );
+
+    return generator;
+  })();
+
+  try {
+    return await loadingModel;
+  } catch (error) {
+    generator = null;
+    throw error;
+  } finally {
+    loadingModel = null;
+  }
 }
 
-document.querySelectorAll(".tab").forEach(button => {
-  button.addEventListener("click", () => switchPage(button.dataset.page));
-});
+async function generateAI(question) {
+  const model = await loadAI();
 
-// Local study assistant: does not require an API key.
-function studyAnswer(question) {
-  const q = question.toLowerCase();
-
-  const answers = [
-    {
-      words: ["ohm", "resistance", "voltage", "current"],
-      answer: "Ohm's Law states that voltage is directly proportional to current when temperature remains constant.\n\nFormula: V = IR\nV = Voltage (volts)\nI = Current (amperes)\nR = Resistance (ohms)\n\nExample: If I = 2 A and R = 5 Ω, then V = 2 × 5 = 10 V."
-    },
-    {
-      words: ["newton", "force", "motion"],
-      answer: "Newton's Second Law states that force equals mass multiplied by acceleration.\n\nFormula: F = ma\nF = Force (N)\nm = Mass (kg)\na = Acceleration (m/s²)\n\nExample: A 2 kg object accelerating at 3 m/s² experiences 6 N of force."
-    },
-    {
-      words: ["photosynthesis"],
-      answer: "Photosynthesis is the process by which green plants prepare food using sunlight, carbon dioxide and water.\n\nEquation: 6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂\n\nIt takes place mainly in the chloroplasts."
-    },
-    {
-      words: ["python", "programming language"],
-      answer: "Python is a high-level, interpreted programming language known for its simple syntax.\n\nExample:\nname = input('Enter your name: ')\nprint('Hello', name)\n\nImportant concepts include variables, data types, conditions, loops and functions."
-    },
-    {
-      words: ["c programming", "pointer", "array"],
-      answer: "In C programming:\n\nAn array stores multiple values of the same data type.\nA pointer stores the memory address of another variable.\n\nExample:\nint a = 10;\nint *p = &a;\n\nHere, p stores the address of a."
-    },
-    {
-      words: ["machine learning", "artificial intelligence", " ai "],
-      answer: "Artificial Intelligence (AI) is the ability of computer systems to perform tasks that normally require human intelligence.\n\nMachine Learning is a branch of AI in which systems learn patterns from data.\n\nApplications include image recognition, recommendations and language processing."
-    }
+  const messages = [
+    { role: "system", content: SYSTEM_PROMPT },
+    { role: "user", content: question }
   ];
 
-  for (const item of answers) {
-    if (item.words.some(word => q.includes(word))) return item.answer;
+  const result = await model(messages, {
+    max_new_tokens: 220,
+    do_sample: false
+  });
+
+  const generated = result[0].generated_text;
+
+  if (Array.isArray(generated)) {
+    return generated[generated.length - 1].content;
   }
 
-  return "I can help with engineering concepts, formulas, programming and exam preparation.\n\nI don't have a connected advanced language model yet, so I cannot generate a reliable answer to every question. Try asking about Ohm's Law, Newton's Laws, Python, C programming or AI.";
+  return String(generated);
 }
 
-function askAI(question) {
-  const answer = studyAnswer(question);
-  addMessage(answer, "bot");
-  chatHistory.push({ question, answer, time: Date.now() });
-  saveHistory();
+async function askAI(question) {
+  const button = $("askBtn");
+  button.disabled = true;
+  button.textContent = "Thinking...";
+
+  try {
+    const answer = await generateAI(question);
+    addMessage(answer, "bot");
+
+    chatHistory.push({
+      question,
+      answer,
+      time: Date.now()
+    });
+
+    saveHistory();
+  } catch (error) {
+    console.error(error);
+    addMessage(
+      "AI could not start. Check your internet connection, reload the page and try again. Details: " +
+      error.message,
+      "bot"
+    );
+  } finally {
+    button.disabled = false;
+    button.textContent = "Ask AI";
+  }
 }
 
 $("askBtn").addEventListener("click", () => {
   const question = $("question").value.trim();
-  if (!question) return alert("Please enter a question.");
+  if (!question) return alert("Enter a question first.");
+
   addMessage(question, "user");
   $("question").value = "";
   askAI(question);
@@ -94,71 +133,143 @@ $("clearBtn").addEventListener("click", () => {
   chatHistory = [];
   saveHistory();
   $("chatBox").replaceChildren();
-  addMessage("Chat cleared. Ask me a new question!", "bot");
+  addMessage("Chat cleared. Ask a new question!", "bot");
 });
 
-$("examBtn").addEventListener("click", () => {
+function switchPage(page) {
+  document.querySelectorAll(".page").forEach(element =>
+    element.classList.remove("active")
+  );
+  document.querySelectorAll(".tab").forEach(element =>
+    element.classList.remove("active")
+  );
+
+  $(page).classList.add("active");
+  document.querySelector(`[data-page="${page}"]`).classList.add("active");
+}
+
+document.querySelectorAll(".tab").forEach(button => {
+  button.addEventListener("click", () => switchPage(button.dataset.page));
+});
+
+// Exam preparation
+$("examBtn").addEventListener("click", async () => {
   const subject = $("subject").value.trim();
   const topic = $("topic").value.trim();
   const type = $("examType").value;
+
   if (!subject || !topic) return alert("Enter subject and topic.");
 
-  const prompt = `Prepare ${type} for ${subject}, topic: ${topic}.`;
-  showResult("examResult", prompt + "\n\n" + studyAnswer(topic + " " + subject));
+  const button = $("examBtn");
+  button.disabled = true;
+  showResult("examResult", "Preparing your exam material...");
+
+  try {
+    const answer = await generateAI(
+      `Subject: ${subject}. Topic: ${topic}. Create ${type}. 
+       Explain in simple engineering student language.`
+    );
+    showResult("examResult", answer);
+  } catch (error) {
+    showResult("examResult", "AI error: " + error.message);
+  } finally {
+    button.disabled = false;
+  }
 });
 
-$("codeBtn").addEventListener("click", () => {
+// Coding assistant
+$("codeBtn").addEventListener("click", async () => {
   const language = $("language").value;
   const problem = $("codeQuestion").value.trim();
+
   if (!problem) return alert("Describe your coding problem.");
 
-  showResult("codeResult",
-    "Language: " + language + "\nProblem: " + problem +
-    "\n\nThis version provides basic study guidance only. A full code-generating AI model is not connected yet.");
+  const button = $("codeBtn");
+  button.disabled = true;
+  showResult("codeResult", "Solving your coding question...");
+
+  try {
+    const answer = await generateAI(
+      `Help me with ${language} programming.
+       Explain this problem and provide corrected code if appropriate:
+       ${problem}`
+    );
+    showResult("codeResult", answer);
+  } catch (error) {
+    showResult("codeResult", "AI error: " + error.message);
+  } finally {
+    button.disabled = false;
+  }
 });
+
+// Study notes
+$("notesText").value = localStorage.getItem("erannaNotes") || "";
 
 $("saveNotesBtn").addEventListener("click", () => {
   localStorage.setItem("erannaNotes", $("notesText").value);
   $("notesStatus").textContent = "Notes saved on this device!";
 });
 
-$("notesText").value = localStorage.getItem("erannaNotes") || "";
-
+// Safe basic arithmetic calculator
 $("calcBtn").addEventListener("click", () => {
   const expression = $("calcInput").value.trim();
+
   if (!/^[0-9+\-*/().%\s]+$/.test(expression)) {
-    return showResult("calcResult", "Enter a valid arithmetic expression.");
+    return showResult("calcResult", "Only basic arithmetic is supported.");
   }
 
   try {
-    const result = Function('"use strict"; return (' + expression + ')')();
-    showResult("calcResult", Number.isFinite(result) ? String(result) : "Invalid calculation.");
+    const answer = Function('"use strict";return (' + expression + ')')();
+
+    showResult(
+      "calcResult",
+      Number.isFinite(answer) ? String(answer) : "Invalid calculation."
+    );
   } catch {
     showResult("calcResult", "Invalid expression.");
   }
 });
 
+// Dark mode
 $("themeBtn").addEventListener("click", () => {
   document.body.classList.toggle("dark");
 });
 
+// Voice input
 $("voiceBtn").addEventListener("click", () => {
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRecognition) return alert("Voice recognition is not supported in this browser.");
+  const Recognition =
+    window.SpeechRecognition || window.webkitSpeechRecognition;
 
-  const recognition = new SpeechRecognition();
+  if (!Recognition) {
+    return alert("Voice input is not supported in this browser.");
+  }
+
+  const recognition = new Recognition();
   recognition.lang = "en-IN";
+
   recognition.onresult = event => {
     $("question").value = event.results[0][0].transcript;
   };
+
   recognition.start();
 });
 
+// PDF selection placeholder
 $("readPdfBtn").addEventListener("click", () => {
   const file = $("pdfFile").files[0];
+
   if (!file) return alert("Choose a PDF first.");
-  showResult("pdfResult", "PDF selected: " + file.name +
-    "\nPDF text extraction will be added in a later upgrade.");
+
+  showResult(
+    "pdfResult",
+    "Selected: " + file.name +
+    "\nPDF text extraction is the next upgrade."
+  );
 });
 
-addMessage("Welcome back! Your chat history is saved on this device.", "bot");
+// Restore saved notes and previous chat
+addMessage("Welcome to Eranna AI Advanced V4!", "bot");
+
+if (chatHistory.length) {
+  addMessage("Previous conversations are saved on this device.", "bot");
+}
