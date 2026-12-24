@@ -3,149 +3,412 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#087f5b">
-  <meta name="description" content="Eranna AI - Your engineering student study assistant">
-  <title>Eranna AI Advanced V4</title>
-  <link rel="manifest" href="./manifest.json">
-  <link rel="icon" href="./icon-192.png">
+  <meta name="theme-color" content="#212121">
+  <meta name="description" content="Eranna AI - Engineering Student Assistant">
+  <title>Eranna AI V7</title>
 
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./v7-style.css">
   <link rel="stylesheet" href="./chatgpt-design.css">
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #ffffff;
+      color: #202123;
+    }
+
+    .app-layout {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      width: 260px;
+      background: #f7f7f8;
+      padding: 20px;
+      border-right: 1px solid #e5e5e5;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      font-size: 23px;
+      font-weight: bold;
+      margin-bottom: 25px;
+    }
+
+    .new-chat {
+      width: 100%;
+      padding: 13px;
+      border: 1px solid #ddd;
+      background: white;
+      border-radius: 10px;
+      cursor: pointer;
+      text-align: left;
+      font-size: 15px;
+    }
+
+    .sidebar-title {
+      margin-top: 30px;
+      color: #777;
+      font-size: 13px;
+    }
+
+    .main-area {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .topbar {
+      padding: 17px 22px;
+      border-bottom: 1px solid #e5e5e5;
+      font-weight: bold;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      padding: 12px;
+      overflow-x: auto;
+      border-bottom: 1px solid #eee;
+    }
+
+    .tab {
+      border: none;
+      background: transparent;
+      padding: 10px 14px;
+      border-radius: 9px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .tab.active {
+      background: #10a37f;
+      color: white;
+    }
+
+    main {
+      max-width: 950px;
+      margin: 25px auto;
+      padding: 0 18px;
+    }
+
+    .page {
+      display: none;
+      padding: 20px;
+      border-radius: 16px;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    .chat-box {
+      height: 420px;
+      overflow-y: auto;
+      padding: 15px;
+      border: 1px solid #eee;
+      border-radius: 12px;
+      margin-bottom: 15px;
+    }
+
+    .message {
+      padding: 13px;
+      margin: 12px 0;
+      border-radius: 12px;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+
+    .message.user {
+      background: #e8f5ef;
+      margin-left: 10%;
+    }
+
+    .message.bot {
+      background: #f3f3f3;
+      margin-right: 10%;
+    }
+
+    textarea, input, select {
+      width: 100%;
+      padding: 13px;
+      margin: 9px 0;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      font-size: 16px;
+    }
+
+    textarea {
+      min-height: 100px;
+      resize: vertical;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .actions button, .primary, .secondary {
+      padding: 12px 18px;
+      border: none;
+      border-radius: 10px;
+      margin: 5px 0;
+    }
+
+    .primary {
+      background: #10a37f;
+      color: white;
+    }
+
+    .secondary {
+      background: #eeeeee;
+      color: #222;
+    }
+
+    .result {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      margin-top: 15px;
+      padding: 14px;
+      border-radius: 10px;
+      background: #f7f7f7;
+    }
+
+    footer {
+      text-align: center;
+      padding: 20px;
+      color: #888;
+    }
+
+    @media(max-width: 700px) {
+      .sidebar {
+        display: none;
+      }
+
+      main {
+        margin: 12px auto;
+        padding: 0 10px;
+      }
+
+      .chat-box {
+        height: 350px;
+      }
+    }
+
+    body.dark-mode {
+      background: #212121;
+      color: #eee;
+    }
+
+    body.dark-mode .topbar,
+    body.dark-mode .page,
+    body.dark-mode .chat-box {
+      background: #212121;
+      color: #eee;
+    }
+
+    body.dark-mode .message.bot,
+    body.dark-mode .result {
+      background: #303030;
+      color: white;
+    }
+
+    body.dark-mode input,
+    body.dark-mode textarea,
+    body.dark-mode select {
+      background: #303030;
+      color: white;
+      border-color: #555;
+    }
+  </style>
 </head>
+
 <body>
-  <header class="topbar">
-    <div>
-      <h1>🎓 Eranna AI</h1>
-      <p>Your Engineering Study Partner</p>
-    </div>
-    <button id="themeBtn" class="small-btn">🌙</button>
-  </header>
 
-  <nav class="tabs">
-    <button class="tab active" data-page="chat">AI Chat</button>
-    <button class="tab" data-page="exam">Exam Prep</button>
-    <button class="tab" data-page="coding">Coding</button>
-    <button class="tab" data-page="notes">PDF & Notes</button>
-    <button class="tab" data-page="tools">Tools</button>
-  </nav>
+<div class="app-layout">
 
-  <main>
-    <div class="v7-dashboard">
-  <h2>Welcome to Eranna AI V7 🎓</h2>
-  <p>Your intelligent engineering study companion.</p>
+  <aside class="sidebar">
+    <div class="brand">✦ Eranna AI</div>
 
-  <div class="v7-stats">
-    <div class="v7-card">
-      <h3>🤖 AI Assistant</h3>
-      <p>Ask questions and learn step by step.</p>
-      <button onclick="document.querySelector('[data-page=chat]').click()">Open AI Chat</button>
+    <button class="new-chat" id="newChatBtn">
+      + New Chat
+    </button>
+
+    <p class="sidebar-title">YOUR CONVERSATIONS</p>
+
+    <div id="chatHistoryList">
+      <p>Start a new conversation.</p>
     </div>
 
-    <div class="v7-card">
-      <h3>📝 Exam Preparation</h3>
-      <p>Prepare important questions and answers.</p>
-      <button onclick="document.querySelector('[data-page=exam]').click()">Prepare Exam</button>
-    </div>
+    <p class="sidebar-title">ENGINEERING STUDENT AI</p>
+    <p>Learn. Practice. Succeed.</p>
+  </aside>
 
-    <div class="v7-card">
-      <h3>💻 Coding Assistant</h3>
-      <p>Get help with programming problems.</p>
-      <button onclick="document.querySelector('[data-page=coding]').click()">Open Coding</button>
-    </div>
+  <div class="main-area">
 
-    <div class="v7-card">
-      <h3>📚 Study Notes</h3>
-      <p>Manage your engineering notes.</p>
-      <button onclick="document.querySelector('[data-page=notes]').click()">Open Notes</button>
-    </div>
+    <header class="topbar">
+      <span>Eranna AI V7</span>
+      <button id="themeBtn" class="secondary">🌙 Theme</button>
+    </header>
 
-    <div class="v7-card">
-      <h3>🧮 Engineering Tools</h3>
-      <p>Calculate and explore formulas.</p>
-      <button onclick="document.querySelector('[data-page=tools]').click()">Open Tools</button>
-    </div>
+    <nav class="tabs">
+      <button class="tab active" data-page="chat">Chat</button>
+      <button class="tab" data-page="exam">Exam Prep</button>
+      <button class="tab" data-page="coding">Coding</button>
+      <button class="tab" data-page="notes">Notes & PDF</button>
+      <button class="tab" data-page="tools">Tools</button>
+    </nav>
+
+    <main>
+
+      <!-- CHAT -->
+      <section id="chat" class="page active">
+        <h2>How can I help you today?</h2>
+        <p>Ask questions about engineering, science, programming and more.</p>
+
+        <div id="chatMessages" class="chat-box"></div>
+
+        <textarea id="question"
+          placeholder="Ask your question here..."></textarea>
+
+        <div class="actions">
+          <button id="voiceBtn">🎤 Speak</button>
+          <button id="askBtn" class="primary">Ask AI</button>
+        </div>
+
+        <button id="clearBtn" class="secondary">Clear Chat</button>
+      </section>
+
+      <!-- EXAM PREPARATION -->
+      <section id="exam" class="page">
+        <h2>Exam Preparation</h2>
+
+        <input id="subject" placeholder="Subject name">
+        <input id="topic" placeholder="Topic or chapter">
+
+        <select id="examType">
+          <option value="Important questions">Important questions</option>
+          <option value="Short 5-mark answers">5-mark answers</option>
+          <option value="Detailed 10-mark answers">10-mark answers</option>
+          <option value="Multiple choice questions">MCQs</option>
+          <option value="Quick revision notes">Quick revision notes</option>
+        </select>
+
+        <button id="examBtn" class="primary">Prepare for Exam</button>
+        <div id="examResult" class="result"></div>
+      </section>
+
+      <!-- CODING -->
+      <section id="coding" class="page">
+        <h2>Coding Assistant</h2>
+
+        <select id="language">
+          <option>C</option>
+          <option>Python</option>
+          <option>Java</option>
+          <option>HTML/CSS/JavaScript</option>
+        </select>
+
+        <textarea id="codeQuestion"
+          placeholder="Describe your coding problem..."></textarea>
+
+        <button id="codeBtn" class="primary">
+          Solve Coding Problem
+        </button>
+
+        <div id="codeResult" class="result"></div>
+      </section>
+
+      <!-- NOTES AND PDF -->
+      <section id="notes" class="page">
+        <h2>PDF Reader & Study Notes</h2>
+
+        <input type="file" id="pdfFile" accept="application/pdf">
+        <button id="readPdfBtn" class="primary">Read PDF</button>
+
+        <div id="pdfResult" class="result"></div>
+
+        <h3>My Study Notes</h3>
+
+        <textarea id="notesText"
+          placeholder="Write your notes here..."></textarea>
+
+        <button id="saveNotesBtn" class="primary">Save Notes</button>
+        <p id="notesStatus"></p>
+      </section>
+
+      <!-- ENGINEERING TOOLS -->
+      <section id="tools" class="page">
+        <h2>Engineering Tools</h2>
+
+        <h3>Calculator</h3>
+
+        <input id="calcInput" placeholder="Example: (25+5)*2">
+        <button id="calcBtn" class="primary">Calculate</button>
+
+        <div id="calcResult" class="result"></div>
+
+        <h3>Common Engineering Formulas</h3>
+
+        <ul>
+          <li>Ohm's Law: V = IR</li>
+          <li>Power: P = VI</li>
+          <li>Force: F = ma</li>
+          <li>Density: ρ = m/V</li>
+          <li>Speed: v = d/t</li>
+          <li>Efficiency = (Output/Input) × 100%</li>
+        </ul>
+      </section>
+
+    </main>
+
+    <footer>Eranna AI V7 · Made for Engineering Students</footer>
+
   </div>
 </div>
-    <section id="chat" class="page active">
-      <h2>Ask Eranna AI</h2>
-      <div id="chatBox" class="chat-box">
-        <div class="message bot">
-          Hello! I'm Eranna AI. Ask me an engineering or study question.
-        </div>
-      </div>
-      <textarea id="question" placeholder="Ask your question here..."></textarea>
-      <div class="actions">
-        <button id="voiceBtn">🎤 Speak</button>
-        <button id="askBtn" class="primary">Ask AI</button>
-      </div>
-      <button id="clearBtn" class="secondary">Clear Chat</button>
-    </section>
 
-    <section id="exam" class="page">
-      <h2>Exam Preparation</h2>
-      <input id="subject" placeholder="Subject name">
-      <input id="topic" placeholder="Topic or chapter">
-      <select id="examType">
-        <option value="Important questions">Important questions</option>
-        <option value="Short 5-mark answers">5-mark answers</option>
-        <option value="Detailed 10-mark answers">10-mark answers</option>
-        <option value="Multiple choice questions">MCQs</option>
-        <option value="Quick revision notes">Quick revision notes</option>
-      </select>
-      <button id="examBtn" class="primary">Prepare for Exam</button>
-      <div id="examResult" class="result"></div>
-    </section>
+<script>
+  // Navigation
+  document.querySelectorAll(".tab").forEach(button => {
+    button.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach(tab =>
+        tab.classList.remove("active")
+      );
 
-    <section id="coding" class="page">
-      <h2>Coding Assistant</h2>
-      <select id="language">
-        <option>C</option>
-        <option>Python</option>
-        <option>Java</option>
-        <option>HTML/CSS/JavaScript</option>
-      </select>
-      <textarea id="codeQuestion" placeholder="Describe your coding problem..."></textarea>
-      <button id="codeBtn" class="primary">Solve Coding Problem</button>
-      <div id="codeResult" class="result"></div>
-    </section>
+      document.querySelectorAll(".page").forEach(page =>
+        page.classList.remove("active")
+      );
 
-    <section id="notes" class="page">
-      <h2>PDF Reader & Study Notes</h2>
-      <input type="file" id="pdfFile" accept="application/pdf">
-      <button id="readPdfBtn" class="primary">Read PDF</button>
-      <div id="pdfResult" class="result"></div>
-      <h3>My Study Notes</h3>
-      <textarea id="notesText" placeholder="Write your notes here..."></textarea>
-      <button id="saveNotesBtn" class="primary">Save Notes</button>
-      <p id="notesStatus"></p>
-    </section>
+      button.classList.add("active");
+      document.getElementById(button.dataset.page)
+        .classList.add("active");
+    });
+  });
 
-    <section id="tools" class="page">
-      <h2>Engineering Tools</h2>
-      <h3>Calculator</h3>
-      <input id="calcInput" placeholder="Example: (25+5)*2">
-      <button id="calcBtn" class="primary">Calculate</button>
-      <div id="calcResult" class="result"></div>
-      <h3>Common formulas</h3>
-      <ul>
-        <li>Ohm's Law: V = IR</li>
-        <li>Power: P = VI</li>
-        <li>Force: F = ma</li>
-        <li>Density: ρ = m/V</li>
-        <li>Speed: v = d/t</li>
-        <li>Efficiency = (Output/Input) × 100%</li>
-      </ul>
-    </section>
-  </main>
+  // New Chat
+  document.getElementById("newChatBtn").addEventListener("click", () => {
+    document.getElementById("clearBtn").click();
+    document.getElementById("question").focus();
+    document.querySelector('[data-page="chat"]').click();
+  });
+</script>
 
-  <footer>Eranna AI Advanced V4 · Made for Students</footer>
-  <script src="./library.js"></script>
+<script src="./library.js"></script>
 <script type="module" src="./ai.js"></script>
 
 </body>
 </html>
-/* DESIGN TEST */
-body {
-  background: #e8f5ee !important;
-}
