@@ -52,39 +52,55 @@ function saveHistory() {
 function showResult(id, text) {
   $(id).textContent = text;
 }
-
 async function loadAI() {
   if (generator) return generator;
   if (loadingModel) return loadingModel;
 
   loadingModel = (async () => {
-    addMessage("Loading Eranna AI model. Please wait...", "bot");
+    try {
+      addMessage("Preparing Eranna AI. Please wait...", "bot");
 
-    generator = await pipeline(
-      "text-generation",
-      "onnx-community/SmolLM2-135M-Instruct-ONNX-MHA",
-      { dtype: "q4" }
-    );
+      const model = await pipeline(
+        "text-generation",
+        "onnx-community/SmolLM2-135M-Instruct-ONNX-MHA",
+        {
+          dtype: "q4",
+          device: "wasm"
+        }
+      );
 
-    return generator;
+      generator = model;
+      return generator;
+    } catch (error) {
+      generator = null;
+      console.error("AI loading error:", error);
+      throw error;
+    } finally {
+      loadingModel = null;
+    }
   })();
 
-  try {
-    return await loadingModel;
-  } catch (error) {
-    generator = null;
-    throw error;
-  } finally {
-    loadingModel = null;
-  }
+  return loadingModel;
 }
 
 async function generateAI(question) {
   const model = await loadAI();
 
+  const cleanQuestion = String(question).trim().slice(0, 2000);
+
+  if (!cleanQuestion) {
+    return "Please enter a question.";
+  }
+
   const messages = [
-    { role: "system", content: SYSTEM_PROMPT },
-    { role: "user", content: question }
+    {
+      role: "system",
+      content: SYSTEM_PROMPT
+    },
+    {
+      role: "user",
+      content: cleanQuestion
+    }
   ];
 
   const result = await model(messages, {
