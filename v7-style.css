@@ -1,0 +1,267 @@
+:root {
+  --primary: #087f5b;
+  --primary-dark: #056044;
+  --accent: #b8f2d5;
+  --bg: #f3f8f6;
+  --surface: #ffffff;
+  --text: #172b24;
+  --muted: #718078;
+  --border: #dce9e2;
+  --shadow: 0 8px 30px rgba(0, 60, 40, .08);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  line-height: 1.6;
+}
+
+.topbar {
+  background: linear-gradient(120deg, #056044, #0a9b6b);
+  color: white;
+  padding: 22px 5%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: var(--shadow);
+}
+
+.topbar h1 {
+  margin: 0;
+  font-size: 26px;
+}
+
+.topbar p {
+  margin: 3px 0 0;
+  opacity: .85;
+}
+
+.tabs {
+  display: flex;
+  gap: 8px;
+  padding: 12px 5%;
+  background: var(--surface);
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.tab {
+  border: 0;
+  border-radius: 12px;
+  padding: 11px 17px;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tab:hover,
+.tab.active {
+  background: var(--primary);
+  color: white;
+}
+
+main {
+  width: min(100% - 32px, 1050px);
+  margin: 30px auto;
+}
+
+.page {
+  display: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: clamp(18px, 4vw, 32px);
+  box-shadow: var(--shadow);
+  margin-bottom: 25px;
+}
+
+.page.active {
+  display: block;
+}
+
+h2 {
+  color: var(--primary-dark);
+  margin-top: 0;
+}
+
+h3 {
+  color: var(--primary-dark);
+}
+
+input,
+textarea,
+select {
+  width: 100%;
+  padding: 13px 15px;
+  margin: 8px 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  outline: 2px solid var(--accent);
+  border-color: var(--primary);
+}
+
+button {
+  font: inherit;
+}
+
+.primary,
+#askBtn,
+#examBtn,
+#codeBtn,
+#readPdfBtn,
+#saveNotesBtn,
+#calcBtn {
+  background: var(--primary);
+  color: white;
+  border: 0;
+  border-radius: 12px;
+  padding: 12px 20px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.primary:hover,
+#askBtn:hover,
+#examBtn:hover,
+#codeBtn:hover,
+#readPdfBtn:hover,
+#saveNotesBtn:hover,
+#calcBtn:hover {
+  background: var(--primary-dark);
+}
+
+.secondary,
+.small-btn,
+#voiceBtn,
+#clearBtn {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 11px 17px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.chat-box,
+.result {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  padding: 16px;
+  margin: 15px 0;
+}
+
+.message {
+  padding: 13px 16px;
+  margin: 12px 0;
+  border-radius: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.message.bot {
+  background: #e6f6ed;
+  border-left: 4px solid var(--primary);
+}
+
+.message.user {
+  background: #e9f0ff;
+  margin-left: 12%;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.library-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 17px;
+  margin: 14px 0;
+}
+
+.library-card pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+}
+
+footer {
+  text-align: center;
+  padding: 25px;
+  color: var(--muted);
+}
+
+body.dark {
+  --bg: #101a16;
+  --surface: #18251f;
+  --text: #e7f2eb;
+  --muted: #a6b9ad;
+  --border: #30453a;
+  --primary: #159b70;
+  --primary-dark: #087f5b;
+  --accent: #275b45;
+}
+
+body.dark .message.bot {
+  background: #203c30;
+}
+
+body.dark .message.user {
+  background: #25364d;
+}
+
+@media (max-width: 600px) {
+  .topbar {
+    padding: 17px;
+  }
+
+  .topbar h1 {
+    font-size: 22px;
+  }
+
+  .tabs {
+    padding: 9px;
+  }
+
+  main {
+    width: calc(100% - 18px);
+    margin: 15px auto;
+  }
+
+  .page {
+    padding: 16px;
+    border-radius: 15px;
+  }
+
+  .actions button {
+    flex: 1;
+  }
+}
