@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Eranna Student Partner</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f0f7f4;
+      color: #163b2b;
+      text-align: center;
+      padding: 40px 15px;
+    }
+    .card {
+      max-width: 600px;
+      margin: 40px auto;
+      padding: 30px;
+      background: white;
+      border-radius: 18px;
+      box-shadow: 0 4px 20px #0001;
+    }
+    input, button {
+      padding: 13px;
+      margin: 8px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+    button {
+      background: #146c43;
+      color: white;
+      cursor: pointer;
+      border: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>🎓 Eranna Student Partner</h1>
+    <h2>Your Engineering Study Companion</h2>
+    <p>Learn engineering, practise questions and prepare for exams.</p>
+    <input id="question" placeholder="Ask your study question">
+    <button onclick="answer()">Ask</button>
+    <p id="result"></p>
+  </div>
+  <script>
+    function answer() {
+      const q = document.getElementById("question").value.trim();
+      document.getElementById("result").textContent =
+        q ? "Your question: " + q + ". Add an AI model to generate an intelligent answer." :
+        "Please enter a question.";
+    }
+  </script>
+</body>
+</html>
