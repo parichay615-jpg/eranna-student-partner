@@ -1,0 +1,279 @@
+/* ERANNA AI V7 - CHATGPT INSPIRED DESIGN */
+
+:root {
+  --chat-bg: #ffffff;
+  --chat-sidebar: #f7f7f8;
+  --chat-text: #252525;
+  --chat-muted: #777777;
+  --chat-border: #e5e5e5;
+  --chat-green: #087f5b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background: var(--chat-bg);
+  color: var(--chat-text);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Header */
+
+.topbar {
+  background: white;
+  color: var(--chat-text);
+  border-bottom: 1px solid var(--chat-border);
+  box-shadow: none;
+  padding: 15px 24px;
+}
+
+.topbar h1 {
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.topbar p {
+  color: var(--chat-muted);
+}
+
+/* Navigation */
+
+.tabs {
+  background: var(--chat-sidebar);
+  border-bottom: 1px solid var(--chat-border);
+  position: static;
+}
+
+.tab {
+  border-radius: 9px;
+  color: var(--chat-text);
+}
+
+.tab.active,
+.tab:hover {
+  background: #e8e8e8;
+  color: #111;
+}
+
+/* Main content */
+
+main {
+  max-width: 1000px;
+  margin: 25px auto;
+}
+
+.page {
+  background: white;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 24px;
+}
+
+h2 {
+  color: var(--chat-text);
+  font-size: 25px;
+}
+
+/* Chat window */
+
+.chat-box {
+  background: white;
+  border: none;
+  border-radius: 0;
+  min-height: 300px;
+  max-height: 58vh;
+  overflow-y: auto;
+  padding: 15px;
+}
+
+.message {
+  max-width: 85%;
+  padding: 13px 17px;
+  border-radius: 18px;
+  line-height: 1.7;
+}
+
+.message.bot {
+  background: white;
+  border: 1px solid var(--chat-border);
+  border-left: 1px solid var(--chat-border);
+}
+
+.message.user {
+  background: #f0f0f0;
+  color: #222;
+}
+
+/* Input area */
+
+#question,
+textarea,
+input,
+select {
+  background: white;
+  color: #222;
+  border: 1px solid #d9d9d9;
+  border-radius: 14px;
+  padding: 14px;
+}
+
+#question {
+  min-height: 65px;
+}
+
+#question:focus,
+textarea:focus,
+input:focus,
+select:focus {
+  outline: none;
+  border-color: #999;
+  box-shadow: 0 0 0 2px rgba(0,0,0,.04);
+}
+
+/* Buttons */
+
+button {
+  transition: background .2s ease, transform .2s ease;
+}
+
+.primary,
+#askBtn {
+  background: #252525;
+  color: white;
+  border-radius: 25px;
+  padding: 12px 22px;
+}
+
+.primary:hover,
+#askBtn:hover {
+  background: #444;
+}
+
+.secondary,
+.small-btn,
+#voiceBtn,
+#clearBtn {
+  background: white;
+  color: #333;
+  border: 1px solid var(--chat-border);
+  border-radius: 25px;
+}
+
+/* Study cards */
+
+.result,
+.library-card {
+  background: white;
+  border: 1px solid var(--chat-border);
+  border-radius: 15px;
+  box-shadow: none;
+}
+
+/* Dashboard */
+
+.v7-dashboard {
+  background: white;
+  border: none;
+  padding: 20px 0;
+}
+
+.v7-card {
+  background: white;
+  border: 1px solid var(--chat-border);
+  box-shadow: none;
+  border-radius: 16px;
+}
+
+.v7-card button {
+  background: #252525;
+  border-radius: 22px;
+}
+
+/* Footer */
+
+footer {
+  color: #888;
+  border-top: 1px solid var(--chat-border);
+}
+
+/* Dark mode */
+
+body.dark {
+  --chat-bg: #212121;
+  --chat-sidebar: #171717;
+  --chat-text: #eeeeee;
+  --chat-muted: #aaaaaa;
+  --chat-border: #3a3a3a;
+  background: var(--chat-bg);
+  color: var(--chat-text);
+}
+
+body.dark .topbar,
+body.dark .page,
+body.dark .chat-box,
+body.dark .v7-dashboard,
+body.dark .v7-card,
+body.dark .result,
+body.dark .library-card {
+  background: var(--chat-bg);
+  color: var(--chat-text);
+}
+
+body.dark .tabs {
+  background: var(--chat-sidebar);
+}
+
+body.dark .tab {
+  color: #eee;
+}
+
+body.dark .tab.active {
+  background: #3a3a3a;
+}
+
+body.dark input,
+body.dark textarea,
+body.dark select {
+  background: #303030;
+  color: white;
+  border-color: #505050;
+}
+
+body.dark .message.bot {
+  background: #262626;
+  color: white;
+}
+
+body.dark .message.user {
+  background: #353535;
+  color: white;
+}
+
+/* Mobile support */
+
+@media (max-width: 600px) {
+  .topbar {
+    padding: 13px 15px;
+  }
+
+  main {
+    width: 100%;
+    margin: 8px auto;
+  }
+
+  .page {
+    padding: 15px;
+  }
+
+  .chat-box {
+    max-height: 55vh;
+    padding: 8px;
+  }
+
+  .message {
+    max-width: 95%;
+  }
+}
