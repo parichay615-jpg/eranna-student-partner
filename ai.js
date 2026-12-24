@@ -138,11 +138,17 @@ document.querySelectorAll(".tab").forEach(button => {
 // AI chat
 async function askAI(question) {
   const button = $("askBtn");
+  const input = $("question");
+
+  if (button.disabled) return;
+
   button.disabled = true;
   button.textContent = "Thinking...";
+  input.disabled = true;
 
   try {
     const answer = await generateAI(question);
+
     addMessage(answer, "bot");
 
     chatHistory.push({
@@ -152,37 +158,33 @@ async function askAI(question) {
     });
 
     saveHistory();
+
   } catch (error) {
+    console.error("Eranna AI error:", error);
     addMessage("AI error: " + error.message, "bot");
+
   } finally {
     button.disabled = false;
     button.textContent = "Ask AI";
+    input.disabled = false;
+    input.focus();
   }
 }
 
 $("askBtn").addEventListener("click", () => {
   const question = $("question").value.trim();
-  if (!question) return alert("Enter a question first.");
+
+  if (!question) {
+    alert("Enter a question first.");
+    return;
+  }
+
+  if ($("askBtn").disabled) return;
 
   addMessage(question, "user");
   $("question").value = "";
   askAI(question);
 });
-
-$("question").addEventListener("keydown", event => {
-  if (event.key === "Enter" && !event.shiftKey) {
-    event.preventDefault();
-    $("askBtn").click();
-  }
-});
-
-$("clearBtn").addEventListener("click", () => {
-  chatHistory = [];
-  saveHistory();
-  $("chatBox").replaceChildren();
-  addMessage("Chat cleared!", "bot");
-});
-
 // Exam preparation
 $("examBtn").addEventListener("click", async () => {
   const subject = $("subject").value.trim();
