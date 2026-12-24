@@ -13,7 +13,7 @@ let chatHistory = JSON.parse(localStorage.getItem("erannaChat") || "[]");
 const SYSTEM_PROMPT = `You are Eranna AI, a helpful engineering student assistant.
 Explain concepts in simple language.
 Use headings, bullet points and examples.
-For exam answers, use clear 5-mark or 10-mark formats.
+For exams, use clear 5-mark and 10-mark formats.
 For programming, explain code step by step.
 Never invent facts. If uncertain, say so.`;
 
@@ -38,10 +38,7 @@ async function loadAI() {
   if (loadingModel) return loadingModel;
 
   loadingModel = (async () => {
-    addMessage(
-      "Loading Eranna AI model. The first download may take some time. Please keep this page open.",
-      "bot"
-    );
+    addMessage("Loading Eranna AI model. Please wait...", "bot");
 
     generator = await pipeline(
       "text-generation",
@@ -71,7 +68,7 @@ async function generateAI(question) {
   ];
 
   const result = await model(messages, {
-    max_new_tokens: 220,
+    max_new_tokens: 250,
     do_sample: false
   });
 
@@ -84,6 +81,25 @@ async function generateAI(question) {
   return String(generated);
 }
 
+// Navigation
+function switchPage(page) {
+  document.querySelectorAll(".page").forEach(element =>
+    element.classList.remove("active")
+  );
+
+  document.querySelectorAll(".tab").forEach(element =>
+    element.classList.remove("active")
+  );
+
+  $(page).classList.add("active");
+  document.querySelector(`[data-page="${page}"]`).classList.add("active");
+}
+
+document.querySelectorAll(".tab").forEach(button => {
+  button.addEventListener("click", () => switchPage(button.dataset.page));
+});
+
+// AI chat
 async function askAI(question) {
   const button = $("askBtn");
   button.disabled = true;
@@ -101,12 +117,7 @@ async function askAI(question) {
 
     saveHistory();
   } catch (error) {
-    console.error(error);
-    addMessage(
-      "AI could not start. Check your internet connection, reload the page and try again. Details: " +
-      error.message,
-      "bot"
-    );
+    addMessage("AI error: " + error.message, "bot");
   } finally {
     button.disabled = false;
     button.textContent = "Ask AI";
@@ -133,72 +144,54 @@ $("clearBtn").addEventListener("click", () => {
   chatHistory = [];
   saveHistory();
   $("chatBox").replaceChildren();
-  addMessage("Chat cleared. Ask a new question!", "bot");
-});
-
-function switchPage(page) {
-  document.querySelectorAll(".page").forEach(element =>
-    element.classList.remove("active")
-  );
-  document.querySelectorAll(".tab").forEach(element =>
-    element.classList.remove("active")
-  );
-
-  $(page).classList.add("active");
-  document.querySelector(`[data-page="${page}"]`).classList.add("active");
-}
-
-document.querySelectorAll(".tab").forEach(button => {
-  button.addEventListener("click", () => switchPage(button.dataset.page));
+  addMessage("Chat cleared!", "bot");
 });
 
 // Exam preparation
 $("examBtn").addEventListener("click", async () => {
   const subject = $("subject").value.trim();
   const topic = $("topic").value.trim();
-  const type = $("examType").value;
 
   if (!subject || !topic) return alert("Enter subject and topic.");
 
-  const button = $("examBtn");
-  button.disabled = true;
-  showResult("examResult", "Preparing your exam material...");
+  $("examBtn").disabled = true;
+  showResult("examResult", "Preparing exam material...");
 
   try {
     const answer = await generateAI(
-      `Subject: ${subject}. Topic: ${topic}. Create ${type}. 
-       Explain in simple engineering student language.`
+      `Prepare ${$("examType").value} for ${subject}, topic ${topic}.
+       Use simple language and accurate information.`
     );
+
     showResult("examResult", answer);
   } catch (error) {
     showResult("examResult", "AI error: " + error.message);
   } finally {
-    button.disabled = false;
+    $("examBtn").disabled = false;
   }
 });
 
 // Coding assistant
 $("codeBtn").addEventListener("click", async () => {
-  const language = $("language").value;
   const problem = $("codeQuestion").value.trim();
 
   if (!problem) return alert("Describe your coding problem.");
 
-  const button = $("codeBtn");
-  button.disabled = true;
-  showResult("codeResult", "Solving your coding question...");
+  $("codeBtn").disabled = true;
+  showResult("codeResult", "Solving your question...");
 
   try {
     const answer = await generateAI(
-      `Help me with ${language} programming.
-       Explain this problem and provide corrected code if appropriate:
+      `Help me with ${$("language").value} programming.
+       Explain the problem and give example code if appropriate:
        ${problem}`
     );
+
     showResult("codeResult", answer);
   } catch (error) {
     showResult("codeResult", "AI error: " + error.message);
   } finally {
-    button.disabled = false;
+    $("codeBtn").disabled = false;
   }
 });
 
@@ -210,20 +203,18 @@ $("saveNotesBtn").addEventListener("click", () => {
   $("notesStatus").textContent = "Notes saved on this device!";
 });
 
-// Safe basic arithmetic calculator
+// Calculator
 $("calcBtn").addEventListener("click", () => {
   const expression = $("calcInput").value.trim();
 
   if (!/^[0-9+\-*/().%\s]+$/.test(expression)) {
-    return showResult("calcResult", "Only basic arithmetic is supported.");
+    return showResult("calcResult", "Enter a valid arithmetic expression.");
   }
 
   try {
-    const answer = Function('"use strict";return (' + expression + ')')();
-
-    showResult(
-      "calcResult",
-      Number.isFinite(answer) ? String(answer) : "Invalid calculation."
+    const result = Function('"use strict";return (' + expression + ')')();
+    showResult("calcResult",
+      Number.isFinite(result) ? String(result) : "Invalid calculation."
     );
   } catch {
     showResult("calcResult", "Invalid expression.");
@@ -254,22 +245,97 @@ $("voiceBtn").addEventListener("click", () => {
   recognition.start();
 });
 
-// PDF selection placeholder
-$("readPdfBtn").addEventListener("click", () => {
+// PDF reader and AI summarizer
+$("readPdfBtn").addEventListener("click", async () => {
   const file = $("pdfFile").files[0];
 
   if (!file) return alert("Choose a PDF first.");
 
-  showResult(
-    "pdfResult",
-    "Selected: " + file.name +
-    "\nPDF text extraction is the next upgrade."
-  );
+  if (file.type !== "application/pdf") {
+    return alert("Please select a PDF file.");
+  }
+
+  const button = $("readPdfBtn");
+  button.disabled = true;
+
+  try {
+    showResult("pdfResult", "Opening PDF reader...");
+
+    const pdfjs = await import(
+      "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs"
+    );
+
+    pdfjs.GlobalWorkerOptions.workerSrc =
+      "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+
+    const buffer = await file.arrayBuffer();
+
+    const pdf = await pdfjs.getDocument({
+      data: new Uint8Array(buffer)
+    }).promise;
+
+    let fullText = "";
+
+    for (let pageNumber = 1;
+         pageNumber <= Math.min(pdf.numPages, 30);
+         pageNumber++) {
+
+      showResult(
+        "pdfResult",
+        `Reading PDF page ${pageNumber} of ${pdf.numPages}...`
+      );
+
+      const page = await pdf.getPage(pageNumber);
+      const content = await page.getTextContent();
+
+      const pageText = content.items
+        .map(item => item.str || "")
+        .join(" ");
+
+      fullText += `\nPage ${pageNumber}:\n${pageText}\n`;
+
+      if (fullText.length > 12000) break;
+    }
+
+    if (!fullText.trim()) {
+      throw new Error("No readable text found in this PDF.");
+    }
+
+    showResult(
+      "pdfResult",
+      "PDF text extracted successfully. Generating summary..."
+    );
+
+    const summary = await generateAI(
+      `Summarise this engineering study document.
+       Include important concepts, definitions, formulas and exam points.
+       Use simple language.
+       Document text:\n${fullText.slice(0, 10000)}`
+    );
+
+    showResult(
+      "pdfResult",
+      `PDF: ${file.name}\nPages: ${pdf.numPages}\n\nAI SUMMARY:\n${summary}`
+    );
+
+    $("notesText").value =
+      $("notesText").value +
+      "\n\n--- PDF SUMMARY: " + file.name + " ---\n" + summary;
+
+  } catch (error) {
+    console.error(error);
+    showResult("pdfResult", "PDF error: " + error.message);
+  } finally {
+    button.disabled = false;
+  }
 });
 
-// Restore saved notes and previous chat
+// Restore notes and welcome message
 addMessage("Welcome to Eranna AI Advanced V4!", "bot");
 
 if (chatHistory.length) {
-  addMessage("Previous conversations are saved on this device.", "bot");
+  addMessage(
+    `${chatHistory.length} previous conversations are saved on this device.`,
+    "bot"
+  );
 }
