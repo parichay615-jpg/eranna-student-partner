@@ -266,3 +266,169 @@ body.dark .tab.active {
 body.dark .v7-dashboard {
   background: linear-gradient(135deg, #183c2d, #18251f);
 }
+/* ERANNA AI V7 - CHATGPT STYLE REDESIGN */
+
+:root {
+  --chat-bg: #ffffff;
+  --chat-sidebar: #f7f7f8;
+  --chat-text: #202123;
+  --chat-muted: #777777;
+  --chat-border: #e5e5e5;
+  --chat-user: #e8f0fe;
+  --chat-accent: #10a37f;
+}
+
+body {
+  background: var(--chat-bg);
+  color: var(--chat-text);
+  font-family: Arial, sans-serif;
+}
+
+/* Main app */
+#app, main, .app-container {
+  max-width: 100%;
+}
+
+/* Sidebar */
+.sidebar {
+  background: var(--chat-sidebar);
+  border-right: 1px solid var(--chat-border);
+  min-height: 100vh;
+}
+
+/* Header */
+header {
+  background: var(--chat-bg);
+  border-bottom: 1px solid var(--chat-border);
+  padding: 14px 18px;
+}
+
+/* Chat area */
+#chat, .chat-container {
+  max-width: 850px;
+  margin: auto;
+  padding: 20px;
+}
+
+/* Messages */
+.message {
+  padding: 15px 18px;
+  margin: 12px 0;
+  border-radius: 16px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.message.user {
+  background: var(--chat-user);
+  margin-left: 12%;
+}
+
+.message.assistant {
+  background: var(--chat-sidebar);
+  margin-right: 8%;
+}
+
+/* Input area */
+.chat-input-container {
+  max-width: 850px;
+  margin: 20px auto;
+  padding: 12px;
+  border: 1px solid var(--chat-border);
+  border-radius: 22px;
+  background: var(--chat-bg);
+  box-shadow: 0 2px 12px #0000000d;
+}
+
+textarea, input {
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 16px;
+  max-width: 100%;
+}
+
+button {
+  border-radius: 12px;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+button:hover {
+  opacity: 0.85;
+}
+
+/* Main buttons */
+#sendBtn, #sendButton {
+  background: var(--chat-accent);
+  color: white;
+  border: none;
+  padding: 12px 20px;
+}
+
+/* Tabs */
+.tab {
+  border-radius: 10px;
+  padding: 10px 14px;
+}
+
+.tab.active {
+  background: var(--chat-accent);
+  color: white;
+}
+
+/* Notes and study library */
+.note-card, .library-card {
+  background: var(--chat-sidebar);
+  border: 1px solid var(--chat-border);
+  border-radius: 14px;
+  padding: 16px;
+  margin: 10px 0;
+}
+
+/* Mobile */
+@media (max-width: 700px) {
+  .sidebar {
+    min-height: auto;
+    width: 100%;
+  }
+
+  #chat, .chat-container {
+    padding: 12px;
+  }
+
+  .message.user {
+    margin-left: 5%;
+  }
+
+  .message.assistant {
+    margin-right: 5%;
+  }
+
+  .chat-input-container {
+    margin: 10px;
+  }
+}
+
+/* Dark mode */
+body.dark-mode {
+  --chat-bg: #212121;
+  --chat-sidebar: #171717;
+  --chat-text: #f5f5f5;
+  --chat-muted: #aaaaaa;
+  --chat-border: #3a3a3a;
+  --chat-user: #303b46;
+}
+
+body.dark-mode header,
+body.dark-mode textarea,
+body.dark-mode input {
+  background: var(--chat-bg);
+  color: var(--chat-text);
+}
+
+body.dark-mode .message.assistant,
+body.dark-mode .note-card,
+body.dark-mode .library-card {
+  background: var(--chat-sidebar);
+  color: var(--chat-text);
+}
