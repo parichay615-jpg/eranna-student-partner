@@ -627,3 +627,264 @@ function setupAdvancedNotes() {
 
   renderNotes();
 }
+// =====================================
+// ERANNA AI V7 - ENGINEERING STUDY LIBRARY
+// =====================================
+
+const engineeringLibrary = [
+  {
+    subject: "C Programming",
+    topic: "Introduction to C",
+    content: "C is a general-purpose procedural programming language developed by Dennis Ritchie. It is used in system programming and embedded systems."
+  },
+  {
+    subject: "C Programming",
+    topic: "Data Types",
+    content: "C data types include int, char, float, double and void. They specify the type of data stored in variables."
+  },
+  {
+    subject: "Engineering Physics",
+    topic: "Newton's Second Law",
+    content: "Newton's Second Law states that force equals mass multiplied by acceleration. Formula: F = ma. SI unit of force is newton (N)."
+  },
+  {
+    subject: "Basic Electrical Engineering",
+    topic: "Ohm's Law",
+    content: "Ohm's Law states that current through a conductor is directly proportional to voltage when temperature remains constant. Formula: V = IR."
+  },
+  {
+    subject: "Engineering Mathematics",
+    topic: "Differentiation",
+    content: "Differentiation measures the rate of change of a function. For example, if y = x^n, dy/dx = nx^(n-1)."
+  },
+  {
+    subject: "Python",
+    topic: "Python Features",
+    content: "Python is a high-level, interpreted, general-purpose programming language. Features include simple syntax, portability and extensive libraries."
+  },
+  {
+    subject: "Mechanical Engineering",
+    topic: "Lathe Machine",
+    content: "A lathe machine rotates a workpiece against a cutting tool to perform operations such as turning, facing and drilling."
+  },
+  {
+    subject: "Engineering Chemistry",
+    topic: "Corrosion",
+    content: "Corrosion is the gradual deterioration of a metal due to chemical or electrochemical reactions with its environment."
+  }
+];
+
+function createStudyLibrary() {
+  const notesSection = $("notes");
+
+  if (!notesSection) return;
+
+  const wrapper = document.createElement("section");
+  wrapper.id = "engineeringLibrary";
+
+  wrapper.innerHTML = `
+    <hr>
+    <h2>📖 Engineering Study Library</h2>
+
+    <input
+      id="librarySearch"
+      placeholder="Search engineering topics..."
+    >
+
+    <select id="librarySubject">
+      <option value="All">All Subjects</option>
+      <option>C Programming</option>
+      <option>Engineering Physics</option>
+      <option>Basic Electrical Engineering</option>
+      <option>Engineering Mathematics</option>
+      <option>Python</option>
+      <option>Mechanical Engineering</option>
+      <option>Engineering Chemistry</option>
+    </select>
+
+    <div id="libraryResults"></div>
+  `;
+
+  notesSection.appendChild(wrapper);
+
+  function renderLibrary() {
+    const search = $("librarySearch").value.toLowerCase();
+    const subject = $("librarySubject").value;
+    const results = $("libraryResults");
+
+    results.replaceChildren();
+
+    const filtered = engineeringLibrary.filter(item => {
+      const matchesSearch =
+        item.topic.toLowerCase().includes(search) ||
+        item.content.toLowerCase().includes(search);
+
+      const matchesSubject =
+        subject === "All" || item.subject === subject;
+
+      return matchesSearch && matchesSubject;
+    });
+
+    if (!filtered.length) {
+      results.textContent = "No matching topics found.";
+      return;
+    }
+
+    filtered.forEach(item => {
+      const card = document.createElement("div");
+      card.className = "note-card";
+
+      const heading = document.createElement("h3");
+      heading.textContent = item.topic;
+
+      const category = document.createElement("p");
+      category.textContent = item.subject;
+
+      const content = document.createElement("p");
+      content.textContent = item.content;
+
+      const copy = document.createElement("button");
+      copy.textContent = "📋 Copy";
+
+      copy.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(
+            item.topic + "\n" + item.content
+          );
+          copy.textContent = "Copied!";
+        } catch {
+          copy.textContent = "Copy unavailable";
+        }
+      };
+
+      card.append(heading, category, content, copy);
+      results.appendChild(card);
+    });
+  }
+
+  $("librarySearch").addEventListener("input", renderLibrary);
+  $("librarySubject").addEventListener("change", renderLibrary);
+
+  renderLibrary();
+}
+/* ERANNA AI V7 - FINAL FEATURES */
+
+// 1. SAFE ENGINEERING CALCULATOR
+function calculateExpression(expression) {
+  const allowed = /^[0-9+\-*/().%\s^]+$/;
+
+  if (!allowed.test(expression)) {
+    throw new Error("Only mathematical expressions are allowed.");
+  }
+
+  const prepared = expression.replace(/\^/g, "**");
+
+  const result = Function(
+    '"use strict"; return (' + prepared + ')'
+  )();
+
+  if (!Number.isFinite(result)) {
+    throw new Error("Invalid calculation.");
+  }
+
+  return result;
+}
+
+const calcInput =
+  $("calculatorInput") ||
+  $("calcInput") ||
+  $("calculator");
+
+const calcButton =
+  $("calculateBtn") ||
+  $("calcBtn") ||
+  $("calculate");
+
+const calcResult =
+  $("calculatorResult") ||
+  $("calcResult");
+
+if (calcButton && calcInput && calcResult) {
+  calcButton.addEventListener("click", () => {
+    try {
+      const answer = calculateExpression(calcInput.value);
+      calcResult.textContent = "Answer: " + answer;
+    } catch (error) {
+      calcResult.textContent = error.message;
+    }
+  });
+}
+
+// 2. ORIGINAL NOTES COMPATIBILITY
+const oldNotesArea = $("notesText");
+
+if (oldNotesArea) {
+  const savedOldNotes =
+    localStorage.getItem(OLD_NOTES_KEY);
+
+  if (savedOldNotes) {
+    oldNotesArea.value = savedOldNotes;
+  }
+
+  oldNotesArea.addEventListener("input", () => {
+    localStorage.setItem(
+      OLD_NOTES_KEY,
+      oldNotesArea.value
+    );
+  });
+}
+
+// 3. DARK MODE
+const themeButton =
+  $("themeBtn") ||
+  $("darkModeBtn");
+
+if (themeButton) {
+  const savedTheme = localStorage.getItem("eranna_theme");
+
+  if (savedTheme === "dark") {
+    document.body.classList.add("dark-mode");
+  }
+
+  themeButton.addEventListener("click", () => {
+    document.body.classList.toggle("dark-mode");
+
+    const theme = document.body.classList.contains("dark-mode")
+      ? "dark"
+      : "light";
+
+    localStorage.setItem("eranna_theme", theme);
+  });
+}
+
+// 4. NAVIGATION TABS
+document.querySelectorAll(".tab").forEach(button => {
+  button.addEventListener("click", () => {
+    const pageId = button.dataset.page;
+
+    if (!pageId) return;
+
+    document.querySelectorAll(".page").forEach(page => {
+      page.classList.remove("active");
+    });
+
+    document.querySelectorAll(".tab").forEach(tab => {
+      tab.classList.remove("active");
+    });
+
+    const selectedPage = $(pageId);
+
+    if (selectedPage) {
+      selectedPage.classList.add("active");
+      button.classList.add("active");
+    }
+  });
+});
+
+// 5. STARTUP
+loadHistory();
+loadNotes();
+setupAdvancedNotes();
+createStudyLibrary();
+
+console.log("Eranna AI V7 loaded successfully.");
