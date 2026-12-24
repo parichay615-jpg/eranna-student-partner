@@ -2,89 +2,77 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Eranna Student Partner</title>
-  <style>
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #f0f7f4;
-      color: #163b2b;
-      text-align: center;
-      padding: 40px 15px;
-    }
-    .card {
-      max-width: 600px;
-      margin: 40px auto;
-      padding: 30px;
-      background: white;
-      border-radius: 18px;
-      box-shadow: 0 4px 20px #0001;
-    }
-    input, button {
-      padding: 13px;
-      margin: 8px;
-      border-radius: 8px;
-      border: 1px solid #ccc;
-    }
-    button {
-      background: #146c43;
-      color: white;
-      cursor: pointer;
-      border: 0;
-    }
-  </style>
- <link rel="stylesheet" href="style.css">
-  <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#146c43">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#146c43">
+  <meta name="description" content="Eranna AI advanced engineering student assistant">
+  <title>Eranna AI Advanced</title>
+
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./style.css">
 </head>
-  <section class="ai-section">
-  <h2>Eranna AI Assistant</h2>
-  <p>Your personal engineering study assistant</p>
-
-  <div id="ai-status">AI model not loaded yet.</div>
-
-  <div id="ai-chat" class="ai-chat">
-    <div class="ai-message">
-      Hello! I am Eranna AI. Ask me an engineering question.
-    </div>
-  </div>
-
-  <div class="ai-controls">
-    <input
-      id="ai-question"
-      type="text"
-      placeholder="Ask your question..."
-    />
-    <button id="ai-send">Ask AI</button>
-  </div>
-</section>
-
-<script type="module" src="ai.js"></script>
-  <script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js")
-      .catch(console.error);
-  });
-}
-</script>
-</body>
 <body>
-  <div class="card">
-    <h1>🎓 Eranna Student Partner</h1>
-    <h2>Your Engineering Study Companion</h2>
-    <p>Learn engineering, practise questions and prepare for exams.</p>
-    <input id="question" placeholder="Ask your study question">
-    <button onclick="answer()">Ask</button>
-    <p id="result"></p>
-  </div>
+  <main class="app">
+    <header class="header">
+      <div class="logo">E</div>
+      <div>
+        <h1>Eranna AI</h1>
+        <p>Advanced Engineering Student Edition</p>
+      </div>
+    </header>
+
+    <section class="panel">
+      <div class="intro">
+        <h2>Your AI Study Partner</h2>
+        <p>Ask questions. Understand concepts. Learn step by step.</p>
+      </div>
+
+      <div id="ai-status" class="status">
+        AI is waiting to load.
+      </div>
+
+      <label for="answerMode">Answer style</label>
+      <select id="answerMode">
+        <option value="detailed">Detailed explanation</option>
+        <option value="simple">Simple explanation</option>
+        <option value="exam">Exam answer</option>
+        <option value="short">Short answer</option>
+      </select>
+
+      <div id="ai-chat" class="chat" aria-live="polite">
+        <div class="ai-message">
+          Hello! I am Eranna AI. What would you like to learn today?
+        </div>
+      </div>
+
+      <label for="ai-question">Your question</label>
+      <textarea id="ai-question"
+        rows="3"
+        placeholder="Ask an engineering, science, maths or programming question..."></textarea>
+
+      <div class="actions">
+        <button id="ai-send" type="button">Ask Eranna AI</button>
+        <button id="clear-chat" class="secondary" type="button">Clear chat</button>
+      </div>
+
+      <p class="note">
+        First use requires internet to download the AI model.
+        Keep this page open while it loads.
+      </p>
+    </section>
+
+    <footer>
+      Eranna AI · Made for students
+    </footer>
+  </main>
+
+  <script type="module" src="./ai.js"></script>
+
   <script>
-    function answer() {
-      const q = document.getElementById("question").value.trim();
-      document.getElementById("result").textContent =
-        q ? "Your question: " + q + ". Add an AI model to generate an intelligent answer." :
-        "Please enter a question.";
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js")
+          .catch(error => console.error("Service worker:", error));
+      });
     }
   </script>
 </body>
