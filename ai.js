@@ -389,3 +389,241 @@ if ($("readPdfBtn")) {
     }
   });
 }
+// =====================================
+// ERANNA AI V7 - ADVANCED NOTES
+// =====================================
+
+let studyNotes = [];
+let editingNoteId = null;
+
+function loadNotes() {
+  try {
+    studyNotes = JSON.parse(
+      localStorage.getItem(NOTES_KEY) || "[]"
+    );
+
+    if (!Array.isArray(studyNotes)) {
+      studyNotes = [];
+    }
+  } catch {
+    studyNotes = [];
+  }
+}
+
+function saveNotesToStorage() {
+  localStorage.setItem(
+    NOTES_KEY,
+    JSON.stringify(studyNotes)
+  );
+}
+
+function createNoteInterface() {
+  const section = $("notes");
+  if (!section) return;
+
+  const wrapper = document.createElement("div");
+  wrapper.id = "advancedNotes";
+
+  wrapper.innerHTML = `
+    <hr>
+    <h3>📚 Advanced Engineering Notes</h3>
+
+    <input id="noteTitle" placeholder="Note title">
+
+    <select id="noteSubject">
+      <option>General</option>
+      <option>Engineering Mathematics</option>
+      <option>Engineering Physics</option>
+      <option>Engineering Chemistry</option>
+      <option>C Programming</option>
+      <option>Python</option>
+      <option>Basic Electrical Engineering</option>
+      <option>Mechanical Engineering</option>
+      <option>Other</option>
+    </select>
+
+    <textarea id="advancedNoteText"
+      placeholder="Write your notes here..."></textarea>
+
+    <button id="addNoteBtn">Save New Note</button>
+    <button id="cancelEditBtn" style="display:none">
+      Cancel Editing
+    </button>
+
+    <p id="advancedNoteStatus"></p>
+
+    <h3>My Saved Notes</h3>
+
+    <input id="noteSearch" placeholder="Search notes...">
+
+    <select id="noteFilter">
+      <option value="All">All Subjects</option>
+      <option>General</option>
+      <option>Engineering Mathematics</option>
+      <option>Engineering Physics</option>
+      <option>Engineering Chemistry</option>
+      <option>C Programming</option>
+      <option>Python</option>
+      <option>Basic Electrical Engineering</option>
+      <option>Mechanical Engineering</option>
+      <option>Other</option>
+    </select>
+
+    <div id="savedNotesList"></div>
+  `;
+
+  section.appendChild(wrapper);
+}
+
+function resetNoteEditor() {
+  $("noteTitle").value = "";
+  $("noteSubject").value = "General";
+  $("advancedNoteText").value = "";
+  editingNoteId = null;
+
+  $("addNoteBtn").textContent = "Save New Note";
+  $("cancelEditBtn").style.display = "none";
+}
+
+function renderNotes() {
+  const list = $("savedNotesList");
+  if (!list) return;
+
+  const search = $("noteSearch").value.toLowerCase();
+  const filter = $("noteFilter").value;
+
+  list.replaceChildren();
+
+  const filtered = studyNotes.filter(note => {
+    const matchesSearch =
+      note.title.toLowerCase().includes(search) ||
+      note.content.toLowerCase().includes(search) ||
+      note.subject.toLowerCase().includes(search);
+
+    return matchesSearch &&
+      (filter === "All" || note.subject === filter);
+  });
+
+  if (!filtered.length) {
+    list.textContent = "No matching notes found.";
+    return;
+  }
+
+  filtered.forEach(note => {
+    const card = document.createElement("div");
+    card.className = "note-card";
+
+    const title = document.createElement("h3");
+    title.textContent = note.title;
+
+    const subject = document.createElement("p");
+    subject.textContent = "Subject: " + note.subject;
+
+    const content = document.createElement("p");
+    content.textContent = note.content;
+    content.style.whiteSpace = "pre-wrap";
+
+    const edit = document.createElement("button");
+    edit.textContent = "✏️ Edit";
+
+    edit.onclick = () => {
+      editingNoteId = note.id;
+      $("noteTitle").value = note.title;
+      $("noteSubject").value = note.subject;
+      $("advancedNoteText").value = note.content;
+
+      $("addNoteBtn").textContent = "Update Note";
+      $("cancelEditBtn").style.display = "inline-block";
+      $("noteTitle").scrollIntoView({ behavior: "smooth" });
+    };
+
+    const remove = document.createElement("button");
+    remove.textContent = "🗑️ Delete";
+
+    remove.onclick = () => {
+      if (!confirm("Delete this note?")) return;
+
+      studyNotes = studyNotes.filter(
+        item => item.id !== note.id
+      );
+
+      saveNotesToStorage();
+      renderNotes();
+    };
+
+    const copy = document.createElement("button");
+    copy.textContent = "📋 Copy";
+
+    copy.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(
+          note.title + "\n" + note.content
+        );
+
+        $("advancedNoteStatus").textContent = "Note copied!";
+      } catch {
+        $("advancedNoteStatus").textContent = "Copy unavailable.";
+      }
+    };
+
+    card.append(title, subject, content, edit, remove, copy);
+    list.appendChild(card);
+  });
+}
+
+function saveAdvancedNote() {
+  const title = $("noteTitle").value.trim();
+  const subject = $("noteSubject").value;
+  const content = $("advancedNoteText").value.trim();
+
+  if (!title || !content) {
+    alert("Enter a title and note content.");
+    return;
+  }
+
+  if (editingNoteId !== null) {
+    const note = studyNotes.find(
+      item => item.id === editingNoteId
+    );
+
+    if (note) {
+      note.title = title;
+      note.subject = subject;
+      note.content = content;
+      note.updatedAt = Date.now();
+    }
+  } else {
+    studyNotes.unshift({
+      id: Date.now().toString(),
+      title,
+      subject,
+      content,
+      createdAt: Date.now()
+    });
+  }
+
+  saveNotesToStorage();
+  resetNoteEditor();
+  renderNotes();
+
+  $("advancedNoteStatus").textContent =
+    "Note saved successfully!";
+}
+
+function setupAdvancedNotes() {
+  loadNotes();
+  createNoteInterface();
+
+  if (!$("addNoteBtn")) return;
+
+  $("addNoteBtn").addEventListener(
+    "click",
+    saveAdvancedNote
+  );
+
+  $("cancelEditBtn").addEventListener("click", resetNoteEditor);
+  $("noteSearch").addEventListener("input", renderNotes);
+  $("noteFilter").addEventListener("change", renderNotes);
+
+  renderNotes();
+}
