@@ -35,6 +35,8 @@
     }
   </style>
  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#146c43">
 </head>
   <section class="ai-section">
   <h2>Eranna AI Assistant</h2>
@@ -59,6 +61,14 @@
 </section>
 
 <script type="module" src="ai.js"></script>
+  <script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js")
+      .catch(console.error);
+  });
+}
+</script>
 </body>
 <body>
   <div class="card">
