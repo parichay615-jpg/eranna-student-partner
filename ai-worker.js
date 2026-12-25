@@ -22,7 +22,7 @@ async function loadModel(id) {
           self.postMessage({
             id,
             type: "progress",
-            message: progress.status || "Loading model"
+            message: progress.status || "Loading AI model"
           });
         }
       }
@@ -39,66 +39,126 @@ async function loadModel(id) {
 }
 
 function extractAnswer(result) {
-  let output = Array.isArray(result) ? result[0] : result;
+  const output = Array.isArray(result)
+    ? result[0]
+    : result;
 
-  if (typeof output === "string") return output.trim();
-
-  let answer = output?.generated_text;
-
-  if (typeof answer === "string") return answer.trim();
-
-  if (Array.isArray(answer)) {
-    const last = answer[answer.length - 1];
-    return String(last?.content || last?.text || "").trim();
+  if (typeof output === "string") {
+    return output.trim();
   }
 
-  if (answer && typeof answer === "object") {
-    return String(answer.content || answer.text || "").trim();
+  if (!output) return "";
+
+  const generated = output.generated_text;
+
+  if (typeof generated === "string") {
+    return generated.trim();
   }
 
-  return "";
+  if (Array.isArray(generated)) {
+    const assistantMessages = generated.filter(
+      item => item?.role === "assistant"
+    );
+
+    const selected = assistantMessages.length
+      ? assistantMessages[assistantMessages.length - 1]
+      : generated[generated.length - 1];
+
+    return String(
+      selected?.content || selected?.text || ""
+    ).trim();
+  }
+
+  if (generated && typeof generated === "object") {
+    return String(
+      generated.content || generated.text || ""
+    ).trim();
+  }
+
+  return String(
+    output.text || output.content || ""
+  ).trim();
+}
+
+function makePrompt(question, retry = false) {
+  const coding = /\b(c|c\+\+|python|java|javascript|program|code|coding|debug|compiler|function)\b/i.test(question);
+
+  if (coding) {
+    return (
+      "You are Eranna AI, a beginner-friendly programming tutor.\n" +
+      "Answer this programming question with working code.\n" +
+      "Explain the code briefly and clearly.\n" +
+      "Do not leave the answer blank.\n\n" +
+      "Question: " + question + "\n\n" +
+      (retry ? "Give the simplest correct solution.\n" : "") +
+      "Answer:\n"
+    );
+  }
+
+  return (
+    "You are Eranna AI, an engineering student tutor.\n" +
+    "Use simple English and explain step by step.\n" +
+    "Give examples when useful.\n" +
+    "Do not leave the answer blank.\n\n" +
+    "Question: " + question + "\n\n" +
+    "Answer:\n"
+  );
+}
+
+async function generate(model, question, retry = false) {
+  const result = await model(makePrompt(question, retry), {
+    max_new_tokens: retry ? 120 : 160,
+    do_sample: false,
+    return_full_text: false
+  });
+
+  return extractAnswer(result);
 }
 
 self.onmessage = async (event) => {
   const { id, question } = event.data || {};
 
-  if (!id || !question) {
+  if (!id || !question || !String(question).trim()) {
     self.postMessage({
       id,
       type: "error",
-      message: "Invalid AI request."
+      message: "Please enter a valid question."
     });
     return;
   }
 
   try {
-    self.postMessage({ id, type: "loading" });
+    self.postMessage({
+      id,
+      type: "loading"
+    });
 
     const model = await loadModel(id);
 
-    self.postMessage({ id, type: "generating" });
-
-    const prompt =
-      "You are Eranna AI, a helpful engineering student tutor.\n" +
-      "Answer the following question clearly in simple English.\n" +
-      "Give useful explanations and examples.\n\n" +
-      "Question: " + question + "\n\n" +
-      "Answer:";
-
-    const result = await model(prompt, {
-      max_new_tokens: 160,
-      do_sample: true,
-      temperature: 0.7,
-      top_p: 0.9,
-      repetition_penalty: 1.1,
-      return_full_text: false
+    self.postMessage({
+      id,
+      type: "generating"
     });
 
-    const answer = extractAnswer(result);
+    let answer = await generate(model, String(question).trim());
+
+    if (!answer) {
+      self.postMessage({
+        id,
+        type: "generating",
+        message: "Retrying answer generation..."
+      });
+
+      answer = await generate(
+        model,
+        String(question).trim(),
+        true
+      );
+    }
 
     if (!answer) {
       throw new Error(
-        "The model generated no text. Please try again."
+        "The model returned an empty answer after retry. Please try a shorter question."
       );
     }
 
@@ -109,7 +169,7 @@ self.onmessage = async (event) => {
     });
 
   } catch (error) {
-    console.error("Eranna AI error:", error);
+    console.error("Eranna AI worker error:", error);
 
     self.postMessage({
       id,
