@@ -290,22 +290,53 @@
 
 <div class="app-layout">
 
-  <aside class="sidebar" id="mainSidebar">
-    <div class="brand">✦ Eranna AI</div>
+ <aside class="sidebar" id="mainSidebar">
 
-    <button class="new-chat" id="newChatBtn">
-      + New Chat
-    </button>
+  <div class="sidebar-brand">
+    <h2>🤖 Eranna AI</h2>
+    <p>Student Partner V8</p>
+  </div>
 
-    <p class="sidebar-title">YOUR CONVERSATIONS</p>
+  <button id="newChatBtn" type="button">
+    ＋ New Chat
+  </button>
 
-    <div id="chatHistoryList">
-      <p>Start a new conversation.</p>
-    </div>
+  <hr>
 
-    <p class="sidebar-title">ENGINEERING STUDENT AI</p>
-    <p>Learn. Practice. Succeed.</p>
-  </aside>
+  <h4>YOUR WORKSPACE</h4>
+
+  <button type="button" data-page="chat">
+    💬 AI Chat
+  </button>
+
+  <button type="button" data-page="exam">
+    📚 Exam Preparation
+  </button>
+
+  <button type="button" data-page="coding">
+    💻 Coding Assistant
+  </button>
+
+  <button type="button" data-page="notes">
+    📝 PDF & Study Notes
+  </button>
+
+  <button type="button" data-page="tools">
+    🧮 Engineering Calculator
+  </button>
+
+  <hr>
+
+  <h4>RECENT CHATS</h4>
+
+  <div id="chatHistoryList"></div>
+
+  <div class="sidebar-footer">
+    <p>Eranna AI V8</p>
+    <small>Your engineering study partner</small>
+  </div>
+
+</aside>
 
   <div id="sidebarOverlay"></div>
 
