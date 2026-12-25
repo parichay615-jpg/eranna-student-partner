@@ -7,7 +7,7 @@
   <meta name="description" content="Eranna AI - Engineering Student Assistant">
   <title>Eranna AI V7</title>
 
-  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./style.css"> 
   <link rel="stylesheet" href="./v7-style.css">
   <link rel="stylesheet" href="./chatgpt-design.css">
 
@@ -475,9 +475,13 @@
     document.querySelector('[data-page="chat"]').click();
   });
   // MOBILE SIDEBAR TOGGLE
-const sidebarToggle = document.getElementById("sidebarToggle");
-const sidebar = document.querySelector(".sidebar");
-
+menuButton.addEventListener("click", function () {
+    if (sideMenu.style.transform === "translateX(0px)") {
+        sideMenu.style.transform = "translateX(-110%)";
+    } else {
+        sideMenu.style.transform = "translateX(0px)";
+    }
+});
 sidebarToggle.addEventListener("click", () => {
   sidebar.classList.toggle("open");
 });
