@@ -489,18 +489,13 @@ document.querySelectorAll(".tab").forEach(tab => {
   });
 });
   // FIX MOBILE SIDEBAR MENU
-const menuButton = document.getElementById("sidebarToggle");
-const sideMenu = document.querySelector(".sidebar");
+document.addEventListener("DOMContentLoaded", function () {
+  const menuButton = document.getElementById("sidebarToggle");
+  const sideMenu = document.getElementById("mainSidebar");
 
-if (menuButton && sideMenu) {
-  menuButton.addEventListener("click", function () {
-    sideMenu.classList.toggle("open");
-  });
-}
-</script>
-
-<script src="./library.js"></script>
-<script type="module" src="./ai.js"></script>
-
-</body>
-</html>
+  if (menuButton && sideMenu) {
+    menuButton.onclick = function () {
+      sideMenu.classList.toggle("open");
+    };
+  }
+});
