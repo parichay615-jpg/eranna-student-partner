@@ -1,6 +1,9 @@
 /* ==========================================
-   ERANNA AI V9 - COMPLETE CHAT SYSTEM
+   ERANNA AI V10 - ADVANCED CHAT SYSTEM
+   GitHub Pages | No API key
    ========================================== */
+
+"use strict";
 
 const $ = (id) => document.getElementById(id);
 
@@ -8,20 +11,215 @@ const questionInput = $("question");
 const chatMessages = $("chatMessages");
 const askBtn = $("askBtn");
 
+const CHAT_KEY = "eranna_v10_conversations";
+const OLD_CHAT_KEY = "eranna_chat_history";
+
 let worker = null;
 let requestId = 0;
 let pendingRequest = null;
-let lastQuestion = "";
 let isGenerating = false;
+let lastQuestion = "";
+let currentConversationId = null;
 
-let chatHistory = JSON.parse(
-  localStorage.getItem("eranna_chat_history") || "[]"
-);
+/* ==========================================
+   CONVERSATION STORAGE AND MIGRATION
+   ========================================== */
 
-/* ---------- HTML SECURITY ---------- */
+function loadConversations() {
+  try {
+    const saved = localStorage.getItem(CHAT_KEY);
 
-function escapeHTML(text) {
-  return String(text).replace(/[&<>"']/g, (char) => ({
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed)) return parsed;
+    }
+
+    // Preserve and migrate existing V9 chat history.
+    const oldHistory = JSON.parse(
+      localStorage.getItem(OLD_CHAT_KEY) || "[]"
+    );
+
+    if (oldHistory.length) {
+      const migrated = [{
+        id: createId(),
+        title: "Previous V9 Conversation",
+        messages: oldHistory,
+        updatedAt: Date.now()
+      }];
+
+      localStorage.setItem(CHAT_KEY, JSON.stringify(migrated));
+      return migrated;
+    }
+  } catch (error) {
+    console.error("Chat history loading error:", error);
+  }
+
+  return [];
+}
+
+let conversations = loadConversations();
+
+function createId() {
+  return Date.now().toString(36) +
+    Math.random().toString(36).slice(2, 8);
+}
+
+function saveConversations() {
+  try {
+    localStorage.setItem(
+      CHAT_KEY,
+      JSON.stringify(conversations)
+    );
+  } catch (error) {
+    alert("Storage is full. Please export or delete old chats.");
+    console.error(error);
+  }
+}
+
+function getCurrentConversation() {
+  return conversations.find(
+    chat => chat.id === currentConversationId
+  );
+}
+
+function createConversation() {
+  const conversation = {
+    id: createId(),
+    title: "New Chat",
+    messages: [],
+    updatedAt: Date.now()
+  };
+
+  conversations.unshift(conversation);
+  currentConversationId = conversation.id;
+
+  saveConversations();
+  renderConversationList();
+
+  return conversation;
+}
+
+function ensureConversation() {
+  return getCurrentConversation() || createConversation();
+}
+
+function updateConversationTitle(conversation) {
+  if (
+    conversation.title === "New Chat" &&
+    conversation.messages.length
+  ) {
+    const firstUserMessage = conversation.messages.find(
+      message => message.role === "user"
+    );
+
+    if (firstUserMessage) {
+      conversation.title =
+        firstUserMessage.text.slice(0, 35) +
+        (firstUserMessage.text.length > 35 ? "..." : "");
+    }
+  }
+
+  conversation.updatedAt = Date.now();
+
+  conversations.sort(
+    (a, b) => b.updatedAt - a.updatedAt
+  );
+}
+
+/* ==========================================
+   CHAT LIST
+   ========================================== */
+
+function renderConversationList() {
+  const list = $("chatHistoryList");
+  if (!list) return;
+
+  list.innerHTML = "";
+
+  conversations.forEach(conversation => {
+    const item = document.createElement("div");
+    item.className = "conversation-item";
+
+    if (conversation.id === currentConversationId) {
+      item.classList.add("active");
+    }
+
+    const openButton = document.createElement("button");
+    openButton.type = "button";
+    openButton.className = "conversation-open";
+    openButton.textContent = conversation.title;
+    openButton.title = conversation.title;
+
+    openButton.addEventListener("click", () => {
+      openConversation(conversation.id);
+    });
+
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.className = "conversation-delete";
+    deleteButton.textContent = "🗑";
+    deleteButton.title = "Delete conversation";
+
+    deleteButton.addEventListener("click", () => {
+      deleteConversation(conversation.id);
+    });
+
+    item.append(openButton, deleteButton);
+    list.appendChild(item);
+  });
+}
+
+function openConversation(id) {
+  if (isGenerating) {
+    stopGeneration();
+  }
+
+  const conversation = conversations.find(
+    chat => chat.id === id
+  );
+
+  if (!conversation) return;
+
+  currentConversationId = id;
+  lastQuestion = "";
+
+  displayChat();
+  renderConversationList();
+}
+
+function deleteConversation(id) {
+  if (!confirm("Delete this conversation permanently?")) {
+    return;
+  }
+
+  if (isGenerating && currentConversationId === id) {
+    stopGeneration();
+  }
+
+  conversations = conversations.filter(
+    chat => chat.id !== id
+  );
+
+  if (currentConversationId === id) {
+    currentConversationId = null;
+    lastQuestion = "";
+  }
+
+  saveConversations();
+
+  if (!currentConversationId) {
+    displayChat();
+  }
+
+  renderConversationList();
+}
+
+/* ==========================================
+   SAFE MESSAGE FORMATTING
+   ========================================== */
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
     "&": "&amp;",
     "<": "&lt;",
     ">": "&gt;",
@@ -29,8 +227,6 @@ function escapeHTML(text) {
     "'": "&#039;"
   })[char]);
 }
-
-/* ---------- MARKDOWN FORMATTER ---------- */
 
 function formatMarkdown(text) {
   const codeBlocks = [];
@@ -68,7 +264,8 @@ function formatMarkdown(text) {
       <div class="eranna-code-block">
         <div class="eranna-code-header">
           <span>${escapeHTML(block.language)}</span>
-          <button class="copy-code-btn"
+          <button type="button"
+            class="copy-code-btn"
             data-code-index="${index}">
             Copy code
           </button>
@@ -83,27 +280,9 @@ function formatMarkdown(text) {
   return safe;
 }
 
-/* ---------- SAVE CHAT ---------- */
-
-function saveHistory() {
-  localStorage.setItem(
-    "eranna_chat_history",
-    JSON.stringify(chatHistory)
-  );
-}
-
-function addMessage(role, text) {
-  const message = {
-    role,
-    text,
-    time: Date.now()
-  };
-
-  chatHistory.push(message);
-  saveHistory();
-
-  displayMessage(message);
-}
+/* ==========================================
+   DISPLAY MESSAGES
+   ========================================== */
 
 function displayMessage(message) {
   if (!chatMessages) return;
@@ -114,21 +293,35 @@ function displayMessage(message) {
     ? "user-message"
     : "ai-message";
 
-  div.innerHTML = `
-    <div class="message-content">
-      ${message.role === "user"
-        ? escapeHTML(message.text)
-        : formatMarkdown(message.text)}
-    </div>
-    ${message.role === "assistant" ? `
-      <div class="message-actions">
-        <button class="copy-answer-btn">Copy</button>
-      </div>
-    ` : ""}
-  `;
+  const content = document.createElement("div");
+  content.className = "message-content";
+
+  if (message.role === "user") {
+    content.textContent = message.text;
+  } else {
+    content.innerHTML = formatMarkdown(message.text);
+  }
+
+  div.appendChild(content);
+
+  if (message.role === "assistant") {
+    const actions = document.createElement("div");
+    actions.className = "message-actions";
+
+    const copyButton = document.createElement("button");
+    copyButton.type = "button";
+    copyButton.className = "copy-answer-btn";
+    copyButton.textContent = "Copy";
+
+    copyButton.addEventListener("click", () => {
+      copyText(message.text, copyButton);
+    });
+
+    actions.appendChild(copyButton);
+    div.appendChild(actions);
+  }
 
   chatMessages.appendChild(div);
-  chatMessages.scrollTop = chatMessages.scrollHeight;
 }
 
 function displayChat() {
@@ -136,10 +329,69 @@ function displayChat() {
 
   chatMessages.innerHTML = "";
 
-  chatHistory.forEach(displayMessage);
+  const conversation = getCurrentConversation();
+
+  if (!conversation) {
+    const welcome = document.createElement("div");
+    welcome.className = "ai-message";
+    welcome.textContent =
+      "Hello! I'm Eranna AI. Ask me an engineering question!";
+    chatMessages.appendChild(welcome);
+    return;
+  }
+
+  conversation.messages.forEach(displayMessage);
+
+  chatMessages.scrollTop = chatMessages.scrollHeight;
 }
 
-/* ---------- WORKER CONNECTION ---------- */
+function addMessage(role, text) {
+  const conversation = ensureConversation();
+
+  const message = {
+    role,
+    text: String(text),
+    time: Date.now()
+  };
+
+  conversation.messages.push(message);
+
+  updateConversationTitle(conversation);
+  saveConversations();
+
+  displayMessage(message);
+  renderConversationList();
+
+  if (chatMessages) {
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+
+  return message;
+}
+
+/* ==========================================
+   AI WORKER CONNECTION
+   ========================================== */
+
+function showStatus(message) {
+  let status = $("generationStatus");
+
+  if (!status) {
+    status = document.createElement("div");
+    status.id = "generationStatus";
+    status.className = "generation-status";
+
+    if (chatMessages) {
+      chatMessages.appendChild(status);
+    }
+  }
+
+  status.textContent = message;
+}
+
+function removeStatus() {
+  $("generationStatus")?.remove();
+}
 
 function startWorker() {
   if (worker) return;
@@ -148,7 +400,7 @@ function startWorker() {
     type: "module"
   });
 
-  worker.onmessage = (event) => {
+  worker.onmessage = event => {
     const data = event.data || {};
 
     if (!pendingRequest || data.id !== pendingRequest.id) {
@@ -156,12 +408,12 @@ function startWorker() {
     }
 
     if (data.type === "progress") {
-      showStatus(data.message || "Loading AI...");
+      showStatus(data.message || "Loading AI model...");
       return;
     }
 
     if (data.type === "loading") {
-      showStatus("Loading AI model...");
+      showStatus("Loading Eranna AI model...");
       return;
     }
 
@@ -184,12 +436,11 @@ function startWorker() {
     }
   };
 
-  worker.onerror = (event) => {
+  worker.onerror = event => {
     if (pendingRequest) {
       pendingRequest.reject(
         new Error(event.message || "AI worker failed.")
       );
-
       pendingRequest = null;
     }
 
@@ -203,7 +454,7 @@ function askModel(question) {
     startWorker();
 
     if (pendingRequest) {
-      reject(new Error("Another request is running."));
+      reject(new Error("Another request is already running."));
       return;
     }
 
@@ -222,29 +473,9 @@ function askModel(question) {
   });
 }
 
-/* ---------- STATUS ---------- */
-
-function showStatus(message) {
-  let status = $("generationStatus");
-
-  if (!status) {
-    status = document.createElement("div");
-    status.id = "generationStatus";
-    status.className = "generation-status";
-
-    if (chatMessages) {
-      chatMessages.appendChild(status);
-    }
-  }
-
-  status.textContent = message;
-}
-
-function removeStatus() {
-  $("generationStatus")?.remove();
-}
-
-/* ---------- GENERATE ANSWER ---------- */
+/* ==========================================
+   SEND AND GENERATE
+   ========================================== */
 
 async function runPrompt(question) {
   if (isGenerating || !question.trim()) return;
@@ -261,7 +492,14 @@ async function runPrompt(question) {
 
     removeStatus();
 
-    addMessage("assistant", answer);
+    if (answer && answer.trim()) {
+      addMessage("assistant", answer.trim());
+    } else {
+      addMessage(
+        "assistant",
+        "The AI returned an empty answer. Please try again."
+      );
+    }
 
   } catch (error) {
     removeStatus();
@@ -282,14 +520,12 @@ async function runPrompt(question) {
   }
 }
 
-/* ---------- SEND QUESTION ---------- */
-
 function sendQuestion() {
-  if (!questionInput) return;
+  if (!questionInput || isGenerating) return;
 
   const question = questionInput.value.trim();
 
-  if (!question || isGenerating) return;
+  if (!question) return;
 
   questionInput.value = "";
 
@@ -298,7 +534,9 @@ function sendQuestion() {
   runPrompt(question);
 }
 
-/* ---------- STOP GENERATION ---------- */
+/* ==========================================
+   STOP GENERATION
+   ========================================== */
 
 function stopGeneration() {
   if (!isGenerating) return;
@@ -322,89 +560,77 @@ function stopGeneration() {
   showStatus("Generation stopped.");
 }
 
-/* ---------- REGENERATE ANSWER ---------- */
+/* ==========================================
+   REGENERATE LAST ANSWER
+   ========================================== */
 
 function regenerateAnswer() {
   if (isGenerating || !lastQuestion) return;
 
-  const lastUserIndex = chatHistory
+  const conversation = getCurrentConversation();
+  if (!conversation) return;
+
+  const lastUserIndex = conversation.messages
     .map(message => message.role)
     .lastIndexOf("user");
 
   if (lastUserIndex === -1) return;
 
-  chatHistory = chatHistory.slice(0, lastUserIndex + 1);
+  conversation.messages =
+    conversation.messages.slice(0, lastUserIndex + 1);
 
-  saveHistory();
+  saveConversations();
   displayChat();
 
   runPrompt(lastQuestion);
 }
 
-/* ---------- COPY ANSWER ---------- */
+/* ==========================================
+   COPY ANSWERS AND CODE
+   ========================================== */
 
 async function copyText(text, button) {
   try {
     await navigator.clipboard.writeText(text);
-
-    if (button) {
-      button.textContent = "Copied!";
-      setTimeout(() => {
-        button.textContent = "Copy";
-      }, 1500);
-    }
-
   } catch (error) {
     const area = document.createElement("textarea");
     area.value = text;
 
     document.body.appendChild(area);
     area.select();
-
     document.execCommand("copy");
     area.remove();
+  }
 
-    if (button) button.textContent = "Copied!";
+  if (button) {
+    const original = button.textContent;
+    button.textContent = "Copied!";
+
+    setTimeout(() => {
+      button.textContent = original;
+    }, 1500);
   }
 }
 
-/* ---------- EXPORT CONVERSATION ---------- */
+/* ==========================================
+   EXPORT CURRENT CONVERSATION
+   ========================================== */
 
 function exportChat() {
-  const messages = [];
+  const conversation = getCurrentConversation();
 
-  if (chatMessages) {
-    const elements = chatMessages.querySelectorAll(
-      ".user-message, .ai-message"
-    );
-
-    elements.forEach(element => {
-      const isUser = element.classList.contains("user-message");
-      const content = element.querySelector(".message-content");
-
-      const text = content
-        ? content.innerText.trim()
-        : element.innerText.trim();
-
-      if (text) {
-        messages.push(
-          (isUser ? "YOU:\n" : "ERANNA AI:\n") + text
-        );
-      }
-    });
-  }
-
-  const content = messages.length
-    ? messages.join("\n\n--------------------\n\n")
-    : chatHistory.map(message =>
-        (message.role === "user" ? "YOU:\n" : "ERANNA AI:\n")
-        + message.text
-      ).join("\n\n");
-
-  if (!content.trim()) {
-    alert("No conversation available to export.");
+  if (!conversation || !conversation.messages.length) {
+    alert("There is no conversation to export.");
     return;
   }
+
+  const content = conversation.messages.map(message => {
+    const role = message.role === "user"
+      ? "YOU"
+      : "ERANNA AI";
+
+    return `${role}:\n${message.text}`;
+  }).join("\n\n--------------------\n\n");
 
   const blob = new Blob([content], {
     type: "text/plain;charset=utf-8"
@@ -423,59 +649,24 @@ function exportChat() {
   setTimeout(() => URL.revokeObjectURL(url), 3000);
 }
 
-/* ---------- EXTRA BUTTONS ---------- */
-
-function createExtraButtons() {
-  const actions = document.querySelector(".actions");
-
-  if (!actions) return;
-
-  const buttons = [
-    {
-      id: "stopBtn",
-      text: "Stop",
-      action: stopGeneration
-    },
-    {
-      id: "regenerateBtn",
-      text: "Regenerate",
-      action: regenerateAnswer
-    },
-    {
-      id: "exportBtn",
-      text: "Export Chat",
-      action: exportChat
-    }
-  ];
-
-  buttons.forEach(item => {
-    if ($(item.id)) return;
-
-    const button = document.createElement("button");
-
-    button.id = item.id;
-    button.type = "button";
-    button.textContent = item.text;
-
-    button.addEventListener("click", item.action);
-
-    actions.appendChild(button);
-  });
-}
-
-/* ---------- NEW CHAT ---------- */
+/* ==========================================
+   NEW CHAT
+   ========================================== */
 
 function newChat() {
   if (isGenerating) stopGeneration();
 
-  chatHistory = [];
+  currentConversationId = null;
   lastQuestion = "";
 
-  saveHistory();
+  createConversation();
   displayChat();
+  renderConversationList();
 }
 
-/* ---------- VOICE INPUT ---------- */
+/* ==========================================
+   VOICE INPUT
+   ========================================== */
 
 function startVoiceInput() {
   const SpeechRecognition =
@@ -490,59 +681,138 @@ function startVoiceInput() {
   const recognition = new SpeechRecognition();
 
   recognition.lang = "en-IN";
-  recognition.start();
+  recognition.interimResults = false;
 
-  recognition.onresult = (event) => {
+  recognition.onresult = event => {
     questionInput.value =
       event.results[0][0].transcript;
   };
+
+  recognition.onerror = event => {
+    alert("Voice input error: " + event.error);
+  };
+
+  recognition.start();
 }
 
-/* ---------- BUTTON EVENTS ---------- */
+/* ==========================================
+   EXTRA CHAT BUTTONS
+   ========================================== */
 
-document.addEventListener("click", (event) => {
-  const copyAnswer = event.target.closest(".copy-answer-btn");
+function createExtraButtons() {
+  const actions = document.querySelector(".actions");
+  if (!actions) return;
 
-  if (copyAnswer) {
-    const message = copyAnswer.closest(".ai-message");
-    const content = message?.querySelector(".message-content");
-
-    if (content) {
-      copyText(content.innerText, copyAnswer);
+  const buttonDefinitions = [
+    {
+      id: "stopBtn",
+      label: "Stop",
+      action: stopGeneration
+    },
+    {
+      id: "regenerateBtn",
+      label: "Regenerate",
+      action: regenerateAnswer
+    },
+    {
+      id: "exportBtn",
+      label: "Export Chat",
+      action: exportChat
     }
+  ];
+
+  buttonDefinitions.forEach(definition => {
+    if ($(definition.id)) return;
+
+    const button = document.createElement("button");
+
+    button.id = definition.id;
+    button.type = "button";
+    button.textContent = definition.label;
+
+    button.addEventListener(
+      "click",
+      definition.action
+    );
+
+    actions.appendChild(button);
+  });
+}
+
+/* ==========================================
+   EVENT INITIALIZATION
+   ========================================== */
+
+function initializeErannaV10() {
+  if (initializeErannaV10.done) return;
+  initializeErannaV10.done = true;
+
+  // Open the most recent conversation.
+  if (conversations.length) {
+    currentConversationId = conversations[0].id;
   }
 
-  const copyCode = event.target.closest(".copy-code-btn");
-
-  if (copyCode) {
-    const code = copyCode
-      .closest(".eranna-code-block")
-      ?.querySelector("code");
-
-    if (code) {
-      copyText(code.innerText, copyCode);
-    }
-  }
-});
-
-/* ---------- INITIALIZATION ---------- */
-
-document.addEventListener("DOMContentLoaded", () => {
   createExtraButtons();
+  renderConversationList();
   displayChat();
 
   askBtn?.addEventListener("click", sendQuestion);
 
-  questionInput?.addEventListener("keydown", (event) => {
+  questionInput?.addEventListener("keydown", event => {
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
       sendQuestion();
     }
   });
 
-  $("voiceBtn")?.addEventListener("click", startVoiceInput);
+  $("voiceBtn")?.addEventListener(
+    "click",
+    startVoiceInput
+  );
 
-  $("clearBtn")?.addEventListener("click", newChat);
+  $("clearBtn")?.addEventListener(
+    "click",
+    newChat
+  );
 
-  $("newChatBtn")?.addEventListener("click", newChat);
-});
+  $("newChatBtn")?.addEventListener(
+    "click",
+    newChat
+  );
+
+  $("exportBtn")?.addEventListener(
+    "click",
+    exportChat
+  );
+
+  $("stopBtn")?.addEventListener(
+    "click",
+    stopGeneration
+  );
+
+  $("regenerateBtn")?.addEventListener(
+    "click",
+    regenerateAnswer
+  );
+
+  // Keep the conversation list current.
+  window.addEventListener("storage", event => {
+    if (event.key === CHAT_KEY) {
+      conversations = loadConversations();
+      renderConversationList();
+    }
+  });
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener(
+    "DOMContentLoaded",
+    initializeErannaV10
+  );
+} else {
+  initializeErannaV10();
+}
+
+/* ==========================================
+   ERANNA AI V10 READY
+   ========================================== */
