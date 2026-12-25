@@ -5,6 +5,9 @@ env.allowLocalModels = false;
 env.useBrowserCache = true;
 env.backends.onnx.wasm.numThreads = 1;
 
+const MODEL =
+  "onnx-community/Qwen2.5-0.5B-Instruct-ONNX-MHA";
+
 let generator = null;
 let loadingPromise = null;
 
@@ -14,15 +17,15 @@ async function loadModel(id) {
   if (!loadingPromise) {
     loadingPromise = pipeline(
       "text-generation",
-      "onnx-community/SmolLM2-135M-Instruct-ONNX-MHA",
+      MODEL,
       {
         dtype: "q4",
         device: "wasm",
-        progress_callback: (progress) => {
+        progress_callback: progress => {
           self.postMessage({
             id,
             type: "progress",
-            message: progress.status || "Loading AI model"
+            message: progress.status || "Downloading Qwen AI model"
           });
         }
       }
@@ -47,67 +50,51 @@ function extractAnswer(result) {
     return output.trim();
   }
 
-  if (!output) return "";
-
-  const generated = output.generated_text;
+  const generated = output?.generated_text;
 
   if (typeof generated === "string") {
     return generated.trim();
   }
 
   if (Array.isArray(generated)) {
-    const assistantMessages = generated.filter(
+    const messages = generated.filter(
       item => item?.role === "assistant"
     );
 
-    const selected = assistantMessages.length
-      ? assistantMessages[assistantMessages.length - 1]
+    const last = messages.length
+      ? messages[messages.length - 1]
       : generated[generated.length - 1];
 
-    return String(
-      selected?.content || selected?.text || ""
-    ).trim();
-  }
-
-  if (generated && typeof generated === "object") {
-    return String(
-      generated.content || generated.text || ""
-    ).trim();
+    return String(last?.content || last?.text || "").trim();
   }
 
   return String(
-    output.text || output.content || ""
+    generated?.content ||
+    generated?.text ||
+    output?.text ||
+    output?.content ||
+    ""
   ).trim();
 }
 
-function makePrompt(question, retry = false) {
-  const coding = /\b(c|c\+\+|python|java|javascript|program|code|coding|debug|compiler|function)\b/i.test(question);
+async function generateAnswer(model, question) {
+  const messages = [
+    {
+      role: "system",
+      content:
+        "You are Eranna AI, an engineering student tutor. " +
+        "Use simple English. Explain step by step. " +
+        "For programming questions, provide complete beginner-friendly code. " +
+        "For numerical problems, show formulas and calculations."
+    },
+    {
+      role: "user",
+      content: question
+    }
+  ];
 
-  if (coding) {
-    return (
-      "You are Eranna AI, a beginner-friendly programming tutor.\n" +
-      "Answer this programming question with working code.\n" +
-      "Explain the code briefly and clearly.\n" +
-      "Do not leave the answer blank.\n\n" +
-      "Question: " + question + "\n\n" +
-      (retry ? "Give the simplest correct solution.\n" : "") +
-      "Answer:\n"
-    );
-  }
-
-  return (
-    "You are Eranna AI, an engineering student tutor.\n" +
-    "Use simple English and explain step by step.\n" +
-    "Give examples when useful.\n" +
-    "Do not leave the answer blank.\n\n" +
-    "Question: " + question + "\n\n" +
-    "Answer:\n"
-  );
-}
-
-async function generate(model, question, retry = false) {
-  const result = await model(makePrompt(question, retry), {
-    max_new_tokens: retry ? 120 : 160,
+  const result = await model(messages, {
+    max_new_tokens: 200,
     do_sample: false,
     return_full_text: false
   });
@@ -115,7 +102,7 @@ async function generate(model, question, retry = false) {
   return extractAnswer(result);
 }
 
-self.onmessage = async (event) => {
+self.onmessage = async event => {
   const { id, question } = event.data || {};
 
   if (!id || !question || !String(question).trim()) {
@@ -140,25 +127,21 @@ self.onmessage = async (event) => {
       type: "generating"
     });
 
-    let answer = await generate(model, String(question).trim());
+    let answer = await generateAnswer(
+      model,
+      String(question).trim()
+    );
 
     if (!answer) {
-      self.postMessage({
-        id,
-        type: "generating",
-        message: "Retrying answer generation..."
-      });
-
-      answer = await generate(
+      answer = await generateAnswer(
         model,
-        String(question).trim(),
-        true
+        "Please answer clearly: " + question
       );
     }
 
     if (!answer) {
       throw new Error(
-        "The model returned an empty answer after retry. Please try a shorter question."
+        "Qwen AI returned an empty answer. Please try again."
       );
     }
 
@@ -169,12 +152,12 @@ self.onmessage = async (event) => {
     });
 
   } catch (error) {
-    console.error("Eranna AI worker error:", error);
+    console.error("Eranna Qwen AI error:", error);
 
     self.postMessage({
       id,
       type: "error",
-      message: error?.message || "AI generation failed."
+      message: error?.message || "Qwen AI failed."
     });
   }
 };
