@@ -282,6 +282,27 @@
   align-items: center;
   gap: 12px;
 }
+    @media (max-width: 700px) {
+  #mainSidebar {
+    display: block !important;
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    bottom: 0 !important;
+    width: 280px !important;
+    max-width: 85vw !important;
+    height: 100vh !important;
+    z-index: 9999 !important;
+    background: #ffffff !important;
+    transform: translateX(-110%);
+    transition: transform 0.3s ease;
+    overflow-y: auto;
+  }
+
+  #mainSidebar.open {
+    transform: translateX(0) !important;
+  }
+}
   </style>
 </head>
 
