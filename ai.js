@@ -118,23 +118,48 @@ function saveNotes() {
 
 function renderHistory() {
   const historyList = $("chatHistoryList");
-
   if (!historyList) return;
 
   historyList.replaceChildren();
 
-  chatHistory.forEach((message) => {
-    if (message.role !== "user") return;
+  const conversations = [];
 
-    const item = document.createElement("div");
+  for (let i = 0; i < chatHistory.length; i++) {
+    if (chatHistory[i].role === "user") {
+      conversations.push({
+        index: i,
+        title: chatHistory[i].content.slice(0, 45)
+      });
+    }
+  }
 
+  conversations.reverse().forEach((conversation) => {
+    const item = document.createElement("button");
+
+    item.type = "button";
     item.className = "history-item";
-    item.textContent = message.content.slice(0, 55);
+    item.textContent = "💬 " + conversation.title;
+
+    item.addEventListener("click", () => {
+      openConversation(conversation.index);
+    });
 
     historyList.appendChild(item);
   });
 }
 
+function openConversation(userIndex) {
+  const container = $("chatMessages");
+  if (!container) return;
+
+  container.replaceChildren();
+
+  const conversation = chatHistory.slice(0, userIndex + 2);
+
+  conversation.forEach((message) => {
+    addMessage(message.role, message.content);
+  });
+}
 function addMessage(role, content) {
   const container = $("chatMessages");
 
