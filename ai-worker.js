@@ -75,7 +75,7 @@ self.onmessage = async event => {
     ];
 
     const result = await model(messages, {
-      max_new_tokens: 160,
+      max_new_tokens: 96,
       do_sample: false
     });
 
