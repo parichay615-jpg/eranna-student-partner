@@ -12,7 +12,7 @@ let pendingRequest = null;
 function startWorker() {
   if (worker) return;
 
- worker =new Worker("./ai-worker.js?v=eranna-v9-3", {
+ worker =new Worker("./ai-worker.js?v=eranna-v9-4", {
     type: "module"
   });
 
