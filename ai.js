@@ -1,146 +1,246 @@
-import { pipeline, env } from
-  "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1";
+// ==========================================
+// ERANNA AI - MAIN APP CONTROLLER
+// ==========================================
 
-env.allowLocalModels = false;
-env.useBrowserCache = true;
-env.backends.onnx.wasm.numThreads = 1;
+const $ = id => document.getElementById(id);
 
-let generator = null;
-let loadingPromise = null;
+let worker = null;
+let requestId = 0;
+let pendingRequest = null;
 
-async function loadModel(id) {
-  if (generator) return generator;
+// Create the AI worker
+function startWorker() {
+  if (worker) return;
 
-  if (!loadingPromise) {
-    loadingPromise = pipeline(
-      "text-generation",
-      "onnx-community/SmolLM2-135M-Instruct-ONNX-MHA",
-      {
-        dtype: "q4",
-        device: "wasm",
-        progress_callback: (progress) => {
-          self.postMessage({
-            id,
-            type: "progress",
-            message: progress.status || "Loading AI model"
-          });
-        }
-      }
-    ).then(model => {
-      generator = model;
-      return model;
-    }).catch(error => {
-      loadingPromise = null;
-      throw error;
-    });
-  }
+  worker = new Worker("./ai-worker.js", {
+    type: "module"
+  });
 
-  return loadingPromise;
-}
+  worker.onmessage = event => {
+    const data = event.data || {};
 
-function extractAnswer(result) {
-  const output = Array.isArray(result)
-    ? result[0]
-    : result;
-
-  if (typeof output === "string") {
-    return output.trim();
-  }
-
-  const generated = output?.generated_text;
-
-  if (typeof generated === "string") {
-    return generated.trim();
-  }
-
-  if (Array.isArray(generated)) {
-    const last = generated[generated.length - 1];
-
-    if (last) {
-      return String(
-        last.content || last.text || ""
-      ).trim();
+    if (!pendingRequest || data.id !== pendingRequest.id) {
+      return;
     }
-  }
 
-  if (generated && typeof generated === "object") {
-    return String(
-      generated.content || generated.text || ""
-    ).trim();
-  }
+    if (data.type === "progress") {
+      showStatus(data.message || "Downloading AI model...");
+      return;
+    }
 
-  return String(
-    output?.text || output?.content || ""
-  ).trim();
+    if (data.type === "loading") {
+      showStatus("Loading Eranna AI model...");
+      return;
+    }
+
+    if (data.type === "generating") {
+      showStatus("Generating your answer...");
+      return;
+    }
+
+    if (data.type === "result") {
+      const resolve = pendingRequest.resolve;
+      pendingRequest = null;
+      showStatus("");
+      resolve(data.answer);
+      return;
+    }
+
+    if (data.type === "error") {
+      const reject = pendingRequest.reject;
+      pendingRequest = null;
+      showStatus("");
+      reject(new Error(data.message || "AI error"));
+    }
+  };
+
+  worker.onerror = event => {
+    if (pendingRequest) {
+      pendingRequest.reject(
+        new Error(event.message || "AI worker failed.")
+      );
+      pendingRequest = null;
+    }
+
+    worker.terminate();
+    worker = null;
+  };
 }
 
-self.onmessage = async (event) => {
-  const { id, question } = event.data || {};
+// Send question to worker
+function askModel(question) {
+  return new Promise((resolve, reject) => {
+    if (pendingRequest) {
+      reject(new Error("Please wait for the current answer."));
+      return;
+    }
 
-  if (!id || !question) {
-    self.postMessage({
-      id,
-      type: "error",
-      message: "Please enter a valid question."
-    });
+    try {
+      startWorker();
+
+      const id = ++requestId;
+
+      pendingRequest = {
+        id,
+        resolve,
+        reject
+      };
+
+      worker.postMessage({
+        id,
+        question
+      });
+
+    } catch (error) {
+      pendingRequest = null;
+      reject(error);
+    }
+  });
+}
+
+// Show loading status
+function showStatus(message) {
+  const box = $("chatMessages");
+  if (!box) return;
+
+  let status = $("aiStatus");
+
+  if (!status) {
+    status = document.createElement("div");
+    status.id = "aiStatus";
+    status.className = "message bot";
+    box.appendChild(status);
+  }
+
+  status.textContent = message;
+  status.style.display = message ? "block" : "none";
+
+  box.scrollTop = box.scrollHeight;
+}
+
+// Display chat message
+function addMessage(text, sender) {
+  const box = $("chatMessages");
+  if (!box) return;
+
+  const message = document.createElement("div");
+  message.className = "message " + sender;
+  message.textContent = text;
+
+  box.appendChild(message);
+  box.scrollTop = box.scrollHeight;
+}
+
+// Ask AI
+async function sendQuestion() {
+  const input = $("question");
+  const button = $("askBtn");
+
+  if (!input || !button) return;
+
+  const question = input.value.trim();
+
+  if (!question) {
+    alert("Please enter your question.");
     return;
   }
 
+  if (pendingRequest) return;
+
+  input.value = "";
+  addMessage(question, "user");
+
+  button.disabled = true;
+  button.textContent = "Thinking...";
+
   try {
-    self.postMessage({
-      id,
-      type: "loading"
-    });
-
-    const model = await loadModel(id);
-
-    self.postMessage({
-      id,
-      type: "generating"
-    });
-
-    const messages = [
-      {
-        role: "system",
-        content:
-          "You are Eranna AI, an engineering student tutor. " +
-          "Answer in simple English. Explain step by step. " +
-          "Give examples and formulas when useful."
-      },
-      {
-        role: "user",
-        content: String(question).trim()
-      }
-    ];
-
-    const result = await model(messages, {
-      max_new_tokens: 160,
-      do_sample: false,
-      return_full_text: false
-    });
-
-    const answer = extractAnswer(result);
-
-    if (!answer) {
-      throw new Error(
-        "The model returned no text. Try a shorter question."
-      );
-    }
-
-    self.postMessage({
-      id,
-      type: "result",
-      answer
-    });
+    const answer = await askModel(question);
+    addMessage(answer, "bot");
 
   } catch (error) {
-    console.error("Eranna AI worker error:", error);
+    addMessage(
+      "Sorry, an error occurred: " + error.message,
+      "bot"
+    );
 
-    self.postMessage({
-      id,
-      type: "error",
-      message:
-        error?.message || "AI generation failed."
-    });
+  } finally {
+    button.disabled = false;
+    button.textContent = "Ask AI";
+    showStatus("");
   }
-};
+}
+
+// Ask AI button
+const askButton = $("askBtn");
+
+if (askButton) {
+  askButton.addEventListener("click", sendQuestion);
+}
+
+// Keyboard shortcut: Ctrl + Enter
+const questionInput = $("question");
+
+if (questionInput) {
+  questionInput.addEventListener("keydown", event => {
+    if (event.key === "Enter" && event.ctrlKey) {
+      event.preventDefault();
+      sendQuestion();
+    }
+  });
+}
+
+// Clear chat
+const clearButton = $("clearBtn");
+
+if (clearButton) {
+  clearButton.addEventListener("click", () => {
+    const box = $("chatMessages");
+
+    if (box) {
+      box.innerHTML = "";
+    }
+
+    showStatus("");
+  });
+}
+
+// Voice input
+const voiceButton = $("voiceBtn");
+
+if (voiceButton) {
+  voiceButton.addEventListener("click", () => {
+    const SpeechRecognition =
+      window.SpeechRecognition ||
+      window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+      alert("Voice input is not supported in this browser.");
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+
+    recognition.lang = "en-IN";
+    recognition.continuous = false;
+    recognition.interimResults = false;
+
+    voiceButton.textContent = "Listening...";
+
+    recognition.onresult = event => {
+      $("question").value =
+        event.results[0][0].transcript;
+    };
+
+    recognition.onerror = () => {
+      alert("Voice recognition failed. Please try again.");
+    };
+
+    recognition.onend = () => {
+      voiceButton.textContent = "🎤 Speak";
+    };
+
+    recognition.start();
+  });
+}
+
+console.log("Eranna AI main controller loaded.");
