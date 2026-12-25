@@ -309,3 +309,57 @@ body.dark-mode #question {
 .sidebar-footer small {
   font-size: 11px;
 }
+/* =================================
+   ERANNA AI V10 - CHAT HISTORY
+   ================================= */
+
+.conversation-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 5px 0;
+  padding: 4px;
+  border-radius: 8px;
+}
+
+.conversation-item.active {
+  background: var(--surface);
+}
+
+.conversation-open {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  background: transparent;
+  border: none;
+  color: var(--text);
+  padding: 9px;
+  cursor: pointer;
+}
+
+.conversation-delete {
+  background: transparent;
+  border: none;
+  border-radius: 7px;
+  padding: 8px;
+  cursor: pointer;
+  color: var(--text);
+}
+
+.conversation-delete:hover {
+  background: #b42318;
+  color: white;
+}
+
+.conversation-item button {
+  font-size: 13px;
+}
+
+.generation-status {
+  padding: 10px;
+  opacity: 0.75;
+  font-size: 13px;
+}
