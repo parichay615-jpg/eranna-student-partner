@@ -371,16 +371,38 @@ async function copyText(text, button) {
 /* ---------- EXPORT CONVERSATION ---------- */
 
 function exportChat() {
-  const content = chatHistory.map(message => {
-    const role = message.role === "user"
-      ? "YOU"
-      : "ERANNA AI";
+  const messages = [];
 
-    return `${role}:\n${message.text}`;
-  }).join("\n\n--------------------\n\n");
+  if (chatMessages) {
+    const elements = chatMessages.querySelectorAll(
+      ".user-message, .ai-message"
+    );
+
+    elements.forEach(element => {
+      const isUser = element.classList.contains("user-message");
+      const content = element.querySelector(".message-content");
+
+      const text = content
+        ? content.innerText.trim()
+        : element.innerText.trim();
+
+      if (text) {
+        messages.push(
+          (isUser ? "YOU:\n" : "ERANNA AI:\n") + text
+        );
+      }
+    });
+  }
+
+  const content = messages.length
+    ? messages.join("\n\n--------------------\n\n")
+    : chatHistory.map(message =>
+        (message.role === "user" ? "YOU:\n" : "ERANNA AI:\n")
+        + message.text
+      ).join("\n\n");
 
   if (!content.trim()) {
-    alert("There is no conversation to export.");
+    alert("No conversation available to export.");
     return;
   }
 
@@ -394,9 +416,11 @@ function exportChat() {
   link.href = url;
   link.download = "Eranna-AI-Conversation.txt";
 
+  document.body.appendChild(link);
   link.click();
+  link.remove();
 
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
 }
 
 /* ---------- EXTRA BUTTONS ---------- */
