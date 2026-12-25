@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#212121">
+  <meta name="theme-color" content="#146c43">
   <meta name="description" content="Eranna AI - Engineering Student Assistant">
   <title>Eranna AI V7</title>
 
-  <link rel="stylesheet" href="./style.css"> 
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./v7-style.css">
   <link rel="stylesheet" href="./chatgpt-design.css">
 
@@ -19,8 +20,8 @@
     body {
       margin: 0;
       font-family: Arial, sans-serif;
-      background: #ffffff;
-      color: #202123;
+      background: #f7f7f8;
+      color: #222;
     }
 
     .app-layout {
@@ -30,33 +31,34 @@
 
     .sidebar {
       width: 260px;
-      background: #f7f7f8;
-      padding: 20px;
-      border-right: 1px solid #e5e5e5;
       flex-shrink: 0;
+      background: #eeeeee;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
     }
 
     .brand {
       font-size: 23px;
       font-weight: bold;
-      margin-bottom: 25px;
+      color: #146c43;
     }
 
     .new-chat {
-      width: 100%;
-      padding: 13px;
-      border: 1px solid #ddd;
-      background: white;
+      padding: 12px;
+      border: 1px solid #ccc;
       border-radius: 10px;
+      background: white;
       cursor: pointer;
       text-align: left;
-      font-size: 15px;
     }
 
     .sidebar-title {
-      margin-top: 30px;
+      font-size: 12px;
+      font-weight: bold;
       color: #777;
-      font-size: 13px;
+      margin-bottom: 0;
     }
 
     .main-area {
@@ -65,12 +67,40 @@
     }
 
     .topbar {
-      padding: 17px 22px;
-      border-bottom: 1px solid #e5e5e5;
-      font-weight: bold;
+      height: 65px;
       display: flex;
-      justify-content: space-between;
       align-items: center;
+      gap: 14px;
+      padding: 10px 18px;
+      background: white;
+      border-bottom: 1px solid #ddd;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    #sidebarToggle {
+      display: inline-block !important;
+      visibility: visible !important;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      background: #146c43;
+      color: white;
+      font-size: 23px;
+      cursor: pointer;
+    }
+
+    .topbar span {
+      font-weight: bold;
+      font-size: 19px;
+      flex: 1;
+    }
+
+    .secondary {
+      cursor: pointer;
+      padding: 9px 13px;
+      border-radius: 8px;
     }
 
     .tabs {
@@ -78,33 +108,34 @@
       gap: 8px;
       padding: 12px;
       overflow-x: auto;
-      border-bottom: 1px solid #eee;
+      background: white;
     }
 
     .tab {
+      padding: 10px 15px;
       border: none;
-      background: transparent;
-      padding: 10px 14px;
-      border-radius: 9px;
+      border-radius: 8px;
+      background: #eee;
       cursor: pointer;
       white-space: nowrap;
     }
 
     .tab.active {
-      background: #10a37f;
+      background: #146c43;
       color: white;
     }
 
     main {
-      max-width: 950px;
+      max-width: 900px;
       margin: 25px auto;
       padding: 0 18px;
     }
 
     .page {
       display: none;
-      padding: 20px;
-      border-radius: 16px;
+      background: white;
+      padding: 22px;
+      border-radius: 14px;
     }
 
     .page.active {
@@ -112,48 +143,29 @@
     }
 
     .chat-box {
-      height: 420px;
+      height: 380px;
       overflow-y: auto;
+      border: 1px solid #ddd;
+      border-radius: 12px;
       padding: 15px;
-      border: 1px solid #eee;
-      border-radius: 12px;
-      margin-bottom: 15px;
+      margin: 18px 0;
+      background: #fafafa;
     }
 
-    .message {
-      padding: 13px;
-      margin: 12px 0;
-      border-radius: 12px;
-      line-height: 1.6;
-      overflow-wrap: anywhere;
-    }
-
-    .message.user {
-      background: #e8f5ef;
-      margin-left: 10%;
-    }
-
-    .message.bot {
-      background: #f3f3f3;
-      margin-right: 10%;
-    }
-
-    textarea, input, select {
+    textarea,
+    input,
+    select {
       width: 100%;
       padding: 13px;
-      margin: 9px 0;
-      border: 1px solid #ddd;
-      border-radius: 10px;
-      font-size: 16px;
+      margin: 8px 0;
+      border: 1px solid #ccc;
+      border-radius: 9px;
+      font-size: 15px;
     }
 
     textarea {
       min-height: 100px;
       resize: vertical;
-    }
-
-    button {
-      cursor: pointer;
     }
 
     .actions {
@@ -162,41 +174,66 @@
       flex-wrap: wrap;
     }
 
-    .actions button, .primary, .secondary {
-      padding: 12px 18px;
-      border: none;
-      border-radius: 10px;
-      margin: 5px 0;
+    button {
+      cursor: pointer;
     }
 
     .primary {
-      background: #10a37f;
+      padding: 11px 18px;
+      background: #146c43;
       color: white;
-    }
-
-    .secondary {
-      background: #eeeeee;
-      color: #222;
+      border: none;
+      border-radius: 9px;
     }
 
     .result {
+      margin-top: 15px;
+      padding: 15px;
+      border-radius: 10px;
+      background: #f0f0f0;
       white-space: pre-wrap;
       overflow-wrap: anywhere;
-      margin-top: 15px;
-      padding: 14px;
-      border-radius: 10px;
-      background: #f7f7f7;
     }
 
     footer {
       text-align: center;
       padding: 20px;
-      color: #888;
+      color: #777;
     }
 
-    @media(max-width: 700px) {
+    /* MOBILE SIDEBAR */
+
+    #sidebarOverlay {
+      display: none;
+    }
+
+    @media (max-width: 700px) {
       .sidebar {
-        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 280px;
+        max-width: 85vw;
+        height: 100vh;
+        z-index: 1002;
+        display: flex;
+        transform: translateX(-110%);
+        transition: transform 0.25s ease;
+        overflow-y: auto;
+        box-shadow: 3px 0 15px #0003;
+      }
+
+      .sidebar.open {
+        transform: translateX(0);
+      }
+
+      #sidebarOverlay.visible {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: #0007;
+        z-index: 1001;
       }
 
       main {
@@ -204,10 +241,16 @@
         padding: 0 10px;
       }
 
+      .page {
+        padding: 15px;
+      }
+
       .chat-box {
         height: 350px;
       }
     }
+
+    /* DARK MODE */
 
     body.dark-mode {
       background: #212121;
@@ -216,9 +259,15 @@
 
     body.dark-mode .topbar,
     body.dark-mode .page,
-    body.dark-mode .chat-box {
+    body.dark-mode .chat-box,
+    body.dark-mode .tabs {
       background: #212121;
       color: #eee;
+    }
+
+    body.dark-mode .sidebar {
+      background: #303030;
+      color: white;
     }
 
     body.dark-mode .message.bot,
@@ -234,51 +283,7 @@
       color: white;
       border-color: #555;
     }
- /* ERANNA AI MOBILE SIDEBAR */
-
-#sidebarToggle {
-  display: inline-block !important;
-  visibility: visible !important;
-  font-size: 24px;
-  padding: 8px 14px;
-  cursor: pointer;
-  color: white;
-  background: #146c43;
-  border: none;
-  border-radius: 8px;
-}
-
-.topbar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-@media (max-width: 700px) {
-  .sidebar {
-    display: block !important;
-    position: fixed !important;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    width: 280px;
-    max-width: 85vw;
-    height: 100vh;
-    z-index: 9999;
-    background: #ffffff;
-    transform: translateX(-110%);
-    transition: transform 0.3s ease;
-    overflow-y: auto;
-  }
-
-  .sidebar.open {
-    transform: translateX(0);
-  }
-
-  .main-area {
-    width: 100%;
-  }
-}
+  </style>
 </head>
 
 <body>
@@ -300,15 +305,23 @@
 
     <p class="sidebar-title">ENGINEERING STUDENT AI</p>
     <p>Learn. Practice. Succeed.</p>
-</aside>
+  </aside>
+
+  <div id="sidebarOverlay"></div>
 
   <div class="main-area">
 
-   <header class="topbar">
-  <button id="sidebarToggle" class="secondary" type="button">☰</button>
-  <span>Eranna AI V7</span>
-  <button id="themeBtn" class="secondary">🌙 Theme</button>
-</header>
+    <header class="topbar">
+      <button id="sidebarToggle" type="button"
+        aria-label="Open navigation menu">☰</button>
+
+      <span>Eranna AI V7</span>
+
+      <button id="themeBtn" class="secondary">
+        🌙 Theme
+      </button>
+    </header>
+
     <nav class="tabs">
       <button class="tab active" data-page="chat">Chat</button>
       <button class="tab" data-page="exam">Exam Prep</button>
@@ -319,7 +332,6 @@
 
     <main>
 
-      <!-- CHAT -->
       <section id="chat" class="page active">
         <h2>How can I help you today?</h2>
         <p>Ask questions about engineering, science, programming and more.</p>
@@ -337,7 +349,6 @@
         <button id="clearBtn" class="secondary">Clear Chat</button>
       </section>
 
-      <!-- EXAM PREPARATION -->
       <section id="exam" class="page">
         <h2>Exam Preparation</h2>
 
@@ -356,7 +367,6 @@
         <div id="examResult" class="result"></div>
       </section>
 
-      <!-- CODING -->
       <section id="coding" class="page">
         <h2>Coding Assistant</h2>
 
@@ -377,7 +387,6 @@
         <div id="codeResult" class="result"></div>
       </section>
 
-      <!-- NOTES AND PDF -->
       <section id="notes" class="page">
         <h2>PDF Reader & Study Notes</h2>
 
@@ -395,7 +404,6 @@
         <p id="notesStatus"></p>
       </section>
 
-      <!-- ENGINEERING TOOLS -->
       <section id="tools" class="page">
         <h2>Engineering Tools</h2>
 
@@ -426,7 +434,7 @@
 </div>
 
 <script>
-  // Navigation
+  // NAVIGATION
   document.querySelectorAll(".tab").forEach(button => {
     button.addEventListener("click", () => {
       document.querySelectorAll(".tab").forEach(tab =>
@@ -438,43 +446,66 @@
       );
 
       button.classList.add("active");
-      document.getElementById(button.dataset.page)
-        .classList.add("active");
+
+      const page = document.getElementById(button.dataset.page);
+      if (page) page.classList.add("active");
+
+      closeSidebar();
     });
   });
 
-  // New Chat
+  // MOBILE SIDEBAR
+  const menuButton = document.getElementById("sidebarToggle");
+  const sideMenu = document.getElementById("mainSidebar");
+  const overlay = document.getElementById("sidebarOverlay");
+
+  function openSidebar() {
+    sideMenu.classList.add("open");
+    overlay.classList.add("visible");
+  }
+
+  function closeSidebar() {
+    sideMenu.classList.remove("open");
+    overlay.classList.remove("visible");
+  }
+
+  menuButton.addEventListener("click", () => {
+    if (sideMenu.classList.contains("open")) {
+      closeSidebar();
+    } else {
+      openSidebar();
+    }
+  });
+
+  overlay.addEventListener("click", closeSidebar);
+
+  // NEW CHAT
   document.getElementById("newChatBtn").addEventListener("click", () => {
     document.getElementById("clearBtn").click();
-    document.getElementById("question").focus();
     document.querySelector('[data-page="chat"]').click();
+    document.getElementById("question").focus();
+    closeSidebar();
   });
-  // MOBILE SIDEBAR TOGGLE
-menuButton.addEventListener("click", function () {
-    if (sideMenu.style.transform === "translateX(0px)") {
-        sideMenu.style.transform = "translateX(-110%)";
-    } else {
-        sideMenu.style.transform = "translateX(0px)";
-    }
-});
-sidebarToggle.addEventListener("click", () => {
-  sidebar.classList.toggle("open");
-});
 
-// Close sidebar after selecting a tab
-document.querySelectorAll(".tab").forEach(tab => {
-  tab.addEventListener("click", () => {
-    sidebar.classList.remove("open");
+  // THEME
+  const themeButton = document.getElementById("themeBtn");
+
+  if (localStorage.getItem("eranna_theme") === "dark") {
+    document.body.classList.add("dark-mode");
+  }
+
+  themeButton.addEventListener("click", () => {
+    document.body.classList.toggle("dark-mode");
+
+    const dark = document.body.classList.contains("dark-mode");
+    localStorage.setItem("eranna_theme", dark ? "dark" : "light");
+
+    themeButton.textContent = dark ? "☀️ Theme" : "🌙 Theme";
   });
-});
-  // FIX MOBILE SIDEBAR MENU
-const menuButton = document.getElementById("sidebarToggle");
-const sideMenu = document.getElementById("mainSidebar");
+</script>
 
-menuButton.addEventListener("click", function () {
-    if (sideMenu.style.transform === "translateX(0px)") {
-        sideMenu.style.transform = "translateX(-110%)";
-    } else {
-        sideMenu.style.transform = "translateX(0px)";
-    }
-});
+<script src="./library.js"></script>
+<script type="module" src="./ai.js"></script>
+
+</body>
+</html>
