@@ -33,7 +33,7 @@ self.onmessage = async (event) => {
     self.postMessage({ id, type: "generating" });
 
     const result = await model(question, {
-      max_new_tokens: 80,
+      max_new_tokens: 40,
       do_sample: false
     });
 
