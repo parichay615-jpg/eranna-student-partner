@@ -489,13 +489,13 @@ document.querySelectorAll(".tab").forEach(tab => {
   });
 });
   // FIX MOBILE SIDEBAR MENU
-document.addEventListener("DOMContentLoaded", function () {
-  const menuButton = document.getElementById("sidebarToggle");
-  const sideMenu = document.getElementById("mainSidebar");
+const menuButton = document.getElementById("sidebarToggle");
+const sideMenu = document.getElementById("mainSidebar");
 
-  if (menuButton && sideMenu) {
-    menuButton.onclick = function () {
-      sideMenu.classList.toggle("open");
-    };
-  }
+menuButton.addEventListener("click", function () {
+    if (sideMenu.style.transform === "translateX(0px)") {
+        sideMenu.style.transform = "translateX(-110%)";
+    } else {
+        sideMenu.style.transform = "translateX(0px)";
+    }
 });
