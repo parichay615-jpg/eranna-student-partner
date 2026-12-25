@@ -64,9 +64,7 @@ self.onmessage = async event => {
       {
         role: "system",
         content:
-          "You are Eranna AI, a helpful engineering student tutor. " +
-          "Use simple English. Explain step by step. " +
-          "Give accurate answers and beginner-friendly examples."
+        "You are Eranna AI, an engineering tutor. Give short, clear and accurate answers in simple English."
       },
       {
         role: "user",
