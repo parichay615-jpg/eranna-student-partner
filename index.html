@@ -234,38 +234,9 @@
       color: white;
       border-color: #555;
     }
-    /* MOBILE CHATGPT SIDEBAR */
+ /* ERANNA AI MOBILE SIDEBAR */
 
 #sidebarToggle {
-  font-size: 22px;
-  padding: 8px 14px;
-}
-
-@media (max-width: 700px) {
-  .sidebar {
-    display: block !important;
-    position: fixed;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    width: 280px;
-    max-width: 85vw;
-    z-index: 1000;
-    overflow-y: auto;
-    transform: translateX(-110%);
-    transition: transform 0.25s ease;
-    box-shadow: 3px 0 15px #00000030;
-  }
-
-  .sidebar.open {
-    transform: translateX(0);
-  }
-
-  .main-area {
-    width: 100%;
-  }
-}
-    #sidebarToggle {
   display: inline-block !important;
   visibility: visible !important;
   font-size: 24px;
@@ -282,28 +253,32 @@
   align-items: center;
   gap: 12px;
 }
-    @media (max-width: 700px) {
-  #mainSidebar {
+
+@media (max-width: 700px) {
+  .sidebar {
     display: block !important;
     position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
-    bottom: 0 !important;
-    width: 280px !important;
-    max-width: 85vw !important;
-    height: 100vh !important;
-    z-index: 9999 !important;
-    background: #ffffff !important;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 280px;
+    max-width: 85vw;
+    height: 100vh;
+    z-index: 9999;
+    background: #ffffff;
     transform: translateX(-110%);
     transition: transform 0.3s ease;
     overflow-y: auto;
   }
 
-  #mainSidebar.open {
-    transform: translateX(0) !important;
+  .sidebar.open {
+    transform: translateX(0);
+  }
+
+  .main-area {
+    width: 100%;
   }
 }
-  </style>
 </head>
 
 <body>
