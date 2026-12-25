@@ -205,7 +205,11 @@ function clearChat() {
 }
 
 function newChat() {
-  clearChat();
+  const container = $("chatMessages");
+
+  if (container) {
+    container.replaceChildren();
+  }
 
   const question = $("question");
 
@@ -214,7 +218,6 @@ function newChat() {
     question.focus();
   }
 }
-
 // ============================================
 // AI WORKER CONNECTION
 // ============================================
