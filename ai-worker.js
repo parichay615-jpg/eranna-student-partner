@@ -20,7 +20,7 @@ async function loadModel(id) {
       MODEL,
       {
         dtype: "q4",
-        device: "wasm",
+        device: "webgpu",
         progress_callback: progress => {
           self.postMessage({
             id,
