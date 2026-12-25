@@ -3,9 +3,10 @@ import { pipeline, env } from
 
 env.allowLocalModels = false;
 env.useBrowserCache = true;
+env.backends.onnx.wasm.numThreads = 1;
 
 const MODEL =
-  "onnx-community/Falcon-H1-Tiny-Multilingual-100M-Instruct-ONNX";
+  "onnx-community/SmolLM2-135M-Instruct-ONNX-MHA";
 
 let generator = null;
 let loadingPromise = null;
@@ -13,25 +14,18 @@ let loadingPromise = null;
 async function loadModel(id) {
   if (generator) return generator;
 
-  if (!navigator.gpu) {
-    throw new Error(
-      "WebGPU is not available in this browser. Please use an updated Chrome browser."
-    );
-  }
-
   if (!loadingPromise) {
     loadingPromise = pipeline(
       "text-generation",
       MODEL,
       {
         dtype: "q4",
-        device: "webgpu",
+        device: "wasm",
         progress_callback: progress => {
           self.postMessage({
             id,
             type: "progress",
-            message:
-              progress.status || "Downloading Falcon AI model..."
+            message: progress.status || "Loading SmolLM2..."
           });
         }
       }
@@ -60,54 +54,46 @@ self.onmessage = async event => {
   }
 
   try {
-    self.postMessage({
-      id,
-      type: "loading"
-    });
+    self.postMessage({ id, type: "loading" });
 
     const model = await loadModel(id);
 
-    self.postMessage({
-      id,
-      type: "generating"
-    });
+    self.postMessage({ id, type: "generating" });
 
     const messages = [
       {
-        role: "user",
+        role: "system",
         content:
-          "You are Eranna AI, an engineering student tutor. " +
-          "Answer clearly in simple English. " +
-          "Explain step by step. " +
-          "For numerical questions show formulas and calculations. " +
-          "For programming questions provide beginner-friendly examples.\n\n" +
-          String(question).trim()
+          "You are Eranna AI, a helpful engineering student tutor. " +
+          "Use simple English. Explain step by step. " +
+          "Give accurate answers and beginner-friendly examples."
+      },
+      {
+        role: "user",
+        content: String(question).trim()
       }
     ];
 
-    const output = await model(messages, {
-      max_new_tokens: 256,
+    const result = await model(messages, {
+      max_new_tokens: 160,
       do_sample: false
     });
 
-    const generated = output?.[0]?.generated_text;
+    const generated = result?.[0]?.generated_text;
 
     let answer = "";
 
     if (Array.isArray(generated)) {
-      const lastMessage = generated[generated.length - 1];
-
       answer = String(
-        lastMessage?.content || ""
+        generated.at(-1)?.content || ""
       ).trim();
-
     } else if (typeof generated === "string") {
       answer = generated.trim();
     }
 
     if (!answer) {
       throw new Error(
-        "Falcon returned an empty answer. Please try again."
+        "SmolLM2 returned an empty answer."
       );
     }
 
@@ -123,7 +109,7 @@ self.onmessage = async event => {
     self.postMessage({
       id,
       type: "error",
-      message: error?.message || "Falcon AI failed."
+      message: error?.message || "AI generation failed."
     });
   }
 };
