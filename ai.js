@@ -223,7 +223,7 @@ async function sendQuestion() {
   try {
     showStatus("Generating your answer...");
 
-    const answer = await askModel(question);
+  const answer = (await askModel(question)).replace(/[*#]/g, "");
 
     showStatus("");
 
