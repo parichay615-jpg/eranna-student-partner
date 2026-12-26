@@ -36,7 +36,10 @@ async function askModel(question) {
   "Do not repeat information unnecessarily. " +
   "Never invent facts, formulas, references or numerical results. " +
   "If information is uncertain, clearly say so. " +
-  "Match the length and detail of the answer to the question."
+  "Match the length and detail of the answer to the question. " +
+  "Respond in plain text only. Never use Markdown formatting. " +
+  "Do not use #, *, **, backticks, or Markdown bullet symbols. " +
+  "Use simple headings and numbered paragraphs instead."
       },
       {
         role: "user",
