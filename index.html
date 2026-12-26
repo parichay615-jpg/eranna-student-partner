@@ -396,44 +396,125 @@ body.dark .formula-equation { color: #93c5fd; }
   </section>
 
   <!-- ENGINEERING DIAGRAMS -->
-  <section id="diagrams" class="page">
-    <div class="panel">
-      <h2>📐 Engineering Diagrams</h2>
-      <p class="muted">Basic diagrams for engineering study.</p>
-      <h3>Series Circuit</h3>
-      <div class="diagram-box">
-        <svg viewBox="0 0 500 220" role="img" aria-label="Series circuit diagram">
-          <g stroke="#2563eb" stroke-width="4" fill="none">
-            <path d="M100 70 H190 M270 70 H400 V170 H100 V70"/>
-            <path d="M190 70 L200 50 L215 90 L230 50 L245 90 L255 70"/>
-            <path d="M100 105 V135 M85 105 H115 M90 135 H110"/>
-          </g>
-          <g fill="currentColor" font-size="15">
-            <text x="205" y="35">Resistor</text>
-            <text x="55" y="160">Battery</text>
-            <text x="220" y="195">Series Circuit</text>
-          </g>
-        </svg>
-      </div>
-      <h3>Simple Water Cycle</h3>
-      <div class="diagram-box">
-        <svg viewBox="0 0 500 220" role="img" aria-label="Water cycle diagram">
-          <g fill="none" stroke="#0d9488" stroke-width="4">
-            <path d="M80 150 Q150 90 220 150 T360 150"/>
-            <path d="M100 65 Q130 35 160 65 Q190 35 220 65"/>
-            <path d="M150 85 V125 M145 115 L150 125 L155 115"/>
-            <path d="M300 125 V85 M295 95 L300 85 L305 95"/>
-          </g>
-          <g fill="currentColor" font-size="15">
-            <text x="110" y="25">Cloud formation</text>
-            <text x="90" y="185">Collection</text>
-            <text x="275" y="65">Evaporation</text>
-          </g>
-        </svg>
-      </div>
-    </div>
-  </section>
+ <section id="diagrams" class="page">
+  <div class="panel">
+    <h2>📐 Engineering Diagram Library</h2>
+    <p class="muted">Visual diagrams for engineering students.</p>
 
+    <h3>1. Series Circuit</h3>
+    <div class="diagram-box">
+      <svg viewBox="0 0 500 180" role="img" aria-label="Series circuit">
+        <g stroke="#2563eb" stroke-width="4" fill="none">
+          <path d="M100 60 H190 M270 60 H400 V140 H100 V60"/>
+          <path d="M190 60 L200 40 L215 80 L230 40 L245 80 L255 60"/>
+          <path d="M100 95 V125 M85 95 H115 M90 125 H110"/>
+        </g>
+        <g fill="currentColor" font-size="15">
+          <text x="195" y="25">Resistor</text>
+          <text x="45" y="155">Battery</text>
+          <text x="220" y="170">Series Circuit</text>
+        </g>
+      </svg>
+    </div>
+
+    <h3>2. DC Motor</h3>
+    <div class="diagram-box">
+      <svg viewBox="0 0 500 260" role="img" aria-label="DC motor">
+        <g fill="none" stroke-width="4">
+          <rect x="90" y="35" width="320" height="175" rx="15" stroke="#64748b"/>
+          <rect x="110" y="65" width="65" height="110" fill="#fee2e2" stroke="#dc2626"/>
+          <rect x="325" y="65" width="65" height="110" fill="#dbeafe" stroke="#2563eb"/>
+          <rect x="220" y="85" width="60" height="85" fill="#fef3c7" stroke="#d97706"/>
+          <path d="M250 85 V170 M175 125 H220 M280 125 H325" stroke="#d97706"/>
+          <path d="M250 170 V225" stroke="#64748b"/>
+          <path d="M225 180 V205 M275 180 V205" stroke="#dc2626"/>
+        </g>
+        <g fill="currentColor" font-size="14">
+          <text x="115" y="125">N Pole</text>
+          <text x="335" y="125">S Pole</text>
+          <text x="215" y="75">Armature</text>
+          <text x="265" y="235">Shaft</text>
+          <text x="145" y="245">DC Motor</text>
+        </g>
+      </svg>
+    </div>
+
+    <h3>3. Transformer</h3>
+    <div class="diagram-box">
+      <svg viewBox="0 0 500 220" role="img" aria-label="Transformer">
+        <g fill="none" stroke-width="4">
+          <path d="M220 35 V185 M280 35 V185" stroke="#64748b" stroke-width="9"/>
+          <path d="M160 60 q-35 0 0 25 q35 0 0 25 q-35 0 0 25 q35 0 0 25" stroke="#2563eb"/>
+          <path d="M340 60 q-35 0 0 25 q35 0 0 25 q-35 0 0 25 q35 0 0 25" stroke="#dc2626"/>
+          <path d="M100 110 H125 M375 110 H410" stroke="#64748b"/>
+        </g>
+        <g fill="currentColor" font-size="14">
+          <text x="100" y="35">Primary coil</text>
+          <text x="310" y="35">Secondary coil</text>
+          <text x="225" y="205">Iron core</text>
+          <text x="60" y="135">AC input</text>
+          <text x="405" y="135">Output</text>
+        </g>
+      </svg>
+    </div>
+
+    <h3>4. PN Junction Diode</h3>
+    <div class="diagram-box">
+      <svg viewBox="0 0 500 180" role="img" aria-label="PN junction diode">
+        <g stroke-width="4" fill="none">
+          <rect x="120" y="45" width="120" height="80" fill="#dbeafe" stroke="#2563eb"/>
+          <rect x="240" y="45" width="120" height="80" fill="#fee2e2" stroke="#dc2626"/>
+          <path d="M60 85 H120 M360 85 H430" stroke="#64748b"/>
+        </g>
+        <g fill="currentColor" font-size="18">
+          <text x="165" y="92">P</text>
+          <text x="285" y="92">N</text>
+          <text x="155" y="30">Anode</text>
+          <text x="285" y="30">Cathode</text>
+          <text x="175" y="155">PN Junction</text>
+        </g>
+      </svg>
+    </div>
+
+    <h3>5. Half-Wave Rectifier</h3>
+    <div class="diagram-box">
+      <svg viewBox="0 0 500 190" role="img" aria-label="Half wave rectifier">
+        <g fill="none" stroke="#2563eb" stroke-width="3">
+          <path d="M65 95 H130 L160 75 L190 115 L220 75 L250 95 H300 V145 H65 V95"/>
+          <path d="M300 95 H370 V145 H300" stroke="#dc2626"/>
+          <path d="M370 95 V145"/>
+        </g>
+        <g fill="currentColor" font-size="14">
+          <text x="65" y="55">AC Input</text>
+          <text x="155" y="60">Diode</text>
+          <text x="315" y="75">Load</text>
+          <text x="170" y="175">Half-Wave Rectifier</text>
+        </g>
+      </svg>
+    </div>
+
+    <h3>6. Water Cycle</h3>
+    <div class="diagram-box">
+      <svg viewBox="0 0 500 200" role="img" aria-label="Water cycle">
+        <g fill="none" stroke="#0d9488" stroke-width="4">
+          <path d="M70 145 Q150 90 230 145 T420 145"/>
+          <path d="M150 105 V55 M143 65 L150 55 L157 65"/>
+          <path d="M320 55 V105 M313 95 L320 105 L327 95"/>
+          <path d="M100 45 Q130 15 160 45 Q190 15 220 45"/>
+        </g>
+        <g fill="currentColor" font-size="14">
+          <text x="90" y="20">Clouds</text>
+          <text x="65" y="180">Collection</text>
+          <text x="245" y="40">Condensation</text>
+          <text x="330" y="125">Rain</text>
+          <text x="130" y="95">Evaporation</text>
+        </g>
+      </svg>
+    </div>
+
+    <p class="muted">More engineering diagrams can be added in future updates.</p>
+  </div>
+</section>
   <!-- FORMULA LIBRARY -->
   <section id="formulas" class="page">
     <div class="panel">
