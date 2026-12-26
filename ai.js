@@ -221,17 +221,27 @@ async function sendQuestion() {
 
     showStatus("");
 
-    addMessage(answer, "bot");
+   const botMessage = document.createElement("div");
+botMessage.className = "message bot";
 
-const messages = $("chatMessages");
-const lastMessage = messages.lastElementChild;
+const answerText = document.createElement("span");
+answerText.textContent = answer;
 
 const listenButton = document.createElement("button");
 listenButton.type = "button";
 listenButton.textContent = "🔊 Listen";
-listenButton.onclick = () => speakAnswer(answer);
+listenButton.style.display = "block";
+listenButton.style.marginTop = "10px";
 
-lastMessage.appendChild(listenButton);
+listenButton.onclick = function () {
+  speakAnswer(answer);
+};
+
+botMessage.appendChild(answerText);
+botMessage.appendChild(listenButton);
+
+$("chatMessages").appendChild(botMessage);
+$("chatMessages").scrollTop = $("chatMessages").scrollHeight;
   } catch (error) {
     showStatus("");
 
