@@ -242,6 +242,7 @@ const askButton = $("askBtn");
 
 if (askButton) {
   askButton.onclick = function(event) {
+    alert("Eranna AI button is connected!");
     event.preventDefault();
     sendQuestion();
   };
