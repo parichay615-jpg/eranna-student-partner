@@ -1,486 +1,635 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script src="https://js.puter.com/v2/"></script>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#146c43">
-<meta name="description" content="Eranna AI V8 - Engineering Student Partner">
-<title>Eranna AI V8 - Engineering Edition</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<link rel="manifest" href="./manifest.json">
-<link rel="stylesheet" href="./style.css">
-<link rel="stylesheet" href="./chatgpt-design.css">
+  <title>Eranna AI V10 - Engineering Student Partner</title>
 
-<style>
-*{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#f7f7f8;color:#222}
-button{cursor:pointer;font-size:14px}
-.app{display:flex;min-height:100vh}
-.sidebar{width:260px;flex-shrink:0;background:#eee;padding:18px;display:flex;flex-direction:column;gap:12px}
-.brand{font-size:23px;font-weight:bold;color:#146c43}
-.brand small{display:block;font-size:12px;color:#777;margin-top:5px}
-.side-btn,.new-chat{padding:12px;border:0;border-radius:9px;background:transparent;text-align:left;color:inherit}
-.side-btn:hover,.new-chat:hover{background:#ddd}
-.new-chat{background:white;border:1px solid #ccc}
-.sidebar h4{font-size:12px;color:#777;margin:12px 0 2px}
-#chatHistoryList{display:flex;flex-direction:column;gap:5px}
-.history-item{padding:9px;border:0;border-radius:7px;text-align:left;background:transparent;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.history-item:hover{background:#ddd}
-.sidebar-footer{margin-top:auto;color:#777;font-size:12px}
-.main-area{flex:1;min-width:0}
-.topbar{height:64px;display:flex;align-items:center;gap:12px;padding:10px 18px;background:white;border-bottom:1px solid #ddd;position:sticky;top:0;z-index:10}
-#sidebarToggle{border:0;border-radius:8px;padding:9px 13px;background:#146c43;color:white;font-size:21px}
-.top-title{font-weight:bold;font-size:19px;flex:1}
-.secondary{padding:9px 13px;border:1px solid #ccc;border-radius:8px;background:white;color:#222}
-.tabs{display:flex;gap:7px;padding:12px;background:white;overflow-x:auto}
-.tab{padding:10px 14px;border:0;border-radius:8px;background:#eee;white-space:nowrap}
-.tab.active,.primary{background:#146c43;color:white}
-main{max-width:950px;margin:24px auto;padding:0 16px}
-.page{display:none;background:white;padding:22px;border-radius:14px}
-.page.active{display:block}
-.chat-box{height:420px;overflow-y:auto;border:1px solid #ddd;border-radius:12px;padding:15px;margin:18px 0;background:#fafafa}
-.message{padding:12px 15px;margin:10px 0;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
-.message.user{background:#e5f2ff;margin-left:12%;text-align:right}
-.message.bot{background:#eee;margin-right:12%}
-textarea,input,select{width:100%;padding:13px;margin:8px 0;border:1px solid #ccc;border-radius:9px;font-size:15px;background:white;color:#222}
-textarea{min-height:100px;resize:vertical}
-.actions{display:flex;gap:10px;flex-wrap:wrap}
-.primary{padding:11px 18px;border:0;border-radius:9px}
-.result{margin-top:14px;padding:14px;border-radius:10px;background:#f0f0f0;white-space:pre-wrap;overflow-wrap:anywhere}
-.formula-list li{margin:10px 0}
-footer{text-align:center;padding:20px;color:#777;font-size:13px}
-#sidebarOverlay{display:none}
-body.dark-mode{background:#212121;color:#eee}
-body.dark-mode .topbar,body.dark-mode .tabs,body.dark-mode .page{background:#292929;color:#eee}
-body.dark-mode .sidebar{background:#303030;color:#eee}
-body.dark-mode .side-btn:hover,body.dark-mode .history-item:hover{background:#444}
-body.dark-mode .new-chat,body.dark-mode .secondary{background:#383838;color:white;border-color:#555}
-body.dark-mode .chat-box,body.dark-mode .result,body.dark-mode .message.bot{background:#333;color:#eee;border-color:#555}
-body.dark-mode input,body.dark-mode textarea,body.dark-mode select{background:#333;color:white;border-color:#555}
-body.dark-mode .tab{background:#444;color:white}
-body.dark-mode .tab.active{background:#146c43}
-@media(max-width:700px){
-.sidebar{position:fixed;top:0;bottom:0;left:0;width:280px;max-width:85vw;height:100vh;z-index:1002;transform:translateX(-110%);transition:transform .25s;overflow-y:auto;box-shadow:3px 0 15px #0003}
-.sidebar.open{transform:translateX(0)}
-#sidebarOverlay.visible{display:block;position:fixed;inset:0;background:#0007;z-index:1001}
-main{margin:12px auto;padding:0 10px}
-.page{padding:15px}
-.chat-box{height:360px}
-}
-</style>
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="Eranna AI - Your Engineering Student Partner">
+
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./style.css">
+
+  <!-- Puter AI -->
+  <script src="https://js.puter.com/v2/"></script>
+
+  <!-- PDF reader -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs"
+          type="module"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f5f7fb;
+      color: #202938;
+    }
+
+    .app {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      width: 255px;
+      background: #111827;
+      color: white;
+      padding: 20px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      font-size: 23px;
+      font-weight: bold;
+      margin-bottom: 25px;
+    }
+
+    .nav-btn {
+      width: 100%;
+      padding: 13px;
+      margin: 5px 0;
+      border: 0;
+      border-radius: 9px;
+      background: transparent;
+      color: white;
+      text-align: left;
+      cursor: pointer;
+      font-size: 15px;
+    }
+
+    .nav-btn:hover, .nav-btn.active {
+      background: #293548;
+    }
+
+    .main {
+      flex: 1;
+      min-width: 0;
+      padding: 22px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .topbar h2 { margin: 0; }
+
+    button {
+      cursor: pointer;
+      border: 0;
+      border-radius: 9px;
+      padding: 11px 15px;
+      font-size: 14px;
+    }
+
+    .primary {
+      background: #2563eb;
+      color: white;
+    }
+
+    .secondary {
+      background: #e5e7eb;
+      color: #111827;
+    }
+
+    .page {
+      display: none;
+      max-width: 950px;
+      margin: auto;
+    }
+
+    .page.active { display: block; }
+
+    .panel {
+      background: white;
+      padding: 22px;
+      border-radius: 15px;
+      margin-bottom: 18px;
+      box-shadow: 0 2px 12px #0000000b;
+    }
+
+    input, textarea, select {
+      width: 100%;
+      padding: 13px;
+      margin: 8px 0;
+      border: 1px solid #d5dbe5;
+      border-radius: 9px;
+      font-size: 15px;
+      background: white;
+      color: #202938;
+    }
+
+    textarea { resize: vertical; }
+
+    #question { min-height: 100px; }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin-top: 10px;
+    }
+
+    #chatMessages {
+      min-height: 250px;
+      max-height: 55vh;
+      overflow-y: auto;
+      padding: 12px 0;
+    }
+
+    .message {
+      padding: 13px;
+      margin: 10px 0;
+      border-radius: 12px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      line-height: 1.6;
+    }
+
+    .message.user {
+      background: #dbeafe;
+      margin-left: 12%;
+    }
+
+    .message.bot {
+      background: #f0f2f6;
+      margin-right: 5%;
+    }
+
+    .result {
+      background: #f0f2f6;
+      padding: 15px;
+      border-radius: 10px;
+      margin-top: 12px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .small-note {
+      font-size: 13px;
+      color: #687386;
+    }
+
+    .history-item {
+      padding: 9px;
+      background: #293548;
+      margin-top: 7px;
+      border-radius: 8px;
+      overflow-wrap: anywhere;
+      font-size: 13px;
+    }
+
+    #sidebarOverlay { display: none; }
+
+    body.dark {
+      background: #101827;
+      color: #f3f4f6;
+    }
+
+    body.dark .panel {
+      background: #1f2937;
+      color: #f3f4f6;
+    }
+
+    body.dark input,
+    body.dark textarea,
+    body.dark select {
+      background: #111827;
+      color: white;
+      border-color: #475569;
+    }
+
+    body.dark .message.bot,
+    body.dark .result {
+      background: #293548;
+      color: white;
+    }
+
+    body.dark .message.user {
+      background: #1e40af;
+      color: white;
+    }
+
+    @media(max-width: 750px) {
+      .sidebar {
+        position: fixed;
+        z-index: 10;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        transform: translateX(-100%);
+        transition: transform .25s;
+      }
+
+      .sidebar.open { transform: translateX(0); }
+
+      #sidebarOverlay {
+        position: fixed;
+        inset: 0;
+        background: #0008;
+        z-index: 9;
+      }
+
+      #sidebarOverlay.show { display: block; }
+
+      .main { padding: 13px; }
+
+      .panel { padding: 15px; }
+
+      .topbar h2 { font-size: 18px; }
+    }
+  </style>
 </head>
 
 <body>
+
 <div class="app">
 
-<aside class="sidebar" id="mainSidebar">
-  <div class="brand">✦ Eranna AI<small>Engineering Edition V8</small></div>
-  <button class="new-chat" id="newChatBtn">＋ New Chat</button>
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="mainSidebar">
+    <div class="brand">✦ Eranna AI</div>
 
-  <h4>YOUR WORKSPACE</h4>
-  <button class="side-btn" data-page="chat">💬 AI Chat</button>
-  <button class="side-btn" data-page="exam">📚 Exam Preparation</button>
-  <button class="side-btn" data-page="coding">💻 Coding Assistant</button>
-  <button class="side-btn" data-page="notes">📄 PDF & Study Notes</button>
-  <button class="side-btn" data-page="tools">🧮 Engineering Tools</button>
+    <button class="nav-btn active" data-page="chat">💬 AI Chat</button>
+    <button class="nav-btn" data-page="exam">📚 Exam Preparation</button>
+    <button class="nav-btn" data-page="coding">💻 Coding Assistant</button>
+    <button class="nav-btn" data-page="pdf">📄 PDF Reader</button>
+    <button class="nav-btn" data-page="notes">📝 Study Notes</button>
+    <button class="nav-btn" data-page="calculator">🧮 Engineering Calculator</button>
 
-  <h4>RECENT CHATS</h4>
-  <div id="chatHistoryList"></div>
+    <hr>
 
-  <div class="sidebar-footer">
-    <p>Eranna AI V8</p>
-    <small>Learn. Practice. Succeed.</small>
-  </div>
-</aside>
+    <h4>Recent Chats</h4>
+    <div id="chatHistoryList"></div>
 
-<div id="sidebarOverlay"></div>
+    <p class="small-note">ENGINEERING STUDENT AI<br>Learn. Practice. Succeed.</p>
+  </aside>
 
-<div class="main-area">
-<header class="topbar">
-  <button id="sidebarToggle" aria-label="Open menu">☰</button>
-  <span class="top-title">Eranna AI V8</span>
-  <button id="themeBtn" class="secondary">🌙 Theme</button>
-</header>
+  <div id="sidebarOverlay"></div>
 
-<nav class="tabs">
-  <button class="tab active" data-page="chat">Chat</button>
-  <button class="tab" data-page="exam">Exam Prep</button>
-  <button class="tab" data-page="coding">Coding</button>
-  <button class="tab" data-page="notes">Notes & PDF</button>
-  <button class="tab" data-page="tools">Tools</button>
-</nav>
+  <!-- MAIN CONTENT -->
+  <main class="main">
 
-<main>
+    <header class="topbar">
+      <button class="secondary" id="sidebarToggle">☰</button>
+      <h2>Eranna AI</h2>
+      <button class="secondary" id="themeBtn">🌙 Theme</button>
+    </header>
 
-<section id="chat" class="page active">
-  <h2>How can I help you today?</h2>
-  <p>Ask questions about engineering, science, mathematics and programming.</p>
+    <!-- AI CHAT -->
+    <section id="chat" class="page active">
 
-  <div id="chatMessages" class="chat-box" aria-live="polite"></div>
+      <div class="panel">
+        <h2>👋 Welcome to Eranna AI</h2>
+        <p>Your Engineering Student Partner.</p>
 
-  <textarea id="question" placeholder="Message Eranna AI..."></textarea>
-  <div class="actions">
-    <button id="voiceBtn" class="secondary">🎤 Speak</button>
-    <button id="askBtn" class="primary">Ask AI</button>
-    <button id="clearBtn" class="secondary">Clear Chat</button>
-  </div>
-  <p><small>Tip: Use Ctrl + Enter to send on a computer.</small></p>
-</section>
+        <div id="chatMessages" aria-live="polite">
+          <div class="message bot">
+            Hello! I am Eranna AI.
 
-<section id="exam" class="page">
-  <h2>📚 Exam Preparation</h2>
-  <p>Generate exam practice using Eranna AI.</p>
-  <input id="subject" placeholder="Subject name">
-  <input id="topic" placeholder="Topic or chapter">
-  <select id="examType">
-    <option>Important questions</option>
-    <option>Short 5-mark answers</option>
-    <option>Detailed 10-mark answers</option>
-    <option>Multiple choice questions</option>
-    <option>Quick revision notes</option>
-  </select>
-  <button id="examBtn" class="primary">Prepare for Exam</button>
-  <div id="examResult" class="result">Your exam request will appear in AI Chat.</div>
-</section>
+            Ask me engineering, mathematics, science,
+            programming or general knowledge questions.
+          </div>
+        </div>
 
-<section id="coding" class="page">
-  <h2>💻 Coding Assistant</h2>
-  <p>Get beginner-friendly coding explanations and examples.</p>
-  <select id="language">
-    <option>C</option>
-    <option>Python</option>
-    <option>Java</option>
-    <option>HTML/CSS/JavaScript</option>
-  </select>
-  <textarea id="codeQuestion" placeholder="Describe your coding problem..."></textarea>
-  <button id="codeBtn" class="primary">Solve Coding Problem</button>
-  <div id="codeResult" class="result">Your coding request will appear in AI Chat.</div>
-</section>
+        <textarea id="question"
+          placeholder="Ask your question here..."></textarea>
 
-<section id="notes" class="page">
-  <h2>📄 PDF Reader & Study Notes</h2>
-  <p>Select a PDF to extract its text in your browser.</p>
-  <input type="file" id="pdfFile" accept="application/pdf">
-  <button id="readPdfBtn" class="primary">Read PDF</button>
-  <div id="pdfResult" class="result">Extracted PDF text will appear here.</div>
+        <div class="actions">
+          <button id="voiceBtn" class="secondary">🎤 Speak</button>
+          <button id="askBtn" type="button" class="primary">Ask AI</button>
+          <button id="clearBtn" type="button" class="secondary">Clear Chat</button>
+        </div>
 
-  <h3>My Study Notes</h3>
-  <input id="notesTitle" placeholder="Note title">
-  <textarea id="notesText" placeholder="Write your study notes here..."></textarea>
-  <div class="actions">
-    <button id="saveNotesBtn" class="primary">Save Notes</button>
-    <button id="loadNotesBtn" class="secondary">Load Notes</button>
-    <button id="deleteNotesBtn" class="secondary">Delete Notes</button>
-  </div>
-  <p id="notesStatus"></p>
-</section>
+        <p class="small-note">Use Ctrl + Enter to send on a computer.</p>
+      </div>
 
-<section id="tools" class="page">
-  <h2>🧮 Engineering Tools</h2>
-  <h3>Calculator</h3>
-  <input id="calcInput" inputmode="decimal" placeholder="Example: (25+5)*2">
-  <button id="calcBtn" class="primary">Calculate</button>
-  <div id="calcResult" class="result">Calculation result will appear here.</div>
+    </section>
 
-  <h3>Common Engineering Formulas</h3>
-  <ul class="formula-list">
-    <li>Ohm's Law: V = I × R</li>
-    <li>Electrical Power: P = V × I</li>
-    <li>Force: F = m × a</li>
-    <li>Density: ρ = m / V</li>
-    <li>Speed: v = d / t</li>
-    <li>Work: W = F × d</li>
-    <li>Efficiency = (Output / Input) × 100%</li>
-    <li>Kinetic Energy: KE = ½mv²</li>
-  </ul>
-</section>
+    <!-- EXAM PREPARATION -->
+    <section id="exam" class="page">
+      <div class="panel">
+        <h2>📚 Exam Preparation</h2>
+        <p>Generate exam practice using Eranna AI.</p>
 
-</main>
-<footer>Eranna AI V8 · Your Engineering Study Partner</footer>
+        <input id="subject" placeholder="Subject name">
+        <input id="topic" placeholder="Topic or chapter">
+
+        <select id="examType">
+          <option>Important questions</option>
+          <option>Short 5-mark answers</option>
+          <option>Detailed 10-mark answers</option>
+          <option>Multiple choice questions</option>
+          <option>Quick revision notes</option>
+        </select>
+
+        <button id="examBtn" class="primary">Prepare for Exam</button>
+
+        <div id="examResult" class="result">
+          Your exam request will appear in AI Chat.
+        </div>
+      </div>
+    </section>
+
+    <!-- CODING ASSISTANT -->
+    <section id="coding" class="page">
+      <div class="panel">
+        <h2>💻 Coding Assistant</h2>
+        <p>Get beginner-friendly programming help.</p>
+
+        <select id="language">
+          <option>Python</option>
+          <option>C Programming</option>
+          <option>C++</option>
+          <option>Java</option>
+          <option>JavaScript</option>
+          <option>HTML and CSS</option>
+        </select>
+
+        <textarea id="codeQuestion"
+          placeholder="Describe your coding problem..."
+          rows="5"></textarea>
+
+        <button id="codeBtn" class="primary">Generate Code</button>
+
+        <div id="codeResult" class="result">
+          Your coding answer will appear in AI Chat.
+        </div>
+      </div>
+    </section>
+
+    <!-- PDF READER -->
+    <section id="pdf" class="page">
+      <div class="panel">
+        <h2>📄 PDF Reader</h2>
+        <p>Extract text from your study PDF.</p>
+
+        <input type="file" id="pdfFile" accept=".pdf,application/pdf">
+
+        <button id="readPdfBtn" class="primary">Read PDF</button>
+
+        <div id="pdfResult" class="result">
+          Extracted PDF text will appear here.
+        </div>
+      </div>
+    </section>
+
+    <!-- STUDY NOTES -->
+    <section id="notes" class="page">
+      <div class="panel">
+        <h2>📝 Study Notes</h2>
+
+        <input id="notesTitle" placeholder="Note title">
+
+        <textarea id="notesText"
+          rows="8"
+          placeholder="Write your study notes here..."></textarea>
+
+        <div class="actions">
+          <button id="saveNotesBtn" class="primary">Save Notes</button>
+          <button id="loadNotesBtn" class="secondary">Load Notes</button>
+          <button id="deleteNotesBtn" class="secondary">Delete Notes</button>
+        </div>
+
+        <div id="notesStatus" class="result">
+          Your notes are stored in this browser.
+        </div>
+      </div>
+    </section>
+
+    <!-- CALCULATOR -->
+    <section id="calculator" class="page">
+      <div class="panel">
+        <h2>🧮 Engineering Calculator</h2>
+        <p>Basic arithmetic calculator.</p>
+
+        <input id="calcInput"
+          placeholder="Example: (25+5)*2">
+
+        <button id="calcBtn" class="primary">Calculate</button>
+
+        <div id="calcResult" class="result">
+          Result will appear here.
+        </div>
+      </div>
+    </section>
+
+  </main>
 </div>
-</div>
 
-<!-- PDF text extraction library -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-
+<!-- INTERFACE CONTROLS -->
 <script>
-const $ = id => document.getElementById(id);
+(function () {
+  const $ = id => document.getElementById(id);
 
-// PAGE NAVIGATION
-function openPage(pageName) {
-  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
-  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.page === pageName));
-
-  const page = $(pageName);
-  if (page) page.classList.add("active");
-  closeSidebar();
-}
-
-document.querySelectorAll("[data-page]").forEach(button => {
-  button.addEventListener("click", () => openPage(button.dataset.page));
-});
-
-// MOBILE SIDEBAR
-const sidebar = $("mainSidebar");
-const overlay = $("sidebarOverlay");
-
-function closeSidebar() {
-  sidebar.classList.remove("open");
-  overlay.classList.remove("visible");
-}
-
-$("sidebarToggle").addEventListener("click", () => {
-  sidebar.classList.toggle("open");
-  overlay.classList.toggle("visible");
-});
-overlay.addEventListener("click", closeSidebar);
-
-// NEW CHAT
-$("newChatBtn").addEventListener("click", () => {
-  $("clearBtn").click();
-  $("question").value = "";
-  openPage("chat");
-  $("question").focus();
-});
-
-// DARK MODE
-if (localStorage.getItem("eranna_theme") === "dark") {
-  document.body.classList.add("dark-mode");
-  $("themeBtn").textContent = "☀️ Theme";
-}
-$("themeBtn").addEventListener("click", () => {
-  document.body.classList.toggle("dark-mode");
-  const dark = document.body.classList.contains("dark-mode");
-  localStorage.setItem("eranna_theme", dark ? "dark" : "light");
-  $("themeBtn").textContent = dark ? "☀️ Theme" : "🌙 Theme";
-});
-
-// EXAM PREPARATION - SEND REQUEST TO THE EXISTING AI CHAT
-$("examBtn").addEventListener("click", () => {
-  const subject = $("subject").value.trim();
-  const topic = $("topic").value.trim();
-  const type = $("examType").value;
-
-  if (!subject || !topic) {
-    alert("Please enter the subject and topic.");
-    return;
-  }
-
-  $("examResult").textContent = "Your request has been sent to AI Chat.";
-  $("question").value =
-    "Act as an engineering exam tutor. Subject: " + subject +
-    ". Topic: " + topic + ". Prepare: " + type +
-    ". Use simple English and an exam-ready format.";
-  openPage("chat");
-  $("askBtn").click();
-});
-
-// CODING ASSISTANT - SEND REQUEST TO THE EXISTING AI CHAT
-$("codeBtn").addEventListener("click", () => {
-  const language = $("language").value;
-  const problem = $("codeQuestion").value.trim();
-
-  if (!problem) {
-    alert("Please describe your coding problem.");
-    return;
-  }
-
-  $("codeResult").textContent = "Your request has been sent to AI Chat.";
-  $("question").value =
-    "Help me with " + language + " programming. Explain step by step " +
-    "for a beginner. Include corrected code and an example if useful. Problem: " +
-    problem;
-  openPage("chat");
-  $("askBtn").click();
-});
-
-// STUDY NOTES - SAVE LOCALLY ON THIS DEVICE
-const NOTES_KEY = "eranna_v8_study_notes";
-
-$("saveNotesBtn").addEventListener("click", () => {
-  const title = $("notesTitle").value.trim();
-  const content = $("notesText").value.trim();
-
-  if (!title || !content) {
-    alert("Enter a note title and note content.");
-    return;
-  }
-
-  let notes = JSON.parse(localStorage.getItem(NOTES_KEY) || "[]");
-  notes = notes.filter(n => n.title !== title);
-  notes.unshift({title, content});
-  localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
-  $("notesStatus").textContent = "Notes saved on this device.";
-});
-
-$("loadNotesBtn").addEventListener("click", () => {
-  const notes = JSON.parse(localStorage.getItem(NOTES_KEY) || "[]");
-
-  if (!notes.length) {
-    $("notesStatus").textContent = "No saved notes found.";
-    return;
-  }
-
-  const title = $("notesTitle").value.trim();
-  const note = notes.find(n => n.title === title) || notes[0];
-  $("notesTitle").value = note.title;
-  $("notesText").value = note.content;
-  $("notesStatus").textContent = "Loaded: " + note.title;
-});
-
-$("deleteNotesBtn").addEventListener("click", () => {
-  const title = $("notesTitle").value.trim();
-
-  if (!title) {
-    alert("Enter the title of the note to delete.");
-    return;
-  }
-
-  let notes = JSON.parse(localStorage.getItem(NOTES_KEY) || "[]");
-  notes = notes.filter(n => n.title !== title);
-  localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
-  $("notesText").value = "";
-  $("notesStatus").textContent = "Note deleted if it existed.";
-});
-
-// PDF READER
-if (window.pdfjsLib) {
-  pdfjsLib.GlobalWorkerOptions.workerSrc =
-    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-}
-
-$("readPdfBtn").addEventListener("click", async () => {
-  const file = $("pdfFile").files[0];
-
-  if (!file) {
-    alert("Please select a PDF file.");
-    return;
-  }
-
-  if (!window.pdfjsLib) {
-    $("pdfResult").textContent = "PDF reader library could not load. Check your internet connection and refresh.";
-    return;
-  }
-
-  $("pdfResult").textContent = "Reading PDF...";
-
-  try {
-    const data = new Uint8Array(await file.arrayBuffer());
-    const pdf = await pdfjsLib.getDocument({data}).promise;
-    let fullText = "";
-
-    for (let i = 1; i <= pdf.numPages; i++) {
-      const page = await pdf.getPage(i);
-      const content = await page.getTextContent();
-      const pageText = content.items.map(item => item.str).join(" ");
-      fullText += "\n\n--- Page " + i + " ---\n" + pageText;
-    }
-
-    $("pdfResult").textContent =
-      fullText.trim() || "No selectable text found. This PDF may contain scanned images.";
-  } catch (error) {
-    $("pdfResult").textContent = "Could not read PDF: " + error.message;
-  }
-});
-
-// BASIC ARITHMETIC CALCULATOR
-$("calcBtn").addEventListener("click", () => {
-  const expression = $("calcInput").value.trim();
-
-  if (!expression) {
-    $("calcResult").textContent = "Enter a calculation first.";
-    return;
-  }
-
-  if (!/^[0-9+\-*/().%\s]+$/.test(expression)) {
-    $("calcResult").textContent = "Only numbers and basic arithmetic operators are allowed.";
-    return;
-  }
-
-  try {
-    const result = Function('"use strict"; return (' + expression + ')')();
-
-    if (typeof result !== "number" || !Number.isFinite(result)) {
-      throw new Error("Invalid calculation");
-    }
-
-    $("calcResult").textContent = "Answer: " + result;
-  } catch (error) {
-    $("calcResult").textContent = "Invalid expression. Check your calculation.";
-  }
-});
-
-// RECENT CHAT HISTORY
-const HISTORY_KEY = "eranna_v8_chat_history";
-
-function getMessages() {
-  return Array.from($("chatMessages").querySelectorAll(".message")).map(el => ({
-    text: el.textContent,
-    sender: el.classList.contains("user") ? "user" : "bot"
-  }));
-}
-
-function saveChatHistory() {
-  const messages = getMessages();
-  if (!messages.length) return;
-
-  let history = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
-  const title = messages.find(m => m.sender === "user")?.text || "New Chat";
-
-  history.unshift({
-    title: title.slice(0, 45),
-    messages,
-    time: Date.now()
-  });
-
-  history = history.slice(0, 15);
-  localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
-  renderHistory();
-}
-
-function renderHistory() {
-  const list = $("chatHistoryList");
-  const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
-  list.innerHTML = "";
-
-  history.forEach((chat, index) => {
-    const button = document.createElement("button");
-    button.className = "history-item";
-    button.textContent = chat.title;
+  // Navigation
+  document.querySelectorAll(".nav-btn").forEach(button => {
     button.addEventListener("click", () => {
-      $("chatMessages").innerHTML = "";
+      document.querySelectorAll(".nav-btn").forEach(b =>
+        b.classList.remove("active")
+      );
 
-      chat.messages.forEach(message => {
-        const div = document.createElement("div");
-        div.className = "message " + message.sender;
-        div.textContent = message.text;
-        $("chatMessages").appendChild(div);
-      });
+      document.querySelectorAll(".page").forEach(page =>
+        page.classList.remove("active")
+      );
 
-      openPage("chat");
+      button.classList.add("active");
+      $(button.dataset.page).classList.add("active");
+
+      $("mainSidebar").classList.remove("open");
+      $("sidebarOverlay").classList.remove("show");
     });
-    list.appendChild(button);
   });
-}
 
-renderHistory();
+  // Mobile sidebar
+  $("sidebarToggle").addEventListener("click", () => {
+    $("mainSidebar").classList.toggle("open");
+    $("sidebarOverlay").classList.toggle("show");
+  });
 
-let lastMessageCount = 0;
-const chatObserver = new MutationObserver(() => {
-  const count = getMessages().length;
-  if (count > lastMessageCount) {
-    lastMessageCount = count;
-    clearTimeout(window.erannaHistoryTimer);
-    window.erannaHistoryTimer = setTimeout(saveChatHistory, 1200);
+  $("sidebarOverlay").addEventListener("click", () => {
+    $("mainSidebar").classList.remove("open");
+    $("sidebarOverlay").classList.remove("show");
+  });
+
+  // Dark mode
+  $("themeBtn").addEventListener("click", () => {
+    document.body.classList.toggle("dark");
+  });
+
+  // Exam preparation: send through the existing AI Chat button
+  $("examBtn").addEventListener("click", () => {
+    const subject = $("subject").value.trim();
+    const topic = $("topic").value.trim();
+    const type = $("examType").value;
+
+    if (!subject || !topic) {
+      alert("Enter subject and topic first.");
+      return;
+    }
+
+    $("question").value =
+      "Prepare " + type + " for engineering subject: " +
+      subject + ". Topic: " + topic +
+      ". Use simple English and exam-ready formatting.";
+
+    document.querySelector('[data-page="chat"]').click();
+    $("askBtn").click();
+  });
+
+  // Coding assistant: send through the existing AI Chat button
+  $("codeBtn").addEventListener("click", () => {
+    const language = $("language").value;
+    const question = $("codeQuestion").value.trim();
+
+    if (!question) {
+      alert("Enter your coding question first.");
+      return;
+    }
+
+    $("question").value =
+      "Act as a beginner-friendly " + language +
+      " programming tutor. Explain and solve this problem: " +
+      question;
+
+    document.querySelector('[data-page="chat"]').click();
+    $("askBtn").click();
+  });
+
+  // Study notes
+  const notesKey = "eranna_v10_notes";
+
+  $("saveNotesBtn").addEventListener("click", () => {
+    const title = $("notesTitle").value.trim();
+    const content = $("notesText").value.trim();
+
+    if (!title || !content) {
+      alert("Enter a title and your notes.");
+      return;
+    }
+
+    let notes = JSON.parse(localStorage.getItem(notesKey) || "[]");
+
+    notes.push({ title, content });
+
+    localStorage.setItem(notesKey, JSON.stringify(notes));
+
+    $("notesStatus").textContent = "Notes saved successfully.";
+  });
+
+  $("loadNotesBtn").addEventListener("click", () => {
+    const notes = JSON.parse(localStorage.getItem(notesKey) || "[]");
+
+    if (!notes.length) {
+      $("notesStatus").textContent = "No saved notes found.";
+      return;
+    }
+
+    const latest = notes[notes.length - 1];
+
+    $("notesTitle").value = latest.title;
+    $("notesText").value = latest.content;
+    $("notesStatus").textContent = "Latest notes loaded.";
+  });
+
+  $("deleteNotesBtn").addEventListener("click", () => {
+    if (!confirm("Delete all saved notes?")) return;
+
+    localStorage.removeItem(notesKey);
+    $("notesTitle").value = "";
+    $("notesText").value = "";
+    $("notesStatus").textContent = "All saved notes deleted.";
+  });
+
+  // Basic calculator
+  $("calcBtn").addEventListener("click", () => {
+    const expression = $("calcInput").value.trim();
+
+    if (!expression || !/^[0-9+\-*/().%\s]+$/.test(expression)) {
+      $("calcResult").textContent = "Enter a valid arithmetic expression.";
+      return;
+    }
+
+    try {
+      const result = Function('"use strict"; return (' + expression + ')')();
+
+      $("calcResult").textContent =
+        Number.isFinite(result) ? "Answer: " + result : "Invalid calculation.";
+    } catch {
+      $("calcResult").textContent = "Invalid expression.";
+    }
+  });
+
+  // PDF reader
+  $("readPdfBtn").addEventListener("click", async () => {
+    const file = $("pdfFile").files[0];
+
+    if (!file) {
+      alert("Select a PDF file first.");
+      return;
+    }
+
+    $("pdfResult").textContent = "Reading PDF...";
+
+    try {
+      const pdfjs = await import(
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs"
+      );
+
+      pdfjs.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs";
+
+      const buffer = await file.arrayBuffer();
+      const pdf = await pdfjs.getDocument({ data: buffer }).promise;
+
+      let text = "";
+
+      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+        const page = await pdf.getPage(pageNumber);
+        const content = await page.getTextContent();
+
+        text += content.items.map(item => item.str).join(" ") + "\n\n";
+
+        if (text.length > 30000) {
+          text += "\nPDF text limit reached.";
+          break;
+        }
+      }
+
+      $("pdfResult").textContent = text || "No readable text found.";
+
+    } catch (error) {
+      $("pdfResult").textContent = "PDF Error: " + error.message;
+    }
+  });
+
+  // New chat
+  $("newChatBtn")?.addEventListener("click", () => {
+    $("clearBtn").click();
+  });
+
+  // Service worker
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(error => {
+        console.error("Service worker error:", error);
+      });
+    });
   }
-});
-chatObserver.observe($("chatMessages"), {childList: true});
-
-console.log("Eranna AI V8 interface loaded.");
+})();
 </script>
 
+<!-- Existing project library -->
 <script src="./library.js"></script>
+
+<!-- Main AI controller: keep this as a module -->
 <script type="module" src="./ai.js"></script>
+
 </body>
 </html>
