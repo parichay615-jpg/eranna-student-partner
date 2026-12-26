@@ -222,7 +222,16 @@ async function sendQuestion() {
     showStatus("");
 
     addMessage(answer, "bot");
-    speakAnswer(answer);
+
+const messages = $("chatMessages");
+const lastMessage = messages.lastElementChild;
+
+const listenButton = document.createElement("button");
+listenButton.type = "button";
+listenButton.textContent = "🔊 Listen";
+listenButton.onclick = () => speakAnswer(answer);
+
+lastMessage.appendChild(listenButton);
   } catch (error) {
     showStatus("");
 
