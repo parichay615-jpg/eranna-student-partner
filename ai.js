@@ -1,10 +1,16 @@
 // ==========================================
-// ERANNA AI V10 - PUTER CLOUD CHAT
+// ERANNA AI V11 - ADVANCED ENGINEERING AI
 // ==========================================
 
 const $ = id => document.getElementById(id);
 
+const CHAT_STORAGE_KEY = "eranna_v11_chat_history";
+
 let isGenerating = false;
+
+// ==========================================
+// PUTER AI CONNECTION
+// ==========================================
 
 async function askModel(question) {
   if (!window.puter || !window.puter.ai) {
@@ -16,11 +22,15 @@ async function askModel(question) {
       {
         role: "system",
         content:
-          "You are Eranna AI, an engineering student tutor. " +
-          "Use simple English. Give clear 5-mark and 10-mark answers. " +
-          "For numerical problems show Given, Formula, " +
-          "Substitution, Calculation and Final Answer. " +
-          "For coding questions give beginner-friendly code."
+          "You are Eranna AI V11, an advanced engineering student tutor. " +
+          "Use simple English and explain concepts step by step. " +
+          "Give detailed 5-mark and 10-mark exam answers. " +
+          "For numerical problems show Given, Formula, Substitution, " +
+          "Calculation and Final Answer. " +
+          "For programming questions provide beginner-friendly code " +
+          "and explain each important line. " +
+          "For engineering topics include practical examples. " +
+          "Never invent facts or calculations."
       },
       {
         role: "user",
@@ -39,10 +49,13 @@ async function askModel(question) {
   throw new Error("Puter returned an empty answer.");
 }
 
-const CHAT_STORAGE_KEY = "eranna_v11_chat_history";
+// ==========================================
+// CHAT HISTORY - SAVE
+// ==========================================
 
 function saveChatHistory() {
   const box = $("chatMessages");
+
   if (!box) return;
 
   const messages = Array.from(
@@ -51,31 +64,28 @@ function saveChatHistory() {
     .filter(element => element.id !== "aiStatus")
     .map(element => ({
       text: element.textContent,
-      sender: element.classList.contains("user") ? "user" : "bot"
+      sender: element.classList.contains("user")
+        ? "user"
+        : "bot"
     }));
 
-  localStorage.setItem(
-    CHAT_STORAGE_KEY,
-    JSON.stringify(messages)
-  );
+  try {
+    localStorage.setItem(
+      CHAT_STORAGE_KEY,
+      JSON.stringify(messages)
+    );
+  } catch (error) {
+    console.error("Could not save chat history:", error);
+  }
 }
 
-function addMessage(message, sender) {
-  const box = $("chatMessages");
-  if (!box) return;
-
-  const element = document.createElement("div");
-  element.className = "message " + sender;
-  element.textContent = message;
-
-  box.appendChild(element);
-  box.scrollTop = box.scrollHeight;
-
-  saveChatHistory();
-}
+// ==========================================
+// CHAT HISTORY - LOAD
+// ==========================================
 
 function loadChatHistory() {
   const box = $("chatMessages");
+
   if (!box) return;
 
   try {
@@ -83,18 +93,32 @@ function loadChatHistory() {
       localStorage.getItem(CHAT_STORAGE_KEY) || "[]"
     );
 
-    if (!Array.isArray(messages)) return;
+    box.innerHTML = "";
+
+    if (!Array.isArray(messages) || messages.length === 0) {
+      const welcome = document.createElement("div");
+      welcome.className = "message bot";
+      welcome.textContent =
+        "Hello! I am Eranna AI V11. Ask me engineering, mathematics, science or programming questions.";
+
+      box.appendChild(welcome);
+      return;
+    }
 
     messages.forEach(message => {
       if (
-        typeof message.text === "string" &&
-        ["user", "bot"].includes(message.sender)
+        typeof message.text !== "string" ||
+        !["user", "bot"].includes(message.sender)
       ) {
-        const element = document.createElement("div");
-        element.className = "message " + message.sender;
-        element.textContent = message.text;
-        box.appendChild(element);
+        return;
       }
+
+      const element = document.createElement("div");
+
+      element.className = "message " + message.sender;
+      element.textContent = message.text;
+
+      box.appendChild(element);
     });
 
     box.scrollTop = box.scrollHeight;
@@ -104,14 +128,129 @@ function loadChatHistory() {
   }
 }
 
-// Ask button
+// ==========================================
+// DISPLAY CHAT MESSAGE
+// ==========================================
+
+function addMessage(message, sender) {
+  const box = $("chatMessages");
+
+  if (!box) return;
+
+  const element = document.createElement("div");
+
+  element.className = "message " + sender;
+  element.textContent = message;
+
+  box.appendChild(element);
+  box.scrollTop = box.scrollHeight;
+
+  saveChatHistory();
+}
+
+// ==========================================
+// STATUS MESSAGE
+// ==========================================
+
+function showStatus(message) {
+  const box = $("chatMessages");
+
+  if (!box) return;
+
+  let status = $("aiStatus");
+
+  if (!status) {
+    status = document.createElement("div");
+    status.id = "aiStatus";
+    status.className = "message bot";
+
+    box.appendChild(status);
+  }
+
+  status.textContent = message;
+  status.style.display = message ? "block" : "none";
+
+  box.scrollTop = box.scrollHeight;
+}
+
+// ==========================================
+// SEND QUESTION
+// ==========================================
+
+async function sendQuestion() {
+  const input = $("question");
+  const button = $("askBtn");
+
+  if (!input || !button || isGenerating) return;
+
+  const question = input.value.trim();
+
+  if (!question) {
+    alert("Please enter your question.");
+    return;
+  }
+
+  isGenerating = true;
+
+  input.value = "";
+
+  addMessage(question, "user");
+
+  button.disabled = true;
+  button.textContent = "Thinking...";
+
+  showStatus("Connecting to Eranna AI...");
+
+  try {
+    showStatus("Generating your answer...");
+
+    const answer = await askModel(question);
+
+    showStatus("");
+
+    addMessage(answer, "bot");
+
+  } catch (error) {
+    showStatus("");
+
+    addMessage(
+      "AI Error: " + (error.message || "Please try again."),
+      "bot"
+    );
+
+  } finally {
+    isGenerating = false;
+
+    button.disabled = false;
+    button.textContent = "Ask AI";
+
+    showStatus("");
+  }
+}
+
+// ==========================================
+// LOAD OLD CHAT WHEN WEBSITE OPENS
+// ==========================================
+
+loadChatHistory();
+
+// ==========================================
+// ASK BUTTON
+// ==========================================
+
 const askButton = $("askBtn");
 
 if (askButton) {
-  askButton.addEventListener("click", sendQuestion);
+  askButton.onclick = function(event) {
+    event.preventDefault();
+    sendQuestion();
+  };
 }
 
-// Ctrl + Enter
+// ==========================================
+// ENTER KEY SUPPORT
+// ==========================================
+
 const questionInput = $("question");
 
 if (questionInput) {
@@ -123,17 +262,34 @@ if (questionInput) {
   });
 }
 
-// Clear chat
+// ==========================================
+// CLEAR CHAT
+// ==========================================
+
 const clearButton = $("clearBtn");
 
 if (clearButton) {
   clearButton.addEventListener("click", () => {
     const box = $("chatMessages");
-    if (box) box.innerHTML = "";
+
+    if (box) {
+      box.innerHTML = "";
+
+      const welcome = document.createElement("div");
+      welcome.className = "message bot";
+      welcome.textContent = "Hello! I am Eranna AI V11. How can I help you?";
+
+      box.appendChild(welcome);
+    }
+
+    localStorage.removeItem(CHAT_STORAGE_KEY);
   });
 }
 
-// Voice input
+// ==========================================
+// VOICE INPUT
+// ==========================================
+
 const voiceButton = $("voiceBtn");
 
 if (voiceButton) {
@@ -148,6 +304,7 @@ if (voiceButton) {
     }
 
     const recognition = new SpeechRecognition();
+
     recognition.lang = "en-IN";
     recognition.continuous = false;
     recognition.interimResults = false;
@@ -156,6 +313,7 @@ if (voiceButton) {
 
     recognition.onresult = event => {
       const input = $("question");
+
       if (input) {
         input.value = event.results[0][0].transcript;
       }
@@ -173,4 +331,8 @@ if (voiceButton) {
   });
 }
 
-console.log("Eranna AI V10 Puter controller loaded.");
+// ==========================================
+// ERANNA AI V11 READY
+// ==========================================
+
+console.log("Eranna AI V11 controller loaded successfully.");
