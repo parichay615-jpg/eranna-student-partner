@@ -559,10 +559,465 @@
 </div>
 
 <!-- INTERFACE CONTROLS -->
+<!-- INTERFACE CONTROLS -->
 <script>
 (function () {
+  "use strict";
+
   const $ = id => document.getElementById(id);
 
+  function on(id, event, callback) {
+    const element = $(id);
+    if (element) element.addEventListener(event, callback);
+  }
+
+  // SIDEBAR NAVIGATION
+  document.querySelectorAll(".nav-btn").forEach(button => {
+    button.addEventListener("click", () => {
+      const pageId = button.dataset.page;
+      const target = $(pageId);
+
+      if (!target) {
+        alert("Page not found: " + pageId);
+        return;
+      }
+
+      document.querySelectorAll(".nav-btn").forEach(item =>
+        item.classList.remove("active")
+      );
+
+      document.querySelectorAll(".page").forEach(page =>
+        page.classList.remove("active")
+      );
+
+      button.classList.add("active");
+      target.classList.add("active");
+
+      $("mainSidebar")?.classList.remove("open");
+      $("sidebarOverlay")?.classList.remove("show");
+    });
+  });
+
+  function openPage(pageName) {
+    const button = document.querySelector(
+      '.nav-btn[data-page="' + pageName + '"]'
+    );
+    if (button) button.click();
+  }
+
+  // MOBILE SIDEBAR
+  on("sidebarToggle", "click", () => {
+    $("mainSidebar")?.classList.toggle("open");
+    $("sidebarOverlay")?.classList.toggle("show");
+  });
+
+  on("sidebarOverlay", "click", () => {
+    $("mainSidebar")?.classList.remove("open");
+    $("sidebarOverlay")?.classList.remove("show");
+  });
+
+  // DARK MODE
+  on("themeBtn", "click", () => {
+    document.body.classList.toggle("dark");
+  });
+
+  // EXAM PREPARATION
+  on("examBtn", "click", () => {
+    const subject = $("subject").value.trim();
+    const topic = $("topic").value.trim();
+
+    if (!subject || !topic) {
+      alert("Enter subject and topic first.");
+      return;
+    }
+
+    $("question").value =
+      "Prepare " + $("examType").value +
+      " for engineering subject " + subject +
+      ". Topic: " + topic +
+      ". Give simple English, important points and exam-ready answers.";
+
+    openPage("chat");
+    $("askBtn").click();
+  });
+
+  // CODING ASSISTANT
+  on("codeBtn", "click", () => {
+    const question = $("codeQuestion").value.trim();
+
+    if (!question) {
+      alert("Enter your coding question first.");
+      return;
+    }
+
+    $("question").value =
+      "Act as a beginner-friendly " + $("language").value +
+      " programming tutor. Explain step by step and solve: " + question;
+
+    openPage("chat");
+    $("askBtn").click();
+  });
+
+  // STUDY NOTES
+  const notesKey = "eranna_v10_notes";
+
+  on("saveNotesBtn", "click", () => {
+    const title = $("notesTitle").value.trim();
+    const content = $("notesText").value.trim();
+
+    if (!title || !content) {
+      alert("Enter a title and your notes.");
+      return;
+    }
+
+    let notes = [];
+
+    try {
+      notes = JSON.parse(localStorage.getItem(notesKey) || "[]");
+      if (!Array.isArray(notes)) notes = [];
+    } catch {
+      notes = [];
+    }
+
+    notes.push({ title, content });
+    localStorage.setItem(notesKey, JSON.stringify(notes));
+    $("notesStatus").textContent = "Notes saved successfully.";
+  });
+
+  on("loadNotesBtn", "click", () => {
+    let notes = [];
+
+    try {
+      notes = JSON.parse(localStorage.getItem(notesKey) || "[]");
+      if (!Array.isArray(notes)) notes = [];
+    } catch {
+      notes = [];
+    }
+
+    if (!notes.length) {
+      $("notesStatus").textContent = "No saved notes found.";
+      return;
+    }
+
+    const latest = notes[notes.length - 1];
+    $("notesTitle").value = latest.title;
+    $("notesText").value = latest.content;
+    $("notesStatus").textContent = "Latest notes loaded.";
+  });
+
+  on("deleteNotesBtn", "click", () => {
+    if (!confirm("Delete all saved notes?")) return;
+
+    localStorage.removeItem(notesKey);
+    $("notesTitle").value = "";
+    $("notesText").value = "";
+    $("notesStatus").textContent = "All saved notes deleted.";
+  });
+
+  // ENGINEERING CALCULATOR
+  on("calcBtn", "click", () => {
+    const expression = $("calcInput").value.trim();
+
+    if (!expression || !/^[0-9+\-*/().%\s]+$/.test(expression)) {
+      $("calcResult").textContent = "Enter a valid calculation.";
+      return;
+    }
+
+    try {
+      const result = Function(
+        '"use strict"; return (' + expression + ')'
+      )();
+
+      $("calcResult").textContent =
+        Number.isFinite(result) ? "Answer: " + result : "Invalid result.";
+    } catch {
+      $("calcResult").textContent = "Invalid calculation.";
+    }
+  });
+
+  // ENGINEERING DIAGRAMS
+  function showDiagram() {
+    const type = $("diagramType").value;
+    const diagrams = {
+      circuit: `
+        <svg viewBox="0 0 500 240" role="img" aria-label="Simple circuit">
+          <g fill="none" stroke="#2563eb" stroke-width="3">
+            <path d="M100 70 H210 L230 55 L250 85 L270 55 L290 85 L310 70 H400 V180 H100 V70"/>
+            <path d="M100 110 V140 M85 110 H115 M90 140 H110"/>
+          </g>
+          <g fill="#202938" font-size="16">
+            <text x="65" y="95">Battery</text>
+            <text x="230" y="42">Resistor</text>
+            <text x="210" y="215">Simple electrical circuit</text>
+          </g>
+        </svg>`,
+      block: `
+        <svg viewBox="0 0 500 220" role="img" aria-label="Block diagram">
+          <g fill="#dbeafe" stroke="#2563eb" stroke-width="2">
+            <rect x="20" y="75" width="110" height="65" rx="8"/>
+            <rect x="190" y="75" width="110" height="65" rx="8"/>
+            <rect x="360" y="75" width="110" height="65" rx="8"/>
+          </g>
+          <g fill="#202938" font-size="16" text-anchor="middle">
+            <text x="75" y="113">Input</text>
+            <text x="245" y="113">Process</text>
+            <text x="415" y="113">Output</text>
+          </g>
+          <g stroke="#2563eb" stroke-width="3" fill="none">
+            <path d="M130 108 H185 M175 100 L185 108 L175 116"/>
+            <path d="M300 108 H355 M345 100 L355 108 L345 116"/>
+          </g>
+        </svg>`,
+      flowchart: `
+        <svg viewBox="0 0 500 300" role="img" aria-label="Flowchart">
+          <g fill="#dbeafe" stroke="#2563eb" stroke-width="2">
+            <rect x="180" y="10" width="140" height="45" rx="20"/>
+            <rect x="180" y="105" width="140" height="45" rx="5"/>
+            <path d="M250 175 L320 220 L250 265 L180 220 Z"/>
+          </g>
+          <g fill="#202938" text-anchor="middle" font-size="15">
+            <text x="250" y="38">Start</text>
+            <text x="250" y="133">Process</text>
+            <text x="250" y="225">Decision</text>
+          </g>
+          <g stroke="#2563eb" stroke-width="2" fill="none">
+            <path d="M250 55 V100 M243 92 L250 100 L257 92"/>
+            <path d="M250 150 V175"/>
+          </g>
+        </svg>`
+    };
+
+    $("diagramResult").innerHTML = diagrams[type] || "Diagram unavailable.";
+  }
+
+  on("showDiagramBtn", "click", showDiagram);
+  showDiagram();
+
+  on("askDiagramBtn", "click", () => {
+    const question = $("diagramQuestion").value.trim();
+
+    if (!question) {
+      alert("Enter a diagram question.");
+      return;
+    }
+
+    $("question").value =
+      "Explain this engineering diagram step by step in simple English: " +
+      question;
+
+    openPage("chat");
+    $("askBtn").click();
+  });
+
+  // FORMULA LIBRARY
+  const formulas = [
+    ["Mathematics", "Area of Circle", "A = πr²"],
+    ["Mathematics", "Pythagoras Theorem", "a² + b² = c²"],
+    ["Mathematics", "Quadratic Equation", "x = (-b ± √(b²-4ac)) / 2a"],
+    ["Mathematics", "Simple Interest", "SI = (P × R × T) / 100"],
+    ["Physics", "Velocity", "v = s / t"],
+    ["Physics", "Acceleration", "a = (v-u) / t"],
+    ["Physics", "Force", "F = m × a"],
+    ["Physics", "Work", "W = F × d"],
+    ["Physics", "Power", "P = W / t"],
+    ["Physics", "Kinetic Energy", "KE = ½mv²"],
+    ["Electrical", "Ohm's Law", "V = I × R"],
+    ["Electrical", "Electric Power", "P = V × I"],
+    ["Electrical", "Resistance", "R = V / I"],
+    ["Electrical", "Capacitance", "C = Q / V"],
+    ["Electrical", "Electrical Energy", "E = P × t"],
+    ["Mechanical", "Pressure", "P = F / A"],
+    ["Mechanical", "Density", "ρ = m / V"],
+    ["Mechanical", "Torque", "T = F × r"],
+    ["Mechanical", "Mechanical Work", "W = F × d"],
+    ["Computer Science", "Binary Place Value", "Σ bit × 2ⁿ"],
+    ["Computer Science", "Ohm's Law Calculation", "I = V / R"]
+  ];
+
+  function displayFormulas() {
+    const subject = $("formulaSubject").value;
+    const search = $("formulaSearch").value.toLowerCase();
+
+    const results = formulas.filter(item =>
+      (subject === "all" || item[0] === subject) &&
+      item.join(" ").toLowerCase().includes(search)
+    );
+
+    $("formulaResults").innerHTML = "";
+
+    if (!results.length) {
+      $("formulaResults").textContent = "No matching formulas found.";
+      return;
+    }
+
+    results.forEach(item => {
+      const card = document.createElement("div");
+      card.className = "formula-card";
+
+      const heading = document.createElement("h3");
+      heading.textContent = item[1];
+
+      const category = document.createElement("p");
+      category.textContent = item[0];
+
+      const equation = document.createElement("div");
+      equation.className = "formula-equation";
+      equation.textContent = item[2];
+
+      card.append(heading, category, equation);
+      $("formulaResults").appendChild(card);
+    });
+  }
+
+  on("formulaSubject", "change", displayFormulas);
+  on("formulaSearch", "input", displayFormulas);
+  displayFormulas();
+
+  // UNIT CONVERTER
+  const units = {
+    length: { m: 1, km: 1000, cm: 0.01, mm: 0.001 },
+    mass: { kg: 1, g: 0.001 },
+    force: { N: 1, kN: 1000 },
+    energy: { J: 1, kJ: 1000 },
+    power: { W: 1, kW: 1000 }
+  };
+
+  function updateUnits() {
+    const type = $("conversionType").value;
+    let choices = type === "temperature"
+      ? ["°C", "°F", "K"]
+      : Object.keys(units[type]);
+
+    $("fromUnit").innerHTML = "";
+    $("toUnit").innerHTML = "";
+
+    choices.forEach(unit => {
+      $("fromUnit").add(new Option(unit, unit));
+      $("toUnit").add(new Option(unit, unit));
+    });
+
+    if (choices.length > 1) $("toUnit").selectedIndex = 1;
+  }
+
+  function temperatureToC(value, unit) {
+    if (unit === "°F") return (value - 32) * 5 / 9;
+    if (unit === "K") return value - 273.15;
+    return value;
+  }
+
+  function fromCelsius(value, unit) {
+    if (unit === "°F") return value * 9 / 5 + 32;
+    if (unit === "K") return value + 273.15;
+    return value;
+  }
+
+  on("conversionType", "change", updateUnits);
+
+  on("convertBtn", "click", () => {
+    const value = Number($("convertValue").value);
+    const type = $("conversionType").value;
+    const from = $("fromUnit").value;
+    const to = $("toUnit").value;
+
+    if ($("convertValue").value.trim() === "" || !Number.isFinite(value)) {
+      $("conversionResult").textContent = "Enter a valid number.";
+      return;
+    }
+
+    let result;
+
+    if (type === "temperature") {
+      result = fromCelsius(temperatureToC(value, from), to);
+    } else {
+      result = value * units[type][from] / units[type][to];
+    }
+
+    $("conversionResult").textContent =
+      value + " " + from + " = " + Number(result.toFixed(6)) + " " + to;
+  });
+
+  updateUnits();
+
+  // AI PDF SUMMARY
+  on("summarizePdfBtn", "click", () => {
+    const pdfText = $("pdfResult").textContent.trim();
+
+    if (
+      !pdfText ||
+      pdfText === "Extracted PDF text will appear here." ||
+      pdfText === "Reading PDF..." ||
+      pdfText === "No readable text found."
+    ) {
+      alert("Please read a PDF first.");
+      return;
+    }
+
+    $("question").value =
+      "Summarize this PDF for an engineering student. Give a short summary, " +
+      "important points, definitions, formulas and exam revision notes. " +
+      "Use simple English.\n\n" + pdfText;
+
+    openPage("chat");
+    $("askBtn").click();
+  });
+
+  // PDF READER
+  on("readPdfBtn", "click", async () => {
+    const file = $("pdfFile").files[0];
+
+    if (!file) {
+      alert("Select a PDF file first.");
+      return;
+    }
+
+    $("pdfResult").textContent = "Reading PDF...";
+
+    try {
+      const pdfjs = await import(
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs"
+      );
+
+      pdfjs.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs";
+
+      const buffer = await file.arrayBuffer();
+      const pdf = await pdfjs.getDocument({ data: buffer }).promise;
+
+      let extracted = "";
+
+      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+        const page = await pdf.getPage(pageNumber);
+        const content = await page.getTextContent();
+
+        extracted += content.items.map(item => item.str).join(" ") + "\n\n";
+      }
+
+      $("pdfResult").textContent =
+        extracted.trim() || "No readable text found.";
+
+    } catch (error) {
+      console.error(error);
+      $("pdfResult").textContent =
+        "Could not read this PDF. Please try another PDF.";
+    }
+  });
+
+  // SERVICE WORKER
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(error => {
+        console.error("Service worker registration failed:", error);
+      });
+    });
+  }
+
+})();
+</script>
+
+<script src="./library.js"></script>
+<script type="module" src="./ai.js"></script>
+</body>
+</html>
   // NAVIGATION
   document.querySelectorAll(".nav-btn").forEach(button => {
     button.addEventListener("click", () => {
