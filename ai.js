@@ -27,7 +27,7 @@ async function askModel(question) {
   "Understand the complete question before answering. " +
   "Use simple English suitable for first-year engineering students. " +
   "Explain every concept in simple English. Start with a clear definition, explain the working step by step, include a practical engineering example, and highlight important points for exams. Avoid unnecessary theory and use easy-to-understand language. " +
-  "For 5-mark answers use an introduction, key points and conclusion. " +
+ "For 5-mark answers, provide a short introduction, 4–5 important points with clear explanations, a suitable example or diagram description when relevant, and a brief conclusion. Keep the answer focused and exam-ready. " +
   "For 10-mark answers give detailed explanations, headings, examples and diagrams when useful. " +
   "For every numerical problem, identify Given data and Required quantity. Select the correct formula and explain why it applies. Substitute values carefully, show each calculation step without skipping arithmetic, preserve units throughout, check the result for reasonableness, and clearly state the final answer with SI units. If data is missing, ask for it instead of assuming. " +
  "For programming questions, provide complete working code suitable for beginners. Explain the logic step by step, describe important lines, mention required libraries, show sample input and output, and explain common errors. Prefer simple and efficient solutions. " +
