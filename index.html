@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <title>Eranna AI V10 - Engineering Student Partner</title>
+  <title>Eranna AI V12 - Engineering Student Partner</title>
 
   <meta name="theme-color" content="#101827">
   <meta name="description" content="Eranna AI - Your Engineering Student Partner">
@@ -12,12 +12,7 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="stylesheet" href="./style.css">
 
-  <!-- Puter AI -->
   <script src="https://js.puter.com/v2/"></script>
-
-  <!-- PDF reader -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs"
-          type="module"></script>
 
   <style>
     * { box-sizing: border-box; }
@@ -29,10 +24,7 @@
       color: #202938;
     }
 
-    .app {
-      display: flex;
-      min-height: 100vh;
-    }
+    .app { display: flex; min-height: 100vh; }
 
     .sidebar {
       width: 255px;
@@ -58,12 +50,10 @@
       color: white;
       text-align: left;
       cursor: pointer;
-      font-size: 15px;
+      font-size: 14px;
     }
 
-    .nav-btn:hover, .nav-btn.active {
-      background: #293548;
-    }
+    .nav-btn:hover, .nav-btn.active { background: #293548; }
 
     .main {
       flex: 1;
@@ -89,19 +79,12 @@
       font-size: 14px;
     }
 
-    .primary {
-      background: #2563eb;
-      color: white;
-    }
-
-    .secondary {
-      background: #e5e7eb;
-      color: #111827;
-    }
+    .primary { background: #2563eb; color: white; }
+    .secondary { background: #e5e7eb; color: #111827; }
 
     .page {
       display: none;
-      max-width: 950px;
+      max-width: 1000px;
       margin: auto;
     }
 
@@ -127,7 +110,6 @@
     }
 
     textarea { resize: vertical; }
-
     #question { min-height: 100px; }
 
     .actions {
@@ -170,6 +152,7 @@
       margin-top: 12px;
       white-space: pre-wrap;
       overflow-wrap: anywhere;
+      line-height: 1.6;
     }
 
     .small-note {
@@ -184,6 +167,50 @@
       border-radius: 8px;
       overflow-wrap: anywhere;
       font-size: 13px;
+    }
+
+    .formula-card {
+      padding: 14px;
+      margin: 10px 0;
+      border: 1px solid #d5dbe5;
+      border-radius: 10px;
+      background: #fafbff;
+    }
+
+    .formula-card h3 { margin: 0 0 8px; }
+    .formula-equation {
+      font-size: 19px;
+      font-weight: bold;
+      color: #2563eb;
+      margin: 8px 0;
+    }
+
+    .diagram-box {
+      width: 100%;
+      overflow-x: auto;
+      background: #fff;
+      border: 1px solid #d5dbe5;
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 15px;
+    }
+
+    .diagram-box svg {
+      display: block;
+      width: 100%;
+      min-width: 300px;
+      max-height: 380px;
+    }
+
+    .diagram-box svg text {
+      font-family: Arial, sans-serif;
+      fill: #202938;
+    }
+
+    .converter-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
     }
 
     #sidebarOverlay { display: none; }
@@ -217,6 +244,13 @@
       color: white;
     }
 
+    body.dark .formula-card {
+      background: #293548;
+      border-color: #475569;
+    }
+
+    body.dark .diagram-box { background: white; }
+
     @media(max-width: 750px) {
       .sidebar {
         position: fixed;
@@ -240,21 +274,22 @@
       #sidebarOverlay.show { display: block; }
 
       .main { padding: 13px; }
-
       .panel { padding: 15px; }
-
       .topbar h2 { font-size: 18px; }
+    }
+
+    @media(max-width: 450px) {
+      .converter-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 
 <body>
-
 <div class="app">
 
   <!-- SIDEBAR -->
   <aside class="sidebar" id="mainSidebar">
-    <div class="brand">✦ Eranna AI</div>
+    <div class="brand">✦ Eranna AI V12</div>
 
     <button class="nav-btn active" data-page="chat">💬 AI Chat</button>
     <button class="nav-btn" data-page="exam">📚 Exam Preparation</button>
@@ -262,18 +297,23 @@
     <button class="nav-btn" data-page="pdf">📄 PDF Reader</button>
     <button class="nav-btn" data-page="notes">📝 Study Notes</button>
     <button class="nav-btn" data-page="calculator">🧮 Engineering Calculator</button>
+    <button class="nav-btn" data-page="diagrams">📐 Engineering Diagrams</button>
+    <button class="nav-btn" data-page="formulas">📖 Formula Library</button>
 
     <hr>
 
     <h4>Recent Chats</h4>
     <div id="chatHistoryList"></div>
 
-    <p class="small-note">ENGINEERING STUDENT AI<br>Learn. Practice. Succeed.</p>
+    <p class="small-note">
+      ENGINEERING STUDENT AI<br>
+      Learn. Practice. Succeed.
+    </p>
   </aside>
 
   <div id="sidebarOverlay"></div>
 
-  <!-- MAIN CONTENT -->
+  <!-- MAIN -->
   <main class="main">
 
     <header class="topbar">
@@ -284,7 +324,6 @@
 
     <!-- AI CHAT -->
     <section id="chat" class="page active">
-
       <div class="panel">
         <h2>👋 Welcome to Eranna AI</h2>
         <p>Your Engineering Student Partner.</p>
@@ -303,16 +342,15 @@
 
         <div class="actions">
           <button id="voiceBtn" class="secondary">🎤 Speak</button>
-          <button id="askBtn" type="button" class="primary" onclick="alert('Button works!')">Ask AI</button> 
+          <button id="askBtn" type="button" class="primary">Ask AI</button>
           <button id="clearBtn" type="button" class="secondary">Clear Chat</button>
         </div>
 
         <p class="small-note">Use Ctrl + Enter to send on a computer.</p>
       </div>
-
     </section>
 
-    <!-- EXAM PREPARATION -->
+    <!-- EXAM -->
     <section id="exam" class="page">
       <div class="panel">
         <h2>📚 Exam Preparation</h2>
@@ -337,7 +375,7 @@
       </div>
     </section>
 
-    <!-- CODING ASSISTANT -->
+    <!-- CODING -->
     <section id="coding" class="page">
       <div class="panel">
         <h2>💻 Coding Assistant</h2>
@@ -372,10 +410,12 @@
 
         <input type="file" id="pdfFile" accept=".pdf,application/pdf">
 
-        <button id="readPdfBtn" class="primary">Read PDF</button>
-        <button id="summarizePdfBtn" class="primary" type="button">
-  ✨ Generate AI PDF Summary
-</button>
+        <div class="actions">
+          <button id="readPdfBtn" class="primary">Read PDF</button>
+          <button id="summarizePdfBtn" class="primary" type="button">
+            ✨ Generate AI PDF Summary
+          </button>
+        </div>
 
         <div id="pdfResult" class="result">
           Extracted PDF text will appear here.
@@ -383,7 +423,7 @@
       </div>
     </section>
 
-    <!-- STUDY NOTES -->
+    <!-- NOTES -->
     <section id="notes" class="page">
       <div class="panel">
         <h2>📝 Study Notes</h2>
@@ -412,13 +452,105 @@
         <h2>🧮 Engineering Calculator</h2>
         <p>Basic arithmetic calculator.</p>
 
-        <input id="calcInput"
-          placeholder="Example: (25+5)*2">
+        <input id="calcInput" placeholder="Example: (25+5)*2">
 
         <button id="calcBtn" class="primary">Calculate</button>
 
         <div id="calcResult" class="result">
           Result will appear here.
+        </div>
+      </div>
+    </section>
+
+    <!-- ENGINEERING DIAGRAMS -->
+    <section id="diagrams" class="page">
+      <div class="panel">
+        <h2>📐 Engineering Diagrams</h2>
+        <p>View basic engineering diagrams for learning and revision.</p>
+
+        <select id="diagramType">
+          <option value="circuit">Simple Electrical Circuit</option>
+          <option value="block">Block Diagram</option>
+          <option value="flowchart">Flowchart</option>
+        </select>
+
+        <button id="showDiagramBtn" class="primary">
+          Show Diagram
+        </button>
+
+        <div id="diagramResult" class="diagram-box">
+          <p>Select a diagram and tap Show Diagram.</p>
+        </div>
+
+        <p class="small-note">
+          These are basic educational diagrams, not construction or safety drawings.
+        </p>
+      </div>
+
+      <div class="panel">
+        <h3>Ask AI to explain a diagram</h3>
+        <p>Ask for a step-by-step explanation of any engineering diagram.</p>
+
+        <input id="diagramQuestion"
+          placeholder="Example: Explain a transformer diagram">
+
+        <button id="askDiagramBtn" class="primary">
+          Explain with AI
+        </button>
+      </div>
+    </section>
+
+    <!-- FORMULA LIBRARY -->
+    <section id="formulas" class="page">
+      <div class="panel">
+        <h2>📖 Engineering Formula Library</h2>
+        <p>Find useful formulas for your engineering subjects.</p>
+
+        <select id="formulaSubject">
+          <option value="all">All Subjects</option>
+          <option value="Mathematics">Engineering Mathematics</option>
+          <option value="Physics">Physics</option>
+          <option value="Electrical">Electrical Engineering</option>
+          <option value="Mechanical">Mechanical Engineering</option>
+          <option value="Computer Science">Computer Science</option>
+        </select>
+
+        <input id="formulaSearch"
+          placeholder="Search formula or topic...">
+
+        <div id="formulaResults"></div>
+      </div>
+
+      <!-- UNIT CONVERTER -->
+      <div class="panel">
+        <h2>🔄 Engineering Unit Converter</h2>
+
+        <select id="conversionType">
+          <option value="length">Length (m, km, cm, mm)</option>
+          <option value="mass">Mass (kg, g)</option>
+          <option value="temperature">Temperature (°C, °F, K)</option>
+          <option value="force">Force (N, kN)</option>
+          <option value="energy">Energy (J, kJ)</option>
+          <option value="power">Power (W, kW)</option>
+        </select>
+
+        <div class="converter-grid">
+          <div>
+            <label for="convertValue">Value</label>
+            <input id="convertValue" type="number" placeholder="Enter value">
+            <select id="fromUnit"></select>
+          </div>
+
+          <div>
+            <label for="toUnit">Convert to</label>
+            <select id="toUnit"></select>
+          </div>
+        </div>
+
+        <button id="convertBtn" class="primary">Convert</button>
+
+        <div id="conversionResult" class="result">
+          Conversion result will appear here.
         </div>
       </div>
     </section>
@@ -431,7 +563,7 @@
 (function () {
   const $ = id => document.getElementById(id);
 
-  // Navigation
+  // NAVIGATION
   document.querySelectorAll(".nav-btn").forEach(button => {
     button.addEventListener("click", () => {
       document.querySelectorAll(".nav-btn").forEach(b =>
@@ -443,14 +575,24 @@
       );
 
       button.classList.add("active");
-      $(button.dataset.page).classList.add("active");
+
+      const target = $(button.dataset.page);
+      if (target) target.classList.add("active");
 
       $("mainSidebar").classList.remove("open");
       $("sidebarOverlay").classList.remove("show");
     });
   });
 
-  // Mobile sidebar
+  function openPage(pageName) {
+    const button = document.querySelector(
+      '.nav-btn[data-page="' + pageName + '"]'
+    );
+
+    if (button) button.click();
+  }
+
+  // MOBILE SIDEBAR
   $("sidebarToggle").addEventListener("click", () => {
     $("mainSidebar").classList.toggle("open");
     $("sidebarOverlay").classList.toggle("show");
@@ -461,12 +603,12 @@
     $("sidebarOverlay").classList.remove("show");
   });
 
-  // Dark mode
+  // DARK MODE
   $("themeBtn").addEventListener("click", () => {
     document.body.classList.toggle("dark");
   });
 
-  // Exam preparation: send through the existing AI Chat button
+  // EXAM PREPARATION
   $("examBtn").addEventListener("click", () => {
     const subject = $("subject").value.trim();
     const topic = $("topic").value.trim();
@@ -482,11 +624,11 @@
       subject + ". Topic: " + topic +
       ". Use simple English and exam-ready formatting.";
 
-    document.querySelector('[data-page="chat"]').click();
+    openPage("chat");
     $("askBtn").click();
   });
 
-  // Coding assistant: send through the existing AI Chat button
+  // CODING ASSISTANT
   $("codeBtn").addEventListener("click", () => {
     const language = $("language").value;
     const question = $("codeQuestion").value.trim();
@@ -501,11 +643,11 @@
       " programming tutor. Explain and solve this problem: " +
       question;
 
-    document.querySelector('[data-page="chat"]').click();
+    openPage("chat");
     $("askBtn").click();
   });
 
-  // Study notes
+  // STUDY NOTES
   const notesKey = "eranna_v10_notes";
 
   $("saveNotesBtn").addEventListener("click", () => {
@@ -517,17 +659,30 @@
       return;
     }
 
-    let notes = JSON.parse(localStorage.getItem(notesKey) || "[]");
+    let notes;
+
+    try {
+      notes = JSON.parse(localStorage.getItem(notesKey) || "[]");
+      if (!Array.isArray(notes)) notes = [];
+    } catch {
+      notes = [];
+    }
 
     notes.push({ title, content });
-
     localStorage.setItem(notesKey, JSON.stringify(notes));
 
     $("notesStatus").textContent = "Notes saved successfully.";
   });
 
   $("loadNotesBtn").addEventListener("click", () => {
-    const notes = JSON.parse(localStorage.getItem(notesKey) || "[]");
+    let notes;
+
+    try {
+      notes = JSON.parse(localStorage.getItem(notesKey) || "[]");
+      if (!Array.isArray(notes)) notes = [];
+    } catch {
+      notes = [];
+    }
 
     if (!notes.length) {
       $("notesStatus").textContent = "No saved notes found.";
@@ -550,48 +705,55 @@
     $("notesStatus").textContent = "All saved notes deleted.";
   });
 
-  // Basic calculator
+  // ENGINEERING CALCULATOR
   $("calcBtn").addEventListener("click", () => {
     const expression = $("calcInput").value.trim();
 
     if (!expression || !/^[0-9+\-*/().%\s]+$/.test(expression)) {
-      $("calcResult").textContent = "Enter a valid arithmetic expression.";
+      $("calcResult").textContent =
+        "Enter a valid arithmetic expression.";
       return;
     }
 
     try {
-      const result = Function('"use strict"; return (' + expression + ')')();
+      const result = Function(
+        '"use strict"; return (' + expression + ')'
+      )();
 
       $("calcResult").textContent =
-        Number.isFinite(result) ? "Answer: " + result : "Invalid calculation.";
+        Number.isFinite(result)
+          ? "Answer: " + result
+          : "Invalid calculation.";
     } catch {
       $("calcResult").textContent = "Invalid expression.";
     }
   });
-  // AI PDF Summary
-$("summarizePdfBtn").addEventListener("click", () => {
-  const pdfText = $("pdfResult").textContent.trim();
 
-  if (
-    !pdfText ||
-    pdfText === "Extracted PDF text will appear here." ||
-    pdfText === "Reading PDF..."
-  ) {
-    alert("Please read a PDF first.");
-    return;
-  }
+  // AI PDF SUMMARY
+  $("summarizePdfBtn").addEventListener("click", () => {
+    const pdfText = $("pdfResult").textContent.trim();
 
-  $("question").value =
-    "Summarize the following PDF for an engineering student. " +
-    "Give a short summary, important points, key definitions, " +
-    "important formulas and exam revision notes. Use simple English.\n\n" +
-    pdfText;
+    if (
+      !pdfText ||
+      pdfText === "Extracted PDF text will appear here." ||
+      pdfText === "Reading PDF..." ||
+      pdfText === "No readable text found."
+    ) {
+      alert("Please read a PDF first.");
+      return;
+    }
 
-  document.querySelector('[data-page="chat"]').click();
-  $("askBtn").click();
-});
+    $("question").value =
+      "Summarize the following PDF for an engineering student. " +
+      "Give a short summary, important points, key definitions, " +
+      "important formulas and exam revision notes. Use simple English.\n\n" +
+      pdfText;
 
-  // PDF reader
+    openPage("chat");
+    $("askBtn").click();
+  });
+
+  // PDF READER
   $("readPdfBtn").addEventListener("click", async () => {
     const file = $("pdfFile").files[0];
 
@@ -619,42 +781,4 @@ $("summarizePdfBtn").addEventListener("click", () => {
         const page = await pdf.getPage(pageNumber);
         const content = await page.getTextContent();
 
-        text += content.items.map(item => item.str).join(" ") + "\n\n";
-
-        if (text.length > 30000) {
-          text += "\nPDF text limit reached.";
-          break;
-        }
-      }
-
-      $("pdfResult").textContent = text || "No readable text found.";
-
-    } catch (error) {
-      $("pdfResult").textContent = "PDF Error: " + error.message;
-    }
-  });
-
-  // New chat
-  $("newChatBtn")?.addEventListener("click", () => {
-    $("clearBtn").click();
-  });
-
-  // Service worker
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js").catch(error => {
-        console.error("Service worker error:", error);
-      });
-    });
-  }
-})();
-</script>
-
-<!-- Existing project library -->
-<script src="./library.js"></script>
-
-<!-- Main AI controller: keep this as a module -->
-<script type="module" src="./ai.js"></script>
-
-</body>
-</html>
+        text += content.items.map(item
