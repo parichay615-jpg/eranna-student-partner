@@ -98,3 +98,52 @@ Applications: AI, machine learning, web development, automation and data science
 ];
 
 window.engineeringLibrary = engineeringLibrary;
+// ERANNA AI - ENGINEERING DIAGRAM FILTERS
+
+document.addEventListener("DOMContentLoaded", function () {
+
+  const branch = document.getElementById("diagramBranch");
+  const year = document.getElementById("diagramYear");
+  const semester = document.getElementById("diagramSemester");
+  const search = document.getElementById("diagramSearch");
+
+  if (!branch || !year || !semester || !search) return;
+
+  function filterDiagrams() {
+    const selectedBranch = branch.value.toLowerCase();
+    const selectedYear = year.value.toLowerCase();
+    const selectedSemester = semester.value.toLowerCase();
+    const searchText = search.value.toLowerCase();
+
+    const diagrams = document.querySelectorAll(
+      "#diagrams .diagram-box, #diagrams .diagram-card"
+    );
+
+    diagrams.forEach(function (diagram) {
+      const content = diagram.textContent.toLowerCase();
+
+      const matchesSearch = content.includes(searchText);
+
+      const matchesBranch =
+        !selectedBranch || content.includes(selectedBranch);
+
+      const matchesYear =
+        !selectedYear || content.includes(selectedYear);
+
+      const matchesSemester =
+        !selectedSemester || content.includes(selectedSemester);
+
+      diagram.style.display =
+        matchesSearch && matchesBranch &&
+        matchesYear && matchesSemester
+          ? ""
+          : "none";
+    });
+  }
+
+  branch.addEventListener("change", filterDiagrams);
+  year.addEventListener("change", filterDiagrams);
+  semester.addEventListener("change", filterDiagrams);
+  search.addEventListener("input", filterDiagrams);
+
+});
