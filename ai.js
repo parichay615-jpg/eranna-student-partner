@@ -43,7 +43,7 @@ async function askModel(question) {
         content: question
       }
     ],
-    { model: "gpt-5.4-nano" }
+    { model: "gpt-5.4-mini" }
   );
 
   const answer = response?.message?.content;
