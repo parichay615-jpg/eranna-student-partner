@@ -568,6 +568,28 @@
       $("calcResult").textContent = "Invalid expression.";
     }
   });
+  // AI PDF Summary
+$("summarizePdfBtn").addEventListener("click", () => {
+  const pdfText = $("pdfResult").textContent.trim();
+
+  if (
+    !pdfText ||
+    pdfText === "Extracted PDF text will appear here." ||
+    pdfText === "Reading PDF..."
+  ) {
+    alert("Please read a PDF first.");
+    return;
+  }
+
+  $("question").value =
+    "Summarize the following PDF for an engineering student. " +
+    "Give a short summary, important points, key definitions, " +
+    "important formulas and exam revision notes. Use simple English.\n\n" +
+    pdfText;
+
+  document.querySelector('[data-page="chat"]').click();
+  $("askBtn").click();
+});
 
   // PDF reader
   $("readPdfBtn").addEventListener("click", async () => {
