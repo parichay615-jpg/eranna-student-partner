@@ -176,7 +176,20 @@ function showStatus(message) {
 // ==========================================
 // SEND QUESTION
 // ==========================================
+function speakAnswer(text) {
+  if (!("speechSynthesis" in window)) {
+    return;
+  }
 
+  window.speechSynthesis.cancel();
+
+  const speech = new SpeechSynthesisUtterance(text);
+  speech.lang = "en-IN";
+  speech.rate = 0.9;
+  speech.pitch = 1;
+
+  window.speechSynthesis.speak(speech);
+}
 async function sendQuestion() {
   const input = $("question");
   const button = $("askBtn");
