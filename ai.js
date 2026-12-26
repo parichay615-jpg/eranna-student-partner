@@ -119,7 +119,7 @@ function askModel(question) {
 
   throw new Error("Puter returned an empty answer.");
 }
-    }
+    
 
     try {
       startWorker();
