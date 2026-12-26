@@ -26,7 +26,7 @@ async function askModel(question) {
   "Give accurate, relevant, clear and useful answers. " +
   "Understand the complete question before answering. " +
   "Use simple English suitable for first-year engineering students. " +
-  "Explain difficult concepts step by step with examples. " +
+  "Explain every concept in simple English. Start with a clear definition, explain the working step by step, include a practical engineering example, and highlight important points for exams. Avoid unnecessary theory and use easy-to-understand language. " +
   "For 5-mark answers use an introduction, key points and conclusion. " +
   "For 10-mark answers give detailed explanations, headings, examples and diagrams when useful. " +
   "For every numerical problem, identify Given data and Required quantity. Select the correct formula and explain why it applies. Substitute values carefully, show each calculation step without skipping arithmetic, preserve units throughout, check the result for reasonableness, and clearly state the final answer with SI units. If data is missing, ask for it instead of assuming. " +
