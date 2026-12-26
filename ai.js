@@ -12,7 +12,6 @@ let isGenerating = false;
 // PUTER AI CONNECTION
 // ==========================================
 
-async function askModel(question) {
   if (!window.puter || !window.puter.ai) {
     throw new Error("Puter AI is not loaded. Refresh the website.");
   }
@@ -165,7 +164,9 @@ function addMessage(message, sender) {
 
   const element = document.createElement("div");
   element.className = "message " + sender;
-  element.textContent = cleanMessage;
+ element.textContent = cleanMessage;
+element.style.whiteSpace = "pre-wrap";
+element.style.overflowX = "auto";
 
   box.appendChild(element);
   box.scrollTop = box.scrollHeight;
