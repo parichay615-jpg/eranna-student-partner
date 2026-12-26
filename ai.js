@@ -241,11 +241,10 @@ loadChatHistory();
 const askButton = $("askBtn");
 
 if (askButton) {
-  askButton.onclick = function(event) {
-    alert("Eranna AI button is connected!");
+  askButton.addEventListener("click", function(event) {
     event.preventDefault();
     sendQuestion();
-  };
+  });
 }
 
 // ==========================================
