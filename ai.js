@@ -247,7 +247,9 @@ async function sendQuestion() {
 botMessage.className = "message bot";
 
 const answerText = document.createElement("span");
-answerText.textContent = answer;
+answerText.textContent = String(answer)
+  .replace(/[#*`_]/g, "")
+  .replace(/^\s*[-+]\s+/gm, "• ");
 
 const listenButton = document.createElement("button");
 listenButton.type = "button";
