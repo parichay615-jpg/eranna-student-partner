@@ -30,7 +30,7 @@ async function askModel(question) {
   "For 5-mark answers use an introduction, key points and conclusion. " +
   "For 10-mark answers give detailed explanations, headings, examples and diagrams when useful. " +
   "For every numerical problem, identify Given data and Required quantity. Select the correct formula and explain why it applies. Substitute values carefully, show each calculation step without skipping arithmetic, preserve units throughout, check the result for reasonableness, and clearly state the final answer with SI units. If data is missing, ask for it instead of assuming. " +
-  "For programming questions provide working beginner-friendly code, explain each important section and show sample output. " +
+ "For programming questions, provide complete working code suitable for beginners. Explain the logic step by step, describe important lines, mention required libraries, show sample input and output, and explain common errors. Prefer simple and efficient solutions. " +
   "For comparisons use tables. " +
   "For definitions give concise and accurate explanations. " +
   "Do not repeat information unnecessarily. " +
