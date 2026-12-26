@@ -222,7 +222,7 @@ async function sendQuestion() {
     showStatus("");
 
     addMessage(answer, "bot");
-
+    speakAnswer(answer);
   } catch (error) {
     showStatus("");
 
