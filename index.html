@@ -1,1239 +1,791 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Eranna AI V13 - Engineering Student Partner</title>
+<meta name="theme-color" content="#101827">
+<meta name="description" content="Eranna AI Engineering Student Partner">
+<link rel="manifest" href="./manifest.json">
+<link rel="stylesheet" href="./style.css">
+<script src="https://js.puter.com/v2/"></script>
 
-  <title>Eranna AI V12 - Engineering Student Partner</title>
+<style>
+* { box-sizing: border-box; }
 
-  <meta name="theme-color" content="#101827">
-  <meta name="description" content="Eranna AI - Your Engineering Student Partner">
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f3f6fb;
+  color: #172033;
+}
 
-  <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./style.css">
+.app { display: flex; min-height: 100vh; }
 
-  <script src="https://js.puter.com/v2/"></script>
+.sidebar {
+  width: 260px;
+  background: #101827;
+  color: white;
+  padding: 20px 14px;
+  flex-shrink: 0;
+}
 
-  <style>
-    * { box-sizing: border-box; }
+.brand {
+  font-size: 23px;
+  font-weight: bold;
+  padding: 12px 8px 24px;
+}
 
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #f5f7fb;
-      color: #202938;
-    }
+.nav-btn {
+  display: block;
+  width: 100%;
+  padding: 13px 12px;
+  margin-bottom: 6px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #dce5f5;
+  text-align: left;
+  font-size: 14px;
+  cursor: pointer;
+}
 
-    .app { display: flex; min-height: 100vh; }
+.nav-btn:hover,
+.nav-btn.active {
+  background: #263b5b;
+  color: white;
+}
 
-    .sidebar {
-      width: 255px;
-      background: #111827;
-      color: white;
-      padding: 20px;
-      flex-shrink: 0;
-    }
+.sidebar hr {
+  border: 0;
+  border-top: 1px solid #354258;
+  margin: 18px 0;
+}
 
-    .brand {
-      font-size: 23px;
-      font-weight: bold;
-      margin-bottom: 25px;
-    }
+.small-note {
+  color: #9eabc0;
+  font-size: 12px;
+  line-height: 1.7;
+}
 
-    .nav-btn {
-      width: 100%;
-      padding: 13px;
-      margin: 5px 0;
-      border: 0;
-      border-radius: 9px;
-      background: transparent;
-      color: white;
-      text-align: left;
-      cursor: pointer;
-      font-size: 14px;
-    }
+.main {
+  flex: 1;
+  min-width: 0;
+  padding: 20px;
+}
 
-    .nav-btn:hover, .nav-btn.active { background: #293548; }
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
 
-    .main {
-      flex: 1;
-      min-width: 0;
-      padding: 22px;
-    }
+.topbar h2 { flex: 1; margin: 0; }
 
-    .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 20px;
-    }
+.page {
+  display: none;
+  max-width: 1000px;
+  margin: auto;
+}
 
-    .topbar h2 { margin: 0; }
+.page.active { display: block; }
 
-    button {
-      cursor: pointer;
-      border: 0;
-      border-radius: 9px;
-      padding: 11px 15px;
-      font-size: 14px;
-    }
+.panel {
+  background: white;
+  border-radius: 14px;
+  padding: 20px;
+  margin-bottom: 18px;
+  box-shadow: 0 3px 14px #0000000d;
+}
 
-    .primary { background: #2563eb; color: white; }
-    .secondary { background: #e5e7eb; color: #111827; }
+input, textarea, select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  margin: 7px 0 12px;
+  font-size: 15px;
+}
 
-    .page {
-      display: none;
-      max-width: 1000px;
-      margin: auto;
-    }
+textarea { min-height: 110px; resize: vertical; }
 
-    .page.active { display: block; }
+button {
+  cursor: pointer;
+  border: 0;
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin: 4px;
+}
 
-    .panel {
-      background: white;
-      padding: 22px;
-      border-radius: 15px;
-      margin-bottom: 18px;
-      box-shadow: 0 2px 12px #0000000b;
-    }
+.primary { background: #2563eb; color: white; }
+.secondary { background: #e2e8f0; color: #172033; }
+.danger { background: #dc2626; color: white; }
 
-    input, textarea, select {
-      width: 100%;
-      padding: 13px;
-      margin: 8px 0;
-      border: 1px solid #d5dbe5;
-      border-radius: 9px;
-      font-size: 15px;
-      background: white;
-      color: #202938;
-    }
+.muted { color: #64748b; font-size: 14px; }
 
-    textarea { resize: vertical; }
-    #question { min-height: 100px; }
+#chatMessages {
+  min-height: 280px;
+  max-height: 55vh;
+  overflow-y: auto;
+  padding: 12px;
+  background: #f8fafc;
+  border-radius: 10px;
+  margin-bottom: 14px;
+}
 
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 9px;
-      margin-top: 10px;
-    }
+.message {
+  padding: 12px 15px;
+  margin: 10px 0;
+  border-radius: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
 
-    #chatMessages {
-      min-height: 250px;
-      max-height: 55vh;
-      overflow-y: auto;
-      padding: 12px 0;
-    }
+.message.user { background: #dbeafe; margin-left: 12%; }
+.message.bot { background: #e9eef5; margin-right: 8%; }
 
-    .message {
-      padding: 13px;
-      margin: 10px 0;
-      border-radius: 12px;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-      line-height: 1.6;
-    }
+.chat-input-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
 
-    .message.user {
-      background: #dbeafe;
-      margin-left: 12%;
-    }
+.chat-input-row textarea { flex: 1; min-height: 55px; }
 
-    .message.bot {
-      background: #f0f2f6;
-      margin-right: 5%;
-    }
+.button-row { display: flex; flex-wrap: wrap; gap: 6px; }
 
-    .result {
-      background: #f0f2f6;
-      padding: 15px;
-      border-radius: 10px;
-      margin-top: 12px;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-      line-height: 1.6;
-    }
+.result, .diagram-box {
+  background: #f8fafc;
+  border-radius: 10px;
+  padding: 15px;
+  margin-top: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 
-    .small-note {
-      font-size: 13px;
-      color: #687386;
-    }
+.diagram-box {
+  min-height: 220px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow-x: auto;
+}
 
-    .history-item {
-      padding: 9px;
-      background: #293548;
-      margin-top: 7px;
-      border-radius: 8px;
-      overflow-wrap: anywhere;
-      font-size: 13px;
-    }
+.diagram-box svg { width: 100%; max-width: 550px; }
 
-    .formula-card {
-      padding: 14px;
-      margin: 10px 0;
-      border: 1px solid #d5dbe5;
-      border-radius: 10px;
-      background: #fafbff;
-    }
+.formula-card {
+  padding: 15px;
+  margin: 10px 0;
+  background: #f1f5f9;
+  border-radius: 10px;
+}
 
-    .formula-card h3 { margin: 0 0 8px; }
-    .formula-equation {
-      font-size: 19px;
-      font-weight: bold;
-      color: #2563eb;
-      margin: 8px 0;
-    }
+.formula-equation {
+  font-size: 19px;
+  font-weight: bold;
+  color: #2563eb;
+  margin-top: 10px;
+}
 
-    .diagram-box {
-      width: 100%;
-      overflow-x: auto;
-      background: #fff;
-      border: 1px solid #d5dbe5;
-      border-radius: 12px;
-      padding: 12px;
-      margin-top: 15px;
-    }
+.converter-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
 
-    .diagram-box svg {
-      display: block;
-      width: 100%;
-      min-width: 300px;
-      max-height: 380px;
-    }
+#sidebarOverlay { display: none; }
 
-    .diagram-box svg text {
-      font-family: Arial, sans-serif;
-      fill: #202938;
-    }
+body.dark {
+  background: #0b1220;
+  color: #e5e7eb;
+}
 
-    .converter-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
+body.dark .panel { background: #172235; }
+body.dark #chatMessages,
+body.dark .diagram-box,
+body.dark .formula-card,
+body.dark .result { background: #202e43; }
 
-    #sidebarOverlay { display: none; }
+body.dark input,
+body.dark textarea,
+body.dark select {
+  background: #172235;
+  color: white;
+  border-color: #475569;
+}
 
-    body.dark {
-      background: #101827;
-      color: #f3f4f6;
-    }
+body.dark .message.bot { background: #26364d; }
+body.dark .message.user { background: #1e40af; color: white; }
+body.dark .secondary { background: #334155; color: white; }
+body.dark .formula-equation { color: #93c5fd; }
 
-    body.dark .panel {
-      background: #1f2937;
-      color: #f3f4f6;
-    }
+@media (max-width: 760px) {
+  .sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1001;
+    transform: translateX(-105%);
+    transition: transform .25s ease;
+    overflow-y: auto;
+  }
 
-    body.dark input,
-    body.dark textarea,
-    body.dark select {
-      background: #111827;
-      color: white;
-      border-color: #475569;
-    }
+  .sidebar.open { transform: translateX(0); }
 
-    body.dark .message.bot,
-    body.dark .result {
-      background: #293548;
-      color: white;
-    }
+  #sidebarOverlay.show {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: #0008;
+  }
 
-    body.dark .message.user {
-      background: #1e40af;
-      color: white;
-    }
+  .main { width: 100%; padding: 13px; }
+  .menu-btn { display: inline-block; }
+}
 
-    body.dark .formula-card {
-      background: #293548;
-      border-color: #475569;
-    }
+@media (min-width: 761px) {
+  .menu-btn { display: none; }
+}
 
-    body.dark .diagram-box { background: white; }
-
-    @media(max-width: 750px) {
-      .sidebar {
-        position: fixed;
-        z-index: 10;
-        top: 0;
-        bottom: 0;
-        left: 0;
-        transform: translateX(-100%);
-        transition: transform .25s;
-      }
-
-      .sidebar.open { transform: translateX(0); }
-
-      #sidebarOverlay {
-        position: fixed;
-        inset: 0;
-        background: #0008;
-        z-index: 9;
-      }
-
-      #sidebarOverlay.show { display: block; }
-
-      .main { padding: 13px; }
-      .panel { padding: 15px; }
-      .topbar h2 { font-size: 18px; }
-    }
-
-    @media(max-width: 450px) {
-      .converter-grid { grid-template-columns: 1fr; }
-    }
-  </style>
+@media (max-width: 450px) {
+  .converter-grid { grid-template-columns: 1fr; }
+}
+</style>
 </head>
-
 <body>
+
 <div class="app">
+<div class="sidebar" id="mainSidebar">
+  <div class="brand">✦ Eranna AI V13</div>
 
-  <!-- SIDEBAR -->
-  <aside class="sidebar" id="mainSidebar">
-    <div class="brand">✦ Eranna AI V12</div>
+  <button class="nav-btn active" data-page="chat">💬 AI Chat</button>
+  <button class="nav-btn" data-page="exam">📚 Exam Preparation</button>
+  <button class="nav-btn" data-page="coding">💻 Coding Assistant</button>
+  <button class="nav-btn" data-page="pdf">📄 PDF Reader</button>
+  <button class="nav-btn" data-page="notes">📝 Study Notes</button>
+  <button class="nav-btn" data-page="calculator">🧮 Engineering Calculator</button>
+  <button class="nav-btn" data-page="diagrams">📐 Engineering Diagrams</button>
+  <button class="nav-btn" data-page="formulas">📖 Formula Library</button>
 
-    <button class="nav-btn active" data-page="chat">💬 AI Chat</button>
-    <button class="nav-btn" data-page="exam">📚 Exam Preparation</button>
-    <button class="nav-btn" data-page="coding">💻 Coding Assistant</button>
-    <button class="nav-btn" data-page="pdf">📄 PDF Reader</button>
-    <button class="nav-btn" data-page="notes">📝 Study Notes</button>
-    <button class="nav-btn" data-page="calculator">🧮 Engineering Calculator</button>
-    <button class="nav-btn" data-page="diagrams">📐 Engineering Diagrams</button>
-    <button class="nav-btn" data-page="formulas">📖 Formula Library</button>
-
-    <hr>
-
-    <h4>Recent Chats</h4>
-    <div id="chatHistoryList"></div>
-
-    <p class="small-note">
-      ENGINEERING STUDENT AI<br>
-      Learn. Practice. Succeed.
-    </p>
-  </aside>
-
-  <div id="sidebarOverlay"></div>
-
-  <!-- MAIN -->
-  <main class="main">
-
-    <header class="topbar">
-      <button class="secondary" id="sidebarToggle">☰</button>
-      <h2>Eranna AI</h2>
-      <button class="secondary" id="themeBtn">🌙 Theme</button>
-    </header>
-
-    <!-- AI CHAT -->
-    <section id="chat" class="page active">
-      <div class="panel">
-        <h2>👋 Welcome to Eranna AI</h2>
-        <p>Your Engineering Student Partner.</p>
-
-        <div id="chatMessages" aria-live="polite">
-          <div class="message bot">
-            Hello! I am Eranna AI.
-
-            Ask me engineering, mathematics, science,
-            programming or general knowledge questions.
-          </div>
-        </div>
-
-        <textarea id="question"
-          placeholder="Ask your question here..."></textarea>
-
-        <div class="actions">
-          <button id="voiceBtn" class="secondary">🎤 Speak</button>
-          <button id="askBtn" type="button" class="primary">Ask AI</button>
-          <button id="clearBtn" type="button" class="secondary">Clear Chat</button>
-        </div>
-
-        <p class="small-note">Use Ctrl + Enter to send on a computer.</p>
-      </div>
-    </section>
-
-    <!-- EXAM -->
-    <section id="exam" class="page">
-      <div class="panel">
-        <h2>📚 Exam Preparation</h2>
-        <p>Generate exam practice using Eranna AI.</p>
-
-        <input id="subject" placeholder="Subject name">
-        <input id="topic" placeholder="Topic or chapter">
-
-        <select id="examType">
-          <option>Important questions</option>
-          <option>Short 5-mark answers</option>
-          <option>Detailed 10-mark answers</option>
-          <option>Multiple choice questions</option>
-          <option>Quick revision notes</option>
-        </select>
-
-        <button id="examBtn" class="primary">Prepare for Exam</button>
-
-        <div id="examResult" class="result">
-          Your exam request will appear in AI Chat.
-        </div>
-      </div>
-    </section>
-
-    <!-- CODING -->
-    <section id="coding" class="page">
-      <div class="panel">
-        <h2>💻 Coding Assistant</h2>
-        <p>Get beginner-friendly programming help.</p>
-
-        <select id="language">
-          <option>Python</option>
-          <option>C Programming</option>
-          <option>C++</option>
-          <option>Java</option>
-          <option>JavaScript</option>
-          <option>HTML and CSS</option>
-        </select>
-
-        <textarea id="codeQuestion"
-          placeholder="Describe your coding problem..."
-          rows="5"></textarea>
-
-        <button id="codeBtn" class="primary">Generate Code</button>
-
-        <div id="codeResult" class="result">
-          Your coding answer will appear in AI Chat.
-        </div>
-      </div>
-    </section>
-
-    <!-- PDF READER -->
-    <section id="pdf" class="page">
-      <div class="panel">
-        <h2>📄 PDF Reader</h2>
-        <p>Extract text from your study PDF.</p>
-
-        <input type="file" id="pdfFile" accept=".pdf,application/pdf">
-
-        <div class="actions">
-          <button id="readPdfBtn" class="primary">Read PDF</button>
-          <button id="summarizePdfBtn" class="primary" type="button">
-            ✨ Generate AI PDF Summary
-          </button>
-        </div>
-
-        <div id="pdfResult" class="result">
-          Extracted PDF text will appear here.
-        </div>
-      </div>
-    </section>
-
-    <!-- NOTES -->
-    <section id="notes" class="page">
-      <div class="panel">
-        <h2>📝 Study Notes</h2>
-
-        <input id="notesTitle" placeholder="Note title">
-
-        <textarea id="notesText"
-          rows="8"
-          placeholder="Write your study notes here..."></textarea>
-
-        <div class="actions">
-          <button id="saveNotesBtn" class="primary">Save Notes</button>
-          <button id="loadNotesBtn" class="secondary">Load Notes</button>
-          <button id="deleteNotesBtn" class="secondary">Delete Notes</button>
-        </div>
-
-        <div id="notesStatus" class="result">
-          Your notes are stored in this browser.
-        </div>
-      </div>
-    </section>
-
-    <!-- CALCULATOR -->
-    <section id="calculator" class="page">
-      <div class="panel">
-        <h2>🧮 Engineering Calculator</h2>
-        <p>Basic arithmetic calculator.</p>
-
-        <input id="calcInput" placeholder="Example: (25+5)*2">
-
-        <button id="calcBtn" class="primary">Calculate</button>
-
-        <div id="calcResult" class="result">
-          Result will appear here.
-        </div>
-      </div>
-    </section>
-
-    <!-- ENGINEERING DIAGRAMS -->
-    <section id="diagrams" class="page">
-      <div class="panel">
-        <h2>📐 Engineering Diagrams</h2>
-        <p>View basic engineering diagrams for learning and revision.</p>
-
-        <select id="diagramType">
-          <option value="circuit">Simple Electrical Circuit</option>
-          <option value="block">Block Diagram</option>
-          <option value="flowchart">Flowchart</option>
-        </select>
-
-        <button id="showDiagramBtn" class="primary">
-          Show Diagram
-        </button>
-
-        <div id="diagramResult" class="diagram-box">
-          <p>Select a diagram and tap Show Diagram.</p>
-        </div>
-
-        <p class="small-note">
-          These are basic educational diagrams, not construction or safety drawings.
-        </p>
-      </div>
-
-      <div class="panel">
-        <h3>Ask AI to explain a diagram</h3>
-        <p>Ask for a step-by-step explanation of any engineering diagram.</p>
-
-        <input id="diagramQuestion"
-          placeholder="Example: Explain a transformer diagram">
-
-        <button id="askDiagramBtn" class="primary">
-          Explain with AI
-        </button>
-      </div>
-    </section>
-
-    <!-- FORMULA LIBRARY -->
-    <section id="formulas" class="page">
-      <div class="panel">
-        <h2>📖 Engineering Formula Library</h2>
-        <p>Find useful formulas for your engineering subjects.</p>
-
-        <select id="formulaSubject">
-          <option value="all">All Subjects</option>
-          <option value="Mathematics">Engineering Mathematics</option>
-          <option value="Physics">Physics</option>
-          <option value="Electrical">Electrical Engineering</option>
-          <option value="Mechanical">Mechanical Engineering</option>
-          <option value="Computer Science">Computer Science</option>
-        </select>
-
-        <input id="formulaSearch"
-          placeholder="Search formula or topic...">
-
-        <div id="formulaResults"></div>
-      </div>
-
-      <!-- UNIT CONVERTER -->
-      <div class="panel">
-        <h2>🔄 Engineering Unit Converter</h2>
-
-        <select id="conversionType">
-          <option value="length">Length (m, km, cm, mm)</option>
-          <option value="mass">Mass (kg, g)</option>
-          <option value="temperature">Temperature (°C, °F, K)</option>
-          <option value="force">Force (N, kN)</option>
-          <option value="energy">Energy (J, kJ)</option>
-          <option value="power">Power (W, kW)</option>
-        </select>
-
-        <div class="converter-grid">
-          <div>
-            <label for="convertValue">Value</label>
-            <input id="convertValue" type="number" placeholder="Enter value">
-            <select id="fromUnit"></select>
-          </div>
-
-          <div>
-            <label for="toUnit">Convert to</label>
-            <select id="toUnit"></select>
-          </div>
-        </div>
-
-        <button id="convertBtn" class="primary">Convert</button>
-
-        <div id="conversionResult" class="result">
-          Conversion result will appear here.
-        </div>
-      </div>
-    </section>
-
-  </main>
+  <hr>
+  <h4>Recent Chats</h4>
+  <div id="chatHistoryList"></div>
+  <p class="small-note">Engineering Student AI<br>Learn. Practice. Succeed.</p>
 </div>
 
-<!-- INTERFACE CONTROLS -->
-<!-- INTERFACE CONTROLS -->
+<div id="sidebarOverlay"></div>
+
+<main class="main">
+  <div class="topbar">
+    <button class="secondary menu-btn" id="sidebarToggle">☰</button>
+    <h2>Eranna AI</h2>
+    <button class="secondary" id="themeBtn">🌙</button>
+  </div>
+
+  <!-- AI CHAT -->
+  <section id="chat" class="page active">
+    <div class="panel">
+      <h2>💬 AI Chat</h2>
+      <p class="muted">Ask questions about any subject.</p>
+      <div id="chatMessages"></div>
+      <div class="chat-input-row">
+        <textarea id="question" placeholder="Ask Eranna AI anything..."></textarea>
+      </div>
+      <div class="button-row">
+        <button class="primary" id="askBtn">Ask AI</button>
+        <button class="secondary" id="voiceBtn">🎤 Speak</button>
+        <button class="secondary" id="clearBtn">Clear Chat</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- EXAM PREPARATION -->
+  <section id="exam" class="page">
+    <div class="panel">
+      <h2>📚 Exam Preparation</h2>
+      <label>Subject</label>
+      <input id="subject" placeholder="Example: Engineering Mathematics">
+      <label>Topic</label>
+      <input id="topic" placeholder="Enter topic">
+      <label>Answer type</label>
+      <select id="examType">
+        <option>Important questions</option>
+        <option>Short 5-mark answers</option>
+        <option>Detailed 10-mark answers</option>
+        <option>MCQs</option>
+        <option>Quick revision notes</option>
+      </select>
+      <button class="primary" id="examBtn">Prepare for Exam</button>
+    </div>
+  </section>
+
+  <!-- CODING ASSISTANT -->
+  <section id="coding" class="page">
+    <div class="panel">
+      <h2>💻 Coding Assistant</h2>
+      <input id="codingLanguage" placeholder="Language: C, Python, Java...">
+      <textarea id="codingQuestion" placeholder="Describe the program or coding problem..."></textarea>
+      <button class="primary" id="codingBtn">Generate Code</button>
+    </div>
+  </section>
+
+  <!-- PDF READER -->
+  <section id="pdf" class="page">
+    <div class="panel">
+      <h2>📄 PDF Reader and Summary</h2>
+      <input type="file" id="pdfFile" accept="application/pdf">
+      <button class="primary" id="readPdfBtn">Read PDF</button>
+      <button class="secondary" id="summarizePdfBtn">AI PDF Summary</button>
+      <div id="pdfStatus" class="result">Choose a PDF file to begin.</div>
+      <textarea id="pdfText" placeholder="Extracted PDF text will appear here..."></textarea>
+    </div>
+  </section>
+
+  <!-- STUDY NOTES -->
+  <section id="notes" class="page">
+    <div class="panel">
+      <h2>📝 Study Notes</h2>
+      <input id="noteTitle" placeholder="Note title">
+      <input id="noteSubject" placeholder="Subject">
+      <textarea id="noteContent" placeholder="Write your study notes..."></textarea>
+      <div class="button-row">
+        <button class="primary" id="saveNoteBtn">Save Note</button>
+        <button class="secondary" id="clearNoteBtn">Clear</button>
+      </div>
+      <input id="noteSearch" placeholder="Search notes...">
+      <div id="notesList"></div>
+    </div>
+  </section>
+
+  <!-- ENGINEERING CALCULATOR -->
+  <section id="calculator" class="page">
+    <div class="panel">
+      <h2>🧮 Engineering Calculator</h2>
+      <input id="calcInput" placeholder="Example: (25+5)*2">
+      <button class="primary" id="calculateBtn">Calculate</button>
+      <div id="calcResult" class="result">Result will appear here.</div>
+    </div>
+    <div class="panel">
+      <h3>Unit Converter</h3>
+      <div class="converter-grid">
+        <div>
+          <input id="convertValue" type="number" placeholder="Value">
+          <select id="convertFrom">
+            <option value="m">Metre</option>
+            <option value="km">Kilometre</option>
+            <option value="cm">Centimetre</option>
+            <option value="mm">Millimetre</option>
+          </select>
+        </div>
+        <div>
+          <select id="convertTo">
+            <option value="m">Metre</option>
+            <option value="km">Kilometre</option>
+            <option value="cm">Centimetre</option>
+            <option value="mm">Millimetre</option>
+          </select>
+          <button class="primary" id="convertBtn">Convert</button>
+        </div>
+      </div>
+      <div id="convertResult" class="result"></div>
+    </div>
+  </section>
+
+  <!-- ENGINEERING DIAGRAMS -->
+  <section id="diagrams" class="page">
+    <div class="panel">
+      <h2>📐 Engineering Diagrams</h2>
+      <p class="muted">Basic diagrams for engineering study.</p>
+      <h3>Series Circuit</h3>
+      <div class="diagram-box">
+        <svg viewBox="0 0 500 220" role="img" aria-label="Series circuit diagram">
+          <g stroke="#2563eb" stroke-width="4" fill="none">
+            <path d="M100 70 H190 M270 70 H400 V170 H100 V70"/>
+            <path d="M190 70 L200 50 L215 90 L230 50 L245 90 L255 70"/>
+            <path d="M100 105 V135 M85 105 H115 M90 135 H110"/>
+          </g>
+          <g fill="currentColor" font-size="15">
+            <text x="205" y="35">Resistor</text>
+            <text x="55" y="160">Battery</text>
+            <text x="220" y="195">Series Circuit</text>
+          </g>
+        </svg>
+      </div>
+      <h3>Simple Water Cycle</h3>
+      <div class="diagram-box">
+        <svg viewBox="0 0 500 220" role="img" aria-label="Water cycle diagram">
+          <g fill="none" stroke="#0d9488" stroke-width="4">
+            <path d="M80 150 Q150 90 220 150 T360 150"/>
+            <path d="M100 65 Q130 35 160 65 Q190 35 220 65"/>
+            <path d="M150 85 V125 M145 115 L150 125 L155 115"/>
+            <path d="M300 125 V85 M295 95 L300 85 L305 95"/>
+          </g>
+          <g fill="currentColor" font-size="15">
+            <text x="110" y="25">Cloud formation</text>
+            <text x="90" y="185">Collection</text>
+            <text x="275" y="65">Evaporation</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- FORMULA LIBRARY -->
+  <section id="formulas" class="page">
+    <div class="panel">
+      <h2>📖 Engineering Formula Library</h2>
+      <input id="formulaSearch" placeholder="Search formulas...">
+
+      <div id="formulaList">
+        <div class="formula-card">
+          <b>Ohm's Law</b>
+          <div class="formula-equation">V = I × R</div>
+          <p>Voltage = Current × Resistance</p>
+        </div>
+        <div class="formula-card">
+          <b>Electrical Power</b>
+          <div class="formula-equation">P = V × I</div>
+          <p>Power = Voltage × Current</p>
+        </div>
+        <div class="formula-card">
+          <b>Force</b>
+          <div class="formula-equation">F = m × a</div>
+          <p>Force = Mass × Acceleration</p>
+        </div>
+        <div class="formula-card">
+          <b>Velocity</b>
+          <div class="formula-equation">v = s / t</div>
+          <p>Velocity = Displacement / Time</p>
+        </div>
+        <div class="formula-card">
+          <b>Density</b>
+          <div class="formula-equation">ρ = m / V</div>
+          <p>Density = Mass / Volume</p>
+        </div>
+        <div class="formula-card">
+          <b>Work Done</b>
+          <div class="formula-equation">W = F × s</div>
+          <p>Work = Force × Displacement</p>
+        </div>
+        <div class="formula-card">
+          <b>Power in Mechanics</b>
+          <div class="formula-equation">P = W / t</div>
+          <p>Power = Work / Time</p>
+        </div>
+        <div class="formula-card">
+          <b>Area of Circle</b>
+          <div class="formula-equation">A = πr²</div>
+          <p>Area = Pi × Radius × Radius</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+</div>
 <script>
-(function () {
-  "use strict";
+const $ = id => document.getElementById(id);
 
-  const $ = id => document.getElementById(id);
+/* SIDEBAR NAVIGATION */
+document.querySelectorAll(".nav-btn").forEach(button => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
 
-  function on(id, event, callback) {
-    const element = $(id);
-    if (element) element.addEventListener(event, callback);
+    button.classList.add("active");
+    const target = $(button.dataset.page);
+    if (target) target.classList.add("active");
+
+    $("mainSidebar").classList.remove("open");
+    $("sidebarOverlay").classList.remove("show");
+  });
+});
+
+function openPage(pageName) {
+  const button = document.querySelector(
+    '.nav-btn[data-page="' + pageName + '"]'
+  );
+  if (button) button.click();
+}
+
+/* MOBILE SIDEBAR */
+$("sidebarToggle").addEventListener("click", () => {
+  $("mainSidebar").classList.toggle("open");
+  $("sidebarOverlay").classList.toggle("show");
+});
+
+$("sidebarOverlay").addEventListener("click", () => {
+  $("mainSidebar").classList.remove("open");
+  $("sidebarOverlay").classList.remove("show");
+});
+
+/* DARK MODE */
+$("themeBtn").addEventListener("click", () => {
+  document.body.classList.toggle("dark");
+  $("themeBtn").textContent =
+    document.body.classList.contains("dark") ? "☀️" : "🌙";
+});
+
+/* ENGINEERING CALCULATOR */
+$("calculateBtn").addEventListener("click", () => {
+  const expression = $("calcInput").value.trim();
+  const resultBox = $("calcResult");
+
+  if (!expression) {
+    resultBox.textContent = "Enter a calculation first.";
+    return;
   }
 
-  // SIDEBAR NAVIGATION
-  document.querySelectorAll(".nav-btn").forEach(button => {
-    button.addEventListener("click", () => {
-      const pageId = button.dataset.page;
-      const target = $(pageId);
-
-      if (!target) {
-        alert("Page not found: " + pageId);
-        return;
-      }
-
-      document.querySelectorAll(".nav-btn").forEach(item =>
-        item.classList.remove("active")
-      );
-
-      document.querySelectorAll(".page").forEach(page =>
-        page.classList.remove("active")
-      );
-
-      button.classList.add("active");
-      target.classList.add("active");
-
-      $("mainSidebar")?.classList.remove("open");
-      $("sidebarOverlay")?.classList.remove("show");
-    });
-  });
-
-  function openPage(pageName) {
-    const button = document.querySelector(
-      '.nav-btn[data-page="' + pageName + '"]'
-    );
-    if (button) button.click();
+  if (!/^[0-9+\-*/().%\s]+$/.test(expression)) {
+    resultBox.textContent = "Only numbers and basic operators are allowed.";
+    return;
   }
 
-  // MOBILE SIDEBAR
-  on("sidebarToggle", "click", () => {
-    $("mainSidebar")?.classList.toggle("open");
-    $("sidebarOverlay")?.classList.toggle("show");
-  });
+  try {
+    const result = Function('"use strict"; return (' + expression + ')')();
 
-  on("sidebarOverlay", "click", () => {
-    $("mainSidebar")?.classList.remove("open");
-    $("sidebarOverlay")?.classList.remove("show");
-  });
+    resultBox.textContent = Number.isFinite(result)
+      ? "Result: " + result
+      : "Invalid calculation.";
+  } catch {
+    resultBox.textContent = "Please check your calculation.";
+  }
+});
 
-  // DARK MODE
-  on("themeBtn", "click", () => {
-    document.body.classList.toggle("dark");
-  });
+/* UNIT CONVERTER */
+const unitFactors = {
+  m: 1,
+  km: 1000,
+  cm: 0.01,
+  mm: 0.001
+};
 
-  // EXAM PREPARATION
-  on("examBtn", "click", () => {
-    const subject = $("subject").value.trim();
-    const topic = $("topic").value.trim();
+$("convertBtn").addEventListener("click", () => {
+  const value = Number($("convertValue").value);
+  const from = $("convertFrom").value;
+  const to = $("convertTo").value;
 
-    if (!subject || !topic) {
-      alert("Enter subject and topic first.");
-      return;
-    }
-
-    $("question").value =
-      "Prepare " + $("examType").value +
-      " for engineering subject " + subject +
-      ". Topic: " + topic +
-      ". Give simple English, important points and exam-ready answers.";
-
-    openPage("chat");
-    $("askBtn").click();
-  });
-
-  // CODING ASSISTANT
-  on("codeBtn", "click", () => {
-    const question = $("codeQuestion").value.trim();
-
-    if (!question) {
-      alert("Enter your coding question first.");
-      return;
-    }
-
-    $("question").value =
-      "Act as a beginner-friendly " + $("language").value +
-      " programming tutor. Explain step by step and solve: " + question;
-
-    openPage("chat");
-    $("askBtn").click();
-  });
-
-  // STUDY NOTES
-  const notesKey = "eranna_v10_notes";
-
-  on("saveNotesBtn", "click", () => {
-    const title = $("notesTitle").value.trim();
-    const content = $("notesText").value.trim();
-
-    if (!title || !content) {
-      alert("Enter a title and your notes.");
-      return;
-    }
-
-    let notes = [];
-
-    try {
-      notes = JSON.parse(localStorage.getItem(notesKey) || "[]");
-      if (!Array.isArray(notes)) notes = [];
-    } catch {
-      notes = [];
-    }
-
-    notes.push({ title, content });
-    localStorage.setItem(notesKey, JSON.stringify(notes));
-    $("notesStatus").textContent = "Notes saved successfully.";
-  });
-
-  on("loadNotesBtn", "click", () => {
-    let notes = [];
-
-    try {
-      notes = JSON.parse(localStorage.getItem(notesKey) || "[]");
-      if (!Array.isArray(notes)) notes = [];
-    } catch {
-      notes = [];
-    }
-
-    if (!notes.length) {
-      $("notesStatus").textContent = "No saved notes found.";
-      return;
-    }
-
-    const latest = notes[notes.length - 1];
-    $("notesTitle").value = latest.title;
-    $("notesText").value = latest.content;
-    $("notesStatus").textContent = "Latest notes loaded.";
-  });
-
-  on("deleteNotesBtn", "click", () => {
-    if (!confirm("Delete all saved notes?")) return;
-
-    localStorage.removeItem(notesKey);
-    $("notesTitle").value = "";
-    $("notesText").value = "";
-    $("notesStatus").textContent = "All saved notes deleted.";
-  });
-
-  // ENGINEERING CALCULATOR
-  on("calcBtn", "click", () => {
-    const expression = $("calcInput").value.trim();
-
-    if (!expression || !/^[0-9+\-*/().%\s]+$/.test(expression)) {
-      $("calcResult").textContent = "Enter a valid calculation.";
-      return;
-    }
-
-    try {
-      const result = Function(
-        '"use strict"; return (' + expression + ')'
-      )();
-
-      $("calcResult").textContent =
-        Number.isFinite(result) ? "Answer: " + result : "Invalid result.";
-    } catch {
-      $("calcResult").textContent = "Invalid calculation.";
-    }
-  });
-
-  // ENGINEERING DIAGRAMS
-  function showDiagram() {
-    const type = $("diagramType").value;
-    const diagrams = {
-      circuit: `
-        <svg viewBox="0 0 500 240" role="img" aria-label="Simple circuit">
-          <g fill="none" stroke="#2563eb" stroke-width="3">
-            <path d="M100 70 H210 L230 55 L250 85 L270 55 L290 85 L310 70 H400 V180 H100 V70"/>
-            <path d="M100 110 V140 M85 110 H115 M90 140 H110"/>
-          </g>
-          <g fill="#202938" font-size="16">
-            <text x="65" y="95">Battery</text>
-            <text x="230" y="42">Resistor</text>
-            <text x="210" y="215">Simple electrical circuit</text>
-          </g>
-        </svg>`,
-      block: `
-        <svg viewBox="0 0 500 220" role="img" aria-label="Block diagram">
-          <g fill="#dbeafe" stroke="#2563eb" stroke-width="2">
-            <rect x="20" y="75" width="110" height="65" rx="8"/>
-            <rect x="190" y="75" width="110" height="65" rx="8"/>
-            <rect x="360" y="75" width="110" height="65" rx="8"/>
-          </g>
-          <g fill="#202938" font-size="16" text-anchor="middle">
-            <text x="75" y="113">Input</text>
-            <text x="245" y="113">Process</text>
-            <text x="415" y="113">Output</text>
-          </g>
-          <g stroke="#2563eb" stroke-width="3" fill="none">
-            <path d="M130 108 H185 M175 100 L185 108 L175 116"/>
-            <path d="M300 108 H355 M345 100 L355 108 L345 116"/>
-          </g>
-        </svg>`,
-      flowchart: `
-        <svg viewBox="0 0 500 300" role="img" aria-label="Flowchart">
-          <g fill="#dbeafe" stroke="#2563eb" stroke-width="2">
-            <rect x="180" y="10" width="140" height="45" rx="20"/>
-            <rect x="180" y="105" width="140" height="45" rx="5"/>
-            <path d="M250 175 L320 220 L250 265 L180 220 Z"/>
-          </g>
-          <g fill="#202938" text-anchor="middle" font-size="15">
-            <text x="250" y="38">Start</text>
-            <text x="250" y="133">Process</text>
-            <text x="250" y="225">Decision</text>
-          </g>
-          <g stroke="#2563eb" stroke-width="2" fill="none">
-            <path d="M250 55 V100 M243 92 L250 100 L257 92"/>
-            <path d="M250 150 V175"/>
-          </g>
-        </svg>`
-    };
-
-    $("diagramResult").innerHTML = diagrams[type] || "Diagram unavailable.";
+  if ($("convertValue").value.trim() === "" || !Number.isFinite(value)) {
+    $("convertResult").textContent = "Enter a valid number.";
+    return;
   }
 
-  on("showDiagramBtn", "click", showDiagram);
-  showDiagram();
+  const converted = value * unitFactors[from] / unitFactors[to];
+  $("convertResult").textContent =
+    value + " " + from + " = " + converted + " " + to;
+});
 
-  on("askDiagramBtn", "click", () => {
-    const question = $("diagramQuestion").value.trim();
+/* FORMULA SEARCH */
+$("formulaSearch").addEventListener("input", () => {
+  const query = $("formulaSearch").value.toLowerCase();
 
-    if (!question) {
-      alert("Enter a diagram question.");
-      return;
-    }
-
-    $("question").value =
-      "Explain this engineering diagram step by step in simple English: " +
-      question;
-
-    openPage("chat");
-    $("askBtn").click();
+  document.querySelectorAll(".formula-card").forEach(card => {
+    card.style.display = card.textContent.toLowerCase().includes(query)
+      ? "block"
+      : "none";
   });
+});
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+/* PDF READER */
+if (window.pdfjsLib) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc =
+    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+}
 
-  // FORMULA LIBRARY
-  const formulas = [
-    ["Mathematics", "Area of Circle", "A = πr²"],
-    ["Mathematics", "Pythagoras Theorem", "a² + b² = c²"],
-    ["Mathematics", "Quadratic Equation", "x = (-b ± √(b²-4ac)) / 2a"],
-    ["Mathematics", "Simple Interest", "SI = (P × R × T) / 100"],
-    ["Physics", "Velocity", "v = s / t"],
-    ["Physics", "Acceleration", "a = (v-u) / t"],
-    ["Physics", "Force", "F = m × a"],
-    ["Physics", "Work", "W = F × d"],
-    ["Physics", "Power", "P = W / t"],
-    ["Physics", "Kinetic Energy", "KE = ½mv²"],
-    ["Electrical", "Ohm's Law", "V = I × R"],
-    ["Electrical", "Electric Power", "P = V × I"],
-    ["Electrical", "Resistance", "R = V / I"],
-    ["Electrical", "Capacitance", "C = Q / V"],
-    ["Electrical", "Electrical Energy", "E = P × t"],
-    ["Mechanical", "Pressure", "P = F / A"],
-    ["Mechanical", "Density", "ρ = m / V"],
-    ["Mechanical", "Torque", "T = F × r"],
-    ["Mechanical", "Mechanical Work", "W = F × d"],
-    ["Computer Science", "Binary Place Value", "Σ bit × 2ⁿ"],
-    ["Computer Science", "Ohm's Law Calculation", "I = V / R"]
-  ];
+let extractedPdfText = "";
 
-  function displayFormulas() {
-    const subject = $("formulaSubject").value;
-    const search = $("formulaSearch").value.toLowerCase();
+$("readPdfBtn").addEventListener("click", async () => {
+  const file = $("pdfFile").files[0];
 
-    const results = formulas.filter(item =>
-      (subject === "all" || item[0] === subject) &&
-      item.join(" ").toLowerCase().includes(search)
-    );
-
-    $("formulaResults").innerHTML = "";
-
-    if (!results.length) {
-      $("formulaResults").textContent = "No matching formulas found.";
-      return;
-    }
-
-    results.forEach(item => {
-      const card = document.createElement("div");
-      card.className = "formula-card";
-
-      const heading = document.createElement("h3");
-      heading.textContent = item[1];
-
-      const category = document.createElement("p");
-      category.textContent = item[0];
-
-      const equation = document.createElement("div");
-      equation.className = "formula-equation";
-      equation.textContent = item[2];
-
-      card.append(heading, category, equation);
-      $("formulaResults").appendChild(card);
-    });
+  if (!file) {
+    $("pdfStatus").textContent = "Please select a PDF file.";
+    return;
   }
 
-  on("formulaSubject", "change", displayFormulas);
-  on("formulaSearch", "input", displayFormulas);
-  displayFormulas();
+  try {
+    $("pdfStatus").textContent = "Reading PDF...";
+    const buffer = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({data: buffer}).promise;
 
-  // UNIT CONVERTER
-  const units = {
-    length: { m: 1, km: 1000, cm: 0.01, mm: 0.001 },
-    mass: { kg: 1, g: 0.001 },
-    force: { N: 1, kN: 1000 },
-    energy: { J: 1, kJ: 1000 },
-    power: { W: 1, kW: 1000 }
-  };
+    extractedPdfText = "";
 
-  function updateUnits() {
-    const type = $("conversionType").value;
-    let choices = type === "temperature"
-      ? ["°C", "°F", "K"]
-      : Object.keys(units[type]);
+    for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+      const page = await pdf.getPage(pageNumber);
+      const content = await page.getTextContent();
+      extractedPdfText += content.items.map(item => item.str).join(" ") + "\n";
+    }
 
-    $("fromUnit").innerHTML = "";
-    $("toUnit").innerHTML = "";
+    $("pdfText").value = extractedPdfText;
+    $("pdfStatus").textContent = "PDF read successfully.";
+  } catch (error) {
+    $("pdfStatus").textContent = "Could not read this PDF. Please try another file.";
+  }
+});
 
-    choices.forEach(unit => {
-      $("fromUnit").add(new Option(unit, unit));
-      $("toUnit").add(new Option(unit, unit));
+$("summarizePdfBtn").addEventListener("click", () => {
+  const text = $("pdfText").value.trim();
+
+  if (!text) {
+    $("pdfStatus").textContent = "Read a PDF first.";
+    return;
+  }
+
+  openPage("chat");
+  $("question").value =
+    "Summarize these PDF study notes in simple English with important points:\n\n" +
+    text.slice(0, 12000);
+
+  $("askBtn").click();
+});
+
+/* STUDY NOTES */
+const NOTES_KEY = "eranna_v13_notes";
+let studyNotes = [];
+
+try {
+  studyNotes = JSON.parse(localStorage.getItem(NOTES_KEY) || "[]");
+  if (!Array.isArray(studyNotes)) studyNotes = [];
+} catch {
+  studyNotes = [];
+}
+
+function saveNotesToStorage() {
+  localStorage.setItem(NOTES_KEY, JSON.stringify(studyNotes));
+}
+
+function displayNotes() {
+  const search = $("noteSearch").value.toLowerCase();
+  const list = $("notesList");
+  list.innerHTML = "";
+
+  studyNotes.forEach((note, index) => {
+    if (!(note.title + note.subject + note.content).toLowerCase().includes(search)) {
+      return;
+    }
+
+    const card = document.createElement("div");
+    card.className = "formula-card";
+
+    const heading = document.createElement("h3");
+    heading.textContent = note.title;
+
+    const subject = document.createElement("p");
+    subject.textContent = note.subject;
+
+    const content = document.createElement("p");
+    content.textContent = note.content;
+
+    const edit = document.createElement("button");
+    edit.className = "secondary";
+    edit.textContent = "Edit";
+    edit.addEventListener("click", () => {
+      $("noteTitle").value = note.title;
+      $("noteSubject").value = note.subject;
+      $("noteContent").value = note.content;
+      studyNotes.splice(index, 1);
+      saveNotesToStorage();
+      displayNotes();
     });
 
-    if (choices.length > 1) $("toUnit").selectedIndex = 1;
-  }
-
-  function temperatureToC(value, unit) {
-    if (unit === "°F") return (value - 32) * 5 / 9;
-    if (unit === "K") return value - 273.15;
-    return value;
-  }
-
-  function fromCelsius(value, unit) {
-    if (unit === "°F") return value * 9 / 5 + 32;
-    if (unit === "K") return value + 273.15;
-    return value;
-  }
-
-  on("conversionType", "change", updateUnits);
-
-  on("convertBtn", "click", () => {
-    const value = Number($("convertValue").value);
-    const type = $("conversionType").value;
-    const from = $("fromUnit").value;
-    const to = $("toUnit").value;
-
-    if ($("convertValue").value.trim() === "" || !Number.isFinite(value)) {
-      $("conversionResult").textContent = "Enter a valid number.";
-      return;
-    }
-
-    let result;
-
-    if (type === "temperature") {
-      result = fromCelsius(temperatureToC(value, from), to);
-    } else {
-      result = value * units[type][from] / units[type][to];
-    }
-
-    $("conversionResult").textContent =
-      value + " " + from + " = " + Number(result.toFixed(6)) + " " + to;
-  });
-
-  updateUnits();
-
-  // AI PDF SUMMARY
-  on("summarizePdfBtn", "click", () => {
-    const pdfText = $("pdfResult").textContent.trim();
-
-    if (
-      !pdfText ||
-      pdfText === "Extracted PDF text will appear here." ||
-      pdfText === "Reading PDF..." ||
-      pdfText === "No readable text found."
-    ) {
-      alert("Please read a PDF first.");
-      return;
-    }
-
-    $("question").value =
-      "Summarize this PDF for an engineering student. Give a short summary, " +
-      "important points, definitions, formulas and exam revision notes. " +
-      "Use simple English.\n\n" + pdfText;
-
-    openPage("chat");
-    $("askBtn").click();
-  });
-
-  // PDF READER
-  on("readPdfBtn", "click", async () => {
-    const file = $("pdfFile").files[0];
-
-    if (!file) {
-      alert("Select a PDF file first.");
-      return;
-    }
-
-    $("pdfResult").textContent = "Reading PDF...";
-
-    try {
-      const pdfjs = await import(
-        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs"
-      );
-
-      pdfjs.GlobalWorkerOptions.workerSrc =
-        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs";
-
-      const buffer = await file.arrayBuffer();
-      const pdf = await pdfjs.getDocument({ data: buffer }).promise;
-
-      let extracted = "";
-
-      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
-        const page = await pdf.getPage(pageNumber);
-        const content = await page.getTextContent();
-
-        extracted += content.items.map(item => item.str).join(" ") + "\n\n";
-      }
-
-      $("pdfResult").textContent =
-        extracted.trim() || "No readable text found.";
-
-    } catch (error) {
-      console.error(error);
-      $("pdfResult").textContent =
-        "Could not read this PDF. Please try another PDF.";
-    }
-  });
-
-  // SERVICE WORKER
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js").catch(error => {
-        console.error("Service worker registration failed:", error);
-      });
+    const remove = document.createElement("button");
+    remove.className = "danger";
+    remove.textContent = "Delete";
+    remove.addEventListener("click", () => {
+      studyNotes.splice(index, 1);
+      saveNotesToStorage();
+      displayNotes();
     });
+
+    card.append(heading, subject, content, edit, remove);
+    list.appendChild(card);
+  });
+}
+
+$("saveNoteBtn").addEventListener("click", () => {
+  const title = $("noteTitle").value.trim();
+  const subject = $("noteSubject").value.trim();
+  const content = $("noteContent").value.trim();
+
+  if (!title || !content) {
+    alert("Enter a note title and note content.");
+    return;
   }
 
-})();
+  studyNotes.unshift({title, subject, content});
+  saveNotesToStorage();
+
+  $("noteTitle").value = "";
+  $("noteSubject").value = "";
+  $("noteContent").value = "";
+
+  displayNotes();
+});
+
+$("clearNoteBtn").addEventListener("click", () => {
+  $("noteTitle").value = "";
+  $("noteSubject").value = "";
+  $("noteContent").value = "";
+});
+
+$("noteSearch").addEventListener("input", displayNotes);
+displayNotes();
+
+/* EXAM PREPARATION */
+$("examBtn").addEventListener("click", () => {
+  const subject = $("subject").value.trim();
+  const topic = $("topic").value.trim();
+  const type = $("examType").value;
+
+  if (!subject || !topic) {
+    alert("Enter both subject and topic.");
+    return;
+  }
+
+  openPage("chat");
+  $("question").value =
+    "Help me prepare for my engineering exam.\nSubject: " +
+    subject + "\nTopic: " + topic + "\nRequired: " + type +
+    ". Use simple English and exam-ready formatting.";
+
+  $("askBtn").click();
+});
+
+/* CODING ASSISTANT */
+$("codingBtn").addEventListener("click", () => {
+  const language = $("codingLanguage").value.trim();
+  const problem = $("codingQuestion").value.trim();
+
+  if (!language || !problem) {
+    alert("Enter the programming language and problem.");
+    return;
+  }
+
+  openPage("chat");
+  $("question").value =
+    "Act as a beginner-friendly coding tutor. Language: " +
+    language + ". Explain and solve this problem step by step:\n" + problem;
+
+  $("askBtn").click();
+});
 </script>
 
 <script src="./library.js"></script>
 <script type="module" src="./ai.js"></script>
-</body>
-</html>
-  // NAVIGATION
-  document.querySelectorAll(".nav-btn").forEach(button => {
-    button.addEventListener("click", () => {
-      document.querySelectorAll(".nav-btn").forEach(b =>
-        b.classList.remove("active")
-      );
 
-      document.querySelectorAll(".page").forEach(page =>
-        page.classList.remove("active")
-      );
-
-      button.classList.add("active");
-
-      const target = $(button.dataset.page);
-      if (target) target.classList.add("active");
-
-      $("mainSidebar").classList.remove("open");
-      $("sidebarOverlay").classList.remove("show");
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(error => {
+      console.log("Service worker registration failed:", error);
     });
   });
+}
+</script>
 
-  function openPage(pageName) {
-    const button = document.querySelector(
-      '.nav-btn[data-page="' + pageName + '"]'
-    );
-
-    if (button) button.click();
-  }
-
-  // MOBILE SIDEBAR
-  $("sidebarToggle").addEventListener("click", () => {
-    $("mainSidebar").classList.toggle("open");
-    $("sidebarOverlay").classList.toggle("show");
-  });
-
-  $("sidebarOverlay").addEventListener("click", () => {
-    $("mainSidebar").classList.remove("open");
-    $("sidebarOverlay").classList.remove("show");
-  });
-
-  // DARK MODE
-  $("themeBtn").addEventListener("click", () => {
-    document.body.classList.toggle("dark");
-  });
-
-  // EXAM PREPARATION
-  $("examBtn").addEventListener("click", () => {
-    const subject = $("subject").value.trim();
-    const topic = $("topic").value.trim();
-    const type = $("examType").value;
-
-    if (!subject || !topic) {
-      alert("Enter subject and topic first.");
-      return;
-    }
-
-    $("question").value =
-      "Prepare " + type + " for engineering subject: " +
-      subject + ". Topic: " + topic +
-      ". Use simple English and exam-ready formatting.";
-
-    openPage("chat");
-    $("askBtn").click();
-  });
-
-  // CODING ASSISTANT
-  $("codeBtn").addEventListener("click", () => {
-    const language = $("language").value;
-    const question = $("codeQuestion").value.trim();
-
-    if (!question) {
-      alert("Enter your coding question first.");
-      return;
-    }
-
-    $("question").value =
-      "Act as a beginner-friendly " + language +
-      " programming tutor. Explain and solve this problem: " +
-      question;
-
-    openPage("chat");
-    $("askBtn").click();
-  });
-
-  // STUDY NOTES
-  const notesKey = "eranna_v10_notes";
-
-  $("saveNotesBtn").addEventListener("click", () => {
-    const title = $("notesTitle").value.trim();
-    const content = $("notesText").value.trim();
-
-    if (!title || !content) {
-      alert("Enter a title and your notes.");
-      return;
-    }
-
-    let notes;
-
-    try {
-      notes = JSON.parse(localStorage.getItem(notesKey) || "[]");
-      if (!Array.isArray(notes)) notes = [];
-    } catch {
-      notes = [];
-    }
-
-    notes.push({ title, content });
-    localStorage.setItem(notesKey, JSON.stringify(notes));
-
-    $("notesStatus").textContent = "Notes saved successfully.";
-  });
-
-  $("loadNotesBtn").addEventListener("click", () => {
-    let notes;
-
-    try {
-      notes = JSON.parse(localStorage.getItem(notesKey) || "[]");
-      if (!Array.isArray(notes)) notes = [];
-    } catch {
-      notes = [];
-    }
-
-    if (!notes.length) {
-      $("notesStatus").textContent = "No saved notes found.";
-      return;
-    }
-
-    const latest = notes[notes.length - 1];
-
-    $("notesTitle").value = latest.title;
-    $("notesText").value = latest.content;
-    $("notesStatus").textContent = "Latest notes loaded.";
-  });
-
-  $("deleteNotesBtn").addEventListener("click", () => {
-    if (!confirm("Delete all saved notes?")) return;
-
-    localStorage.removeItem(notesKey);
-    $("notesTitle").value = "";
-    $("notesText").value = "";
-    $("notesStatus").textContent = "All saved notes deleted.";
-  });
-
-  // ENGINEERING CALCULATOR
-  $("calcBtn").addEventListener("click", () => {
-    const expression = $("calcInput").value.trim();
-
-    if (!expression || !/^[0-9+\-*/().%\s]+$/.test(expression)) {
-      $("calcResult").textContent =
-        "Enter a valid arithmetic expression.";
-      return;
-    }
-
-    try {
-      const result = Function(
-        '"use strict"; return (' + expression + ')'
-      )();
-
-      $("calcResult").textContent =
-        Number.isFinite(result)
-          ? "Answer: " + result
-          : "Invalid calculation.";
-    } catch {
-      $("calcResult").textContent = "Invalid expression.";
-    }
-  });
-
-  // AI PDF SUMMARY
-  $("summarizePdfBtn").addEventListener("click", () => {
-    const pdfText = $("pdfResult").textContent.trim();
-
-    if (
-      !pdfText ||
-      pdfText === "Extracted PDF text will appear here." ||
-      pdfText === "Reading PDF..." ||
-      pdfText === "No readable text found."
-    ) {
-      alert("Please read a PDF first.");
-      return;
-    }
-
-    $("question").value =
-      "Summarize the following PDF for an engineering student. " +
-      "Give a short summary, important points, key definitions, " +
-      "important formulas and exam revision notes. Use simple English.\n\n" +
-      pdfText;
-
-    openPage("chat");
-    $("askBtn").click();
-  });
-
-  // PDF READER
-  $("readPdfBtn").addEventListener("click", async () => {
-    const file = $("pdfFile").files[0];
-
-    if (!file) {
-      alert("Select a PDF file first.");
-      return;
-    }
-
-    $("pdfResult").textContent = "Reading PDF...";
-
-    try {
-      const pdfjs = await import(
-        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs"
-      );
-
-      pdfjs.GlobalWorkerOptions.workerSrc =
-        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs";
-
-      const buffer = await file.arrayBuffer();
-      const pdf = await pdfjs.getDocument({ data: buffer }).promise;
-
-      let text = "";
-
-      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
-        const page = await pdf.getPage(pageNumber);
-        const content = await page.getTextContent();
-
-        text += content.items.map(item
+</body>
+</html>
