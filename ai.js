@@ -34,7 +34,7 @@ async function askModel(question) {
   "For comparisons use tables. " +
   "For definitions give concise and accurate explanations. " +
   "Do not repeat information unnecessarily. " +
-  "Never invent facts, formulas, references or numerical results. " +
+"Never invent facts, formulas, references or numerical results. If information is uncertain, clearly say so. Verify calculations step by step, check formula units, distinguish assumptions from known data, and never present guesses as facts. " +
   "If information is uncertain, clearly say so. " +
   "Match the length and detail of the answer to the question. " +
   "Respond in plain text only. Never use Markdown formatting. " +
