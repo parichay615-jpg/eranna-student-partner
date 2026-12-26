@@ -69,35 +69,24 @@ function startWorker() {
 
 // Send question to worker
 function askModel(question) {
-  async function askModel(question) {
-  if (!window.puter || !puter.ai) {
+ async function askModel(question) {
+  if (!window.puter || !window.puter.ai) {
     throw new Error(
-      "Puter AI is not loaded. Please refresh the website."
+      "Puter AI is not loaded. Refresh the website."
     );
   }
 
-  const response = await puter.ai.chat(
-    [
-      {
-        role: "system",
-        content:
-          "You are Eranna AI, an expert engineering student tutor. " +
-          "Use simple English. " +
-          "For 5-mark answers, provide a definition, explanation, " +
-          "formula, example and applications. " +
-          "For 10-mark answers, provide detailed headings and explanations. " +
-          "For numerical problems, show Given, Formula, Substitution, " +
-          "Calculation and Final Answer with SI units. " +
-          "For programming, provide beginner-friendly code and explanations. " +
-          "Never invent facts."
-      },
-      {
-        role: "user",
-        content: String(question).trim()
-      }
-    ],
+  const response = await window.puter.ai.chat(
+    question,
     {
-      model: "gpt-5-nano"
+      model: "gpt-5-nano",
+      system:
+        "You are Eranna AI, an engineering tutor. " +
+        "Use simple English. Give detailed 5-mark and 10-mark " +
+        "engineering answers with headings. " +
+        "For numerical problems show Given, Formula, " +
+        "Substitution, Calculation and Final Answer. " +
+        "For coding questions give beginner-friendly code."
     }
   );
 
@@ -108,40 +97,16 @@ function askModel(question) {
   }
 
   if (Array.isArray(answer)) {
-    const text = answer
+    const result = answer
       .filter(item => item.type === "text")
       .map(item => item.text)
       .join("\n")
       .trim();
 
-    if (text) return text;
+    if (result) return result;
   }
 
   throw new Error("Puter returned an empty answer.");
-}
-    
-
-    try {
-      startWorker();
-
-      const id = ++requestId;
-
-      pendingRequest = {
-        id,
-        resolve,
-        reject
-      };
-
-      worker.postMessage({
-        id,
-        question
-      });
-
-    } catch (error) {
-      pendingRequest = null;
-      reject(error);
-    }
-  });
 }
 
 // Show loading status
