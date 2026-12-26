@@ -148,20 +148,28 @@ function loadChatHistory() {
 
 function addMessage(message, sender) {
   const box = $("chatMessages");
-
   if (!box) return;
 
-  const element = document.createElement("div");
+  let cleanMessage = String(message);
 
+  if (sender === "bot") {
+    cleanMessage = cleanMessage
+      .replace(/^#{1,6}\s*/gm, "")
+      .replace(/\*\*(.*?)\*\*/g, "$1")
+      .replace(/__(.*?)__/g, "$1")
+      .replace(/(?<!\*)\*([^*\n]+)\*(?!\*)/g, "$1")
+      .replace(/(?<!_)_([^_\n]+)_(?!_)/g, "$1")
+      .replace(/`{1,3}/g, "")
+      .replace(/^\s*[-*+]\s+/gm, "• ");
+  }
+
+  const element = document.createElement("div");
   element.className = "message " + sender;
-  element.textContent = message;
+  element.textContent = cleanMessage;
 
   box.appendChild(element);
   box.scrollTop = box.scrollHeight;
-
-  saveChatHistory();
 }
-
 // ==========================================
 // STATUS MESSAGE
 // ==========================================
