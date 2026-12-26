@@ -120,7 +120,11 @@ document.addEventListener("DOMContentLoaded", function () {
     );
 
     diagrams.forEach(function (diagram) {
-      const content = diagram.textContent.toLowerCase();
+   const heading = diagram.previousElementSibling
+  ? diagram.previousElementSibling.textContent
+  : "";
+
+const content = (heading + " " + diagram.textContent).toLowerCase();
 
       const matchesSearch = content.includes(searchText);
 
