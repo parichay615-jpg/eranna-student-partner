@@ -49,7 +49,12 @@ async function askModel(question) {
   const answer = response?.message?.content;
 
   if (typeof answer === "string" && answer.trim()) {
-    return answer.trim();
+   return answer.trim()
+  .replace(/#{1,6}\s*/g, "")
+  .replace(/\*\*/g, "")
+  .replace(/\*/g, "")
+  .replace(/__/g, "")
+  .replace(/`/g, "");
   }
 
   throw new Error("Puter returned an empty answer.");
