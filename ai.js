@@ -39,6 +39,27 @@ async function askModel(question) {
   throw new Error("Puter returned an empty answer.");
 }
 
+const CHAT_STORAGE_KEY = "eranna_v11_chat_history";
+
+function saveChatHistory() {
+  const box = $("chatMessages");
+  if (!box) return;
+
+  const messages = Array.from(
+    box.querySelectorAll(".message")
+  )
+    .filter(element => element.id !== "aiStatus")
+    .map(element => ({
+      text: element.textContent,
+      sender: element.classList.contains("user") ? "user" : "bot"
+    }));
+
+  localStorage.setItem(
+    CHAT_STORAGE_KEY,
+    JSON.stringify(messages)
+  );
+}
+
 function addMessage(message, sender) {
   const box = $("chatMessages");
   if (!box) return;
@@ -49,69 +70,37 @@ function addMessage(message, sender) {
 
   box.appendChild(element);
   box.scrollTop = box.scrollHeight;
+
+  saveChatHistory();
 }
 
-function showStatus(message) {
+function loadChatHistory() {
   const box = $("chatMessages");
   if (!box) return;
 
-  let status = $("aiStatus");
-
-  if (!status) {
-    status = document.createElement("div");
-    status.id = "aiStatus";
-    status.className = "message bot";
-    box.appendChild(status);
-  }
-
-  status.textContent = message;
-  status.style.display = message ? "block" : "none";
-  box.scrollTop = box.scrollHeight;
-}
-
-async function sendQuestion() {
-  const input = $("question");
-  const button = $("askBtn");
-
-  if (!input || !button || isGenerating) return;
-
-  const question = input.value.trim();
-
-  if (!question) {
-    alert("Please enter your question.");
-    return;
-  }
-
-  isGenerating = true;
-
-  // Clear input and show question in chat
-  input.value = "";
-  addMessage(question, "user");
-
-  button.disabled = true;
-  button.textContent = "Thinking...";
-  showStatus("Connecting to Eranna AI...");
-
   try {
-    showStatus("Generating your answer...");
-
-    const answer = await askModel(question);
-
-    showStatus("");
-    addMessage(answer, "bot");
-
-  } catch (error) {
-    showStatus("");
-    addMessage(
-      "AI Error: " + (error.message || "Please try again."),
-      "bot"
+    const messages = JSON.parse(
+      localStorage.getItem(CHAT_STORAGE_KEY) || "[]"
     );
 
-  } finally {
-    isGenerating = false;
-    button.disabled = false;
-    button.textContent = "Ask AI";
-    showStatus("");
+    if (!Array.isArray(messages)) return;
+
+    messages.forEach(message => {
+      if (
+        typeof message.text === "string" &&
+        ["user", "bot"].includes(message.sender)
+      ) {
+        const element = document.createElement("div");
+        element.className = "message " + message.sender;
+        element.textContent = message.text;
+        box.appendChild(element);
+      }
+    });
+
+    box.scrollTop = box.scrollHeight;
+
+  } catch (error) {
+    console.error("Chat history loading failed:", error);
   }
 }
 
