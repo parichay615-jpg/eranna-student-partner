@@ -69,10 +69,56 @@ function startWorker() {
 
 // Send question to worker
 function askModel(question) {
-  return new Promise((resolve, reject) => {
-    if (pendingRequest) {
-      reject(new Error("Please wait for the current answer."));
-      return;
+  async function askModel(question) {
+  if (!window.puter || !puter.ai) {
+    throw new Error(
+      "Puter AI is not loaded. Please refresh the website."
+    );
+  }
+
+  const response = await puter.ai.chat(
+    [
+      {
+        role: "system",
+        content:
+          "You are Eranna AI, an expert engineering student tutor. " +
+          "Use simple English. " +
+          "For 5-mark answers, provide a definition, explanation, " +
+          "formula, example and applications. " +
+          "For 10-mark answers, provide detailed headings and explanations. " +
+          "For numerical problems, show Given, Formula, Substitution, " +
+          "Calculation and Final Answer with SI units. " +
+          "For programming, provide beginner-friendly code and explanations. " +
+          "Never invent facts."
+      },
+      {
+        role: "user",
+        content: String(question).trim()
+      }
+    ],
+    {
+      model: "gpt-5-nano"
+    }
+  );
+
+  const answer = response?.message?.content;
+
+  if (typeof answer === "string" && answer.trim()) {
+    return answer.trim();
+  }
+
+  if (Array.isArray(answer)) {
+    const text = answer
+      .filter(item => item.type === "text")
+      .map(item => item.text)
+      .join("\n")
+      .trim();
+
+    if (text) return text;
+  }
+
+  throw new Error("Puter returned an empty answer.");
+}
     }
 
     try {
