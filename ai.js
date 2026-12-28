@@ -84,7 +84,14 @@ DIAGRAM QUALITY AND LAYOUT:
 - Keep diagrams simple enough to reproduce in university examinations.
 - Check label placement before generating the final SVG.
 - Do not sacrifice technical accuracy for appearance.
--
+- Keep every label completely inside the SVG viewBox.
+- Reserve extra space on the left and right for labels.
+- Never place arrows through text.
+- Do not let labels touch the SVG boundary.
+- Use shorter labels when space is limited.
+- Increase the SVG viewBox dimensions when necessary.
+- Keep component labels separate from the component shapes.
+- Check that no text is clipped at any edge.
 
 FORMATTING:
 - Use simple readable text.
