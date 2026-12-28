@@ -31,7 +31,7 @@ async function loadLocalAI() {
       MODEL_NAME,
       {
         dtype: "q4f16",
-        device: "wasm"
+        device: "webgpu"
       }
     );
 
@@ -302,39 +302,45 @@ function addMessage(message, sender) {
 }
 /* CONNECT TO AI MODEL */
 
-async function askModel(question) {
-  const generator = await loadLocalAI();
+async function loadLocalAI() {
+  if (localAI) return localAI;
 
-  const messages = [
-    {
-      role: "system",
-      content: SYSTEM_PROMPT
-    },
-    {
-      role: "user",
-      content: question
+  if (modelLoading) {
+    throw new Error("AI model is already loading. Please wait.");
+  }
+
+  modelLoading = true;
+
+  try {
+    const { pipeline } = await import(TRANSFORMERS_URL);
+
+    try {
+      localAI = await pipeline(
+        "text-generation",
+        MODEL_NAME,
+        {
+          dtype: "q4f16",
+          device: "webgpu"
+        }
+      );
+    } catch (gpuError) {
+      console.warn("WebGPU unavailable. Trying WASM.", gpuError);
+
+      localAI = await pipeline(
+        "text-generation",
+        MODEL_NAME,
+        {
+          dtype: "q4f16",
+          device: "wasm"
+        }
+      );
     }
-  ];
 
-  const result = await generator(messages, {
-    max_new_tokens: 512,
-    do_sample: false
-  });
-
-  const generated = result?.[0]?.generated_text;
-
-  if (Array.isArray(generated)) {
-    const lastMessage = generated[generated.length - 1];
-    return lastMessage?.content || "I couldn't generate an answer.";
+    return localAI;
+  } finally {
+    modelLoading = false;
   }
-
-  if (typeof generated === "string" && generated.trim()) {
-    return generated;
-  }
-
-  throw new Error("The local AI returned an empty answer.");
 }
-
 /* ASK AI */
 
 async function handleAsk() {
