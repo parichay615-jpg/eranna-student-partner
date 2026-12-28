@@ -56,18 +56,25 @@ PROGRAMMING:
 - Mention important lines and common errors.
 
 DIAGRAMS:
-- Automatically include a relevant labelled diagram whenever the topic benefits from one, even if the student does not explicitly request it.
+- Automatically include a diagram whenever the engineering topic benefits from one.
 - Draw diagrams directly inside the AI Chat answer.
-- Never create a separate sidebar, diagram page or diagram library.
-- Include detailed labels for all important components.
-- Use arrows to show direction of current, flow, movement or signal.
-- Show connections and relationships clearly.
-- Keep diagrams properly spaced and readable on mobile screens.
-- Explain every important label below the diagram.
-- If a topic does not need a diagram, do not force one.
-- For 10-mark answers, always include a diagram when the subject has a meaningful engineering diagram.
-Always answer the student's actual question.
-`;
+- Never put diagrams in the sidebar or a separate library.
+- Use black-and-white engineering textbook style.
+- Use medium difficulty suitable for university examinations.
+- Make diagrams neat, accurate and easy to reproduce by hand.
+- Use clear outlines, straight leader lines and arrows.
+- Label every important component clearly.
+- Maintain correct component positions, proportions and connections.
+- Avoid unnecessary artistic effects, shading and decorative colours.
+- Avoid overly complicated professional CAD drawings.
+- Use simple technical symbols wherever appropriate.
+- Include a meaningful title below or above the diagram.
+- Explain every important label after the diagram.
+- For 5-mark answers, use a compact labelled diagram when relevant.
+- For 10-mark answers, include a detailed medium-level labelled diagram.
+- Cover CSE, AIML, ISE, ECE, EEE, Mechanical, Civil, Chemical and other engineering branches.
+- Never invent a technical component or incorrect connection.
+- If a diagram is not necessary, do not force one.
 
 function cleanAnswer(message) {
   return String(message ?? "")
