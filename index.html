@@ -3,81 +3,84 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#101827">
-<meta name="description" content="Eranna AI - Your intelligent engineering student partner.">
-<title>Eranna AI | Engineering Student Partner</title>
-
+<title>Eranna AI V15 | Engineering Student Partner</title>
+<meta name="theme-color" content="#0b0b18">
+<meta name="description" content="Eranna AI - Your Engineering Student Partner">
 <link rel="manifest" href="./manifest.json">
-<link rel="stylesheet" href="./style.css">
-
-<script src="https://js.puter.com/v2/"></script>
 
 <style>
 :root {
-  --bg: #f5f7fb;
-  --surface: #ffffff;
-  --surface-soft: #f1f5f9;
-  --text: #172033;
-  --muted: #718096;
-  --border: #e2e8f0;
-  --primary: #2563eb;
-  --primary-hover: #1d4ed8;
-  --sidebar: #101827;
-  --sidebar-hover: #263b5b;
-  --shadow: 0 8px 28px rgba(15,23,42,.06);
+  --bg: #0b0b18;
+  --sidebar: #101020;
+  --panel: #151528;
+  --panel2: #1b1b33;
+  --text: #f5f3ff;
+  --muted: #9998b5;
+  --border: #292844;
+  --purple: #8b5cf6;
+  --blue: #6366f1;
+  --input: #101022;
+  --user: #34245e;
+  --bot: #19192e;
 }
 
 * {
   box-sizing: border-box;
 }
 
-html {
-  scroll-behavior: smooth;
-}
-
 body {
   margin: 0;
-  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  font-family: Inter, Arial, sans-serif;
   background: var(--bg);
   color: var(--text);
   min-height: 100vh;
+  transition: background .25s, color .25s;
 }
 
-button, input, textarea, select {
-  font: inherit;
+body.light {
+  --bg: #f5f5fb;
+  --sidebar: #ffffff;
+  --panel: #ffffff;
+  --panel2: #f0effa;
+  --text: #19172c;
+  --muted: #77758e;
+  --border: #e4e1f0;
+  --input: #ffffff;
+  --user: #e9e0ff;
+  --bot: #f2f1f8;
 }
 
 button {
+  font-family: inherit;
   cursor: pointer;
-  transition: .2s ease;
 }
 
 .app {
-  display: flex;
   min-height: 100vh;
 }
 
-/* SIDEBAR */
-
 .sidebar {
-  width: 270px;
-  flex-shrink: 0;
+  width: 265px;
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 20;
   background: var(--sidebar);
-  color: white;
+  border-right: 1px solid var(--border);
   padding: 22px 15px;
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  overflow-y: auto;
+  transition: transform .25s;
 }
 
 .brand {
   display: flex;
   align-items: center;
   gap: 11px;
-  font-size: 23px;
-  font-weight: 750;
-  letter-spacing: -.7px;
-  padding: 10px 9px 28px;
+  font-size: 21px;
+  font-weight: 800;
+  margin: 5px 8px 30px;
+  letter-spacing: -.5px;
 }
 
 .brand-icon {
@@ -86,112 +89,92 @@ button {
   display: grid;
   place-items: center;
   border-radius: 12px;
-  background: linear-gradient(135deg,#2563eb,#7c3aed);
-  font-size: 21px;
+  background: linear-gradient(135deg, #8b5cf6, #4f46e5);
+  color: white;
+  font-size: 22px;
+  box-shadow: 0 5px 22px #7650e855;
 }
 
 .sidebar-label {
-  color: #8493aa;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 1.4px;
-  padding: 8px 11px;
-  text-transform: uppercase;
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 1.8px;
+  font-weight: bold;
+  margin: 12px 10px;
 }
 
 .nav-btn {
   width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 13px;
-  margin: 3px 0;
-  border: 0;
-  border-radius: 10px;
+  border: 1px solid transparent;
   background: transparent;
-  color: #cbd5e1;
+  color: var(--muted);
+  padding: 12px 13px;
+  border-radius: 11px;
   text-align: left;
   font-size: 14px;
+  margin: 3px 0;
+  transition: .2s;
 }
 
-.nav-btn:hover,
+.nav-btn:hover {
+  background: var(--panel2);
+  color: var(--text);
+}
+
 .nav-btn.active {
-  background: var(--sidebar-hover);
-  color: white;
+  background: linear-gradient(100deg, #713eea33, #5550d522);
+  border-color: #8b5cf644;
+  color: var(--text);
 }
 
-.nav-icon {
-  width: 21px;
-  text-align: center;
-  font-size: 17px;
-}
-
-.sidebar-divider {
-  border: 0;
-  border-top: 1px solid #334155;
-  margin: 20px 4px;
-}
-
-#chatHistoryList {
-  font-size: 13px;
-  color: #aab8ca;
-  overflow-wrap: anywhere;
-}
-
-.small-note {
+.sidebar-footer {
   margin-top: auto;
-  padding: 20px 10px 5px;
-  color: #91a0b6;
-  font-size: 12px;
-  line-height: 1.8;
+  padding: 15px 10px 5px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.7;
 }
-
-/* MAIN LAYOUT */
 
 .main {
-  flex: 1;
-  min-width: 0;
-  padding: 24px 34px;
+  margin-left: 265px;
+  min-height: 100vh;
+  padding: 22px 34px;
 }
 
 .topbar {
-  max-width: 1120px;
-  margin: 0 auto 27px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 12px;
+  margin-bottom: 25px;
 }
 
-.topbar-left {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-}
-
-.topbar h2 {
-  font-size: 21px;
-  margin: 0;
-  letter-spacing: -.5px;
-}
-
-.topbar-subtitle {
-  color: var(--muted);
-  font-size: 12px;
-  margin-top: 3px;
+.topbar-title {
+  font-size: 19px;
+  font-weight: 700;
 }
 
 .top-actions {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  gap: 9px;
+}
+
+.icon-btn {
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+  border-radius: 11px;
+  padding: 10px 13px;
+  font-size: 17px;
+}
+
+.menu-button {
+  display: none;
 }
 
 .page {
   display: none;
-  max-width: 1050px;
-  margin: auto;
-  animation: appear .2s ease;
+  animation: appear .25s ease;
 }
 
 .page.active {
@@ -199,790 +182,884 @@ button {
 }
 
 @keyframes appear {
-  from { opacity: 0; transform: translateY(5px); }
+  from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* CARDS */
-
 .panel {
-  background: var(--surface);
+  background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 17px;
-  padding: 25px;
-  margin-bottom: 19px;
-  box-shadow: var(--shadow);
+  border-radius: 18px;
+  padding: 22px;
+  margin-bottom: 18px;
 }
 
 .panel h2 {
-  margin: 0 0 9px;
-  font-size: 22px;
-  letter-spacing: -.5px;
-}
-
-.panel h3 {
   margin-top: 0;
+  font-size: 21px;
 }
 
 .muted {
   color: var(--muted);
-  font-size: 14px;
   line-height: 1.6;
 }
 
-.section-heading {
-  margin-bottom: 20px;
+.chat-layout {
+  max-width: 950px;
+  margin: 0 auto;
 }
 
-.section-heading p {
-  margin-bottom: 0;
+.welcome {
+  text-align: center;
+  padding: 28px 10px 20px;
 }
 
-/* FORMS */
-
-label {
-  display: block;
-  margin: 13px 0 5px;
-  font-size: 13px;
-  font-weight: 650;
-  color: var(--text);
-}
-
-input,
-textarea,
-select {
-  width: 100%;
-  padding: 13px 14px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  margin: 7px 0 13px;
-  background: var(--surface);
-  color: var(--text);
-  outline: none;
-  font-size: 14px;
-  transition: border .2s, box-shadow .2s;
-}
-
-input:focus,
-textarea:focus,
-select:focus {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(37,99,235,.10);
-}
-
-textarea {
-  min-height: 115px;
-  resize: vertical;
-  line-height: 1.6;
-}
-
-input::placeholder,
-textarea::placeholder {
-  color: #94a3b8;
-}
-
-/* BUTTONS */
-
-button {
-  border: 0;
-  border-radius: 10px;
-  padding: 11px 16px;
-  font-size: 13px;
-  font-weight: 650;
-}
-
-button:hover {
-  transform: translateY(-1px);
-}
-
-button:disabled {
-  opacity: .6;
-  cursor: not-allowed;
-  transform: none;
-}
-
-.primary {
-  background: var(--primary);
-  color: white;
-}
-
-.primary:hover {
-  background: var(--primary-hover);
-}
-
-.secondary {
-  background: var(--surface-soft);
-  color: var(--text);
-}
-
-.secondary:hover {
-  background: #e2e8f0;
-}
-
-.danger {
-  background: #fee2e2;
-  color: #b91c1c;
-}
-
-.button-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-/* CHAT */
-
-.chat-panel {
-  padding: 24px;
-}
-
-.chat-heading {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 19px;
-}
-
-.ai-avatar {
-  width: 44px;
-  height: 44px;
-  border-radius: 14px;
+.welcome-logo {
+  width: 65px;
+  height: 65px;
+  margin: 0 auto 16px;
+  border-radius: 21px;
   display: grid;
   place-items: center;
-  color: white;
-  font-size: 21px;
-  background: linear-gradient(135deg,#2563eb,#7c3aed);
-  flex-shrink: 0;
+  font-size: 34px;
+  background: linear-gradient(135deg, #8b5cf6, #4f46e5);
+  box-shadow: 0 8px 35px #8050ff44;
 }
 
-.chat-heading h2 {
-  margin: 0;
-  font-size: 20px;
+.welcome h2 {
+  font-size: clamp(24px, 4vw, 34px);
+  margin: 10px 0;
 }
 
-.chat-heading p {
-  margin: 4px 0 0;
+.gradient-text {
+  background: linear-gradient(90deg, #a78bfa, #818cf8, #c084fc);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
 }
 
 #chatMessages {
-  min-height: 330px;
-  max-height: 58vh;
+  min-height: 280px;
+  max-height: 55vh;
   overflow-y: auto;
-  padding: 15px;
-  border: 1px solid var(--border);
-  background: var(--surface-soft);
-  border-radius: 14px;
-  margin-bottom: 15px;
+  padding: 5px 2px;
 }
 
 .message {
-  padding: 14px 16px;
+  padding: 15px 18px;
+  border-radius: 15px;
   margin: 12px 0;
-  border-radius: 13px;
+  line-height: 1.7;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  line-height: 1.75;
   font-size: 14px;
 }
 
 .message.user {
-  background: #dbeafe;
-  color: #172554;
-  margin-left: 10%;
-  border-bottom-right-radius: 4px;
+  background: var(--user);
+  border: 1px solid #8b5cf633;
+  margin-left: 9%;
 }
 
 .message.bot {
-  background: var(--surface);
+  background: var(--bot);
   border: 1px solid var(--border);
-  margin-right: 5%;
-  border-bottom-left-radius: 4px;
+  margin-right: 4%;
 }
 
-.chat-input-row {
-  display: flex;
-  gap: 10px;
-  align-items: stretch;
+.chat-composer {
+  background: var(--input);
+  border: 1px solid var(--border);
+  border-radius: 17px;
+  padding: 12px;
+  box-shadow: 0 10px 35px #00000012;
 }
 
-.chat-input-row textarea {
-  flex: 1;
+#question {
+  width: 100%;
   min-height: 65px;
-  margin: 0;
+  max-height: 180px;
+  resize: vertical;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  padding: 9px;
+  font-size: 15px;
+  font-family: inherit;
 }
 
-.chat-actions {
+#question::placeholder {
+  color: var(--muted);
+}
+
+.composer-actions {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 12px;
 }
 
-.chat-tip {
+.composer-tools {
+  display: flex;
+  gap: 7px;
+}
+
+.primary {
+  border: none;
+  color: white;
+  background: linear-gradient(120deg, #8b5cf6, #5b55e7);
+  border-radius: 11px;
+  padding: 11px 19px;
+  font-weight: 700;
+  box-shadow: 0 5px 18px #8050ff44;
+  transition: .2s;
+}
+
+.primary:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.12);
+}
+
+.primary:disabled {
+  opacity: .6;
+  cursor: wait;
+  transform: none;
+}
+
+.secondary {
+  border: 1px solid var(--border);
+  background: var(--panel2);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 10px 13px;
+}
+
+.chat-hint {
+  text-align: center;
   color: var(--muted);
   font-size: 11px;
-  margin-top: 13px;
+  margin-top: 14px;
 }
 
-/* RESULTS AND FORMULAS */
-
-.result,
-.diagram-box {
-  padding: 16px;
-  margin-top: 13px;
-  border-radius: 12px;
-  background: var(--surface-soft);
-  border: 1px solid var(--border);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  line-height: 1.6;
-}
-
-.formula-card {
-  padding: 17px;
-  margin: 11px 0;
-  background: var(--surface-soft);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-}
-
-.formula-card p {
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.formula-equation {
-  font-size: 20px;
-  font-weight: 750;
-  color: var(--primary);
-  margin-top: 10px;
-}
-
-.converter-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-}
-
-/* MOBILE SIDEBAR */
-
-#sidebarOverlay {
-  display: none;
-}
-
-.menu-btn {
-  display: none;
-}
-
-body.dark {
-  --bg: #0b1220;
-  --surface: #172235;
-  --surface-soft: #202e43;
-  --text: #e5e7eb;
-  --muted: #a5b4c7;
-  --border: #334155;
-  --primary: #3b82f6;
-  --primary-hover: #2563eb;
-}
-
-body.dark .message.user {
-  background: #1e40af;
-  color: white;
-}
-
-body.dark .message.bot {
-  background: #202e43;
-  border-color: #334155;
-}
-
-body.dark .secondary {
-  background: #334155;
-  color: white;
-}
-
-body.dark .secondary:hover {
-  background: #475569;
-}
-
-body.dark .danger {
-  background: #7f1d1d;
-  color: #fecaca;
-}
-
-body.dark .formula-equation {
-  color: #93c5fd;
-}
-
-body.dark label {
-  color: var(--text);
-}
-
-body.dark .sidebar {
-  background: #080f1c;
-}
-
-@media (max-width: 850px) {
-  .main {
-    padding: 18px;
-  }
-
+@media(max-width: 760px) {
   .sidebar {
-    position: fixed;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 1001;
     transform: translateX(-105%);
-    transition: transform .25s ease;
-    overflow-y: auto;
+    box-shadow: 15px 0 40px #00000055;
   }
 
   .sidebar.open {
     transform: translateX(0);
   }
 
-  .menu-btn {
+  .main {
+    margin-left: 0;
+    padding: 14px;
+  }
+
+  .menu-button {
     display: inline-block;
   }
 
-  #sidebarOverlay.show {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: 1000;
-    background: rgba(0,0,0,.55);
+  .topbar {
+    margin-bottom: 16px;
   }
-}
 
-@media (max-width: 560px) {
-  .main {
-    padding: 12px;
+  .welcome {
+    padding-top: 18px;
   }
 
   .panel {
-    padding: 17px;
-    border-radius: 13px;
-  }
-
-  .topbar {
-    margin-bottom: 17px;
-  }
-
-  .topbar h2 {
-    font-size: 18px;
-  }
-
-  .converter-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .chat-panel {
-    padding: 13px;
-  }
-
-  #chatMessages {
-    min-height: 280px;
-  }
-
-  .chat-input-row {
-    flex-direction: column;
+    padding: 15px;
   }
 
   .message.user {
-    margin-left: 4%;
+    margin-left: 3%;
   }
 
   .message.bot {
-    margin-right: 2%;
+    margin-right: 1%;
+  }
+
+  .composer-actions {
+    align-items: stretch;
   }
 }
 </style>
 </head>
 
 <body>
+
 <div class="app">
 
-<!-- SIDEBAR -->
 <aside class="sidebar" id="mainSidebar">
 
   <div class="brand">
-    <span class="brand-icon">✦</span>
+    <div class="brand-icon">✦</div>
     <span>Eranna AI</span>
   </div>
 
-  <div class="sidebar-label">Workspace</div>
+  <div class="sidebar-label">WORKSPACE</div>
 
-  <button class="nav-btn active" data-page="chat">
-    <span class="nav-icon">💬</span> AI Chat
-  </button>
+  <button class="nav-btn active" data-page="chat">✦ &nbsp; AI Chat</button>
+  <button class="nav-btn" data-page="exam">📚 &nbsp; Exam Preparation</button>
+  <button class="nav-btn" data-page="coding">💻 &nbsp; Coding Assistant</button>
 
-  <button class="nav-btn" data-page="exam">
-    <span class="nav-icon">📚</span> Exam Preparation
-  </button>
+  <div class="sidebar-label">STUDY TOOLS</div>
 
-  <button class="nav-btn" data-page="coding">
-    <span class="nav-icon">💻</span> Coding Assistant
-  </button>
+  <button class="nav-btn" data-page="pdf">📄 &nbsp; PDF Reader</button>
+  <button class="nav-btn" data-page="notes">📝 &nbsp; Study Notes</button>
+  <button class="nav-btn" data-page="calculator">🧮 &nbsp; Engineering Calculator</button>
+  <button class="nav-btn" data-page="formulas">📐 &nbsp; Formula Library</button>
 
-  <button class="nav-btn" data-page="pdf">
-    <span class="nav-icon">📄</span> PDF Reader
-  </button>
-
-  <button class="nav-btn" data-page="notes">
-    <span class="nav-icon">📝</span> Study Notes
-  </button>
-
-  <button class="nav-btn" data-page="calculator">
-    <span class="nav-icon">🧮</span> Engineering Calculator
-  </button>
-
-  <button class="nav-btn" data-page="formulas">
-    <span class="nav-icon">📖</span> Formula Library
-  </button>
-
-  <hr class="sidebar-divider">
-
-  <div class="sidebar-label">Recent Chats</div>
-  <div id="chatHistoryList"></div>
-
-  <div class="small-note">
-    ENGINEERING STUDENT AI<br>
-    Learn. Practice. Succeed.<br>
-    <span>Built for curious minds.</span>
+  <div class="sidebar-footer">
+    <strong>ERANNA AI V15</strong><br>
+    Your Engineering Student Partner<br>
+    Learn. Practice. Succeed.
   </div>
 
 </aside>
 
-<div id="sidebarOverlay"></div>
-
-<!-- MAIN -->
 <main class="main">
 
-  <header class="topbar">
-    <div class="topbar-left">
-      <button class="secondary menu-btn" id="sidebarToggle">☰</button>
-      <div>
-        <h2>Eranna AI</h2>
-        <div class="topbar-subtitle">Your Engineering Student Partner</div>
-      </div>
+<header class="topbar">
+  <div style="display:flex;align-items:center;gap:12px;">
+    <button class="icon-btn menu-button" id="sidebarToggle">☰</button>
+    <div class="topbar-title" id="pageTitle">AI Chat</div>
+  </div>
+
+  <div class="top-actions">
+    <button class="icon-btn" id="themeBtn" title="Switch theme">☀️</button>
+  </div>
+</header>
+
+<section id="chat" class="page active">
+
+  <div class="chat-layout">
+
+    <div class="welcome">
+      <div class="welcome-logo">✦</div>
+      <h2>Welcome to <span class="gradient-text">Eranna AI</span></h2>
+      <p class="muted">Your intelligent engineering study partner.</p>
+      <p class="muted">Ask questions. Understand concepts. Prepare for exams.</p>
     </div>
 
-    <div class="top-actions">
-      <button class="secondary" id="themeBtn" title="Toggle theme">🌙</button>
-    </div>
-  </header>
-
-  <!-- AI CHAT -->
-  <section id="chat" class="page active">
-    <div class="panel chat-panel">
-
-      <div class="chat-heading">
-        <div class="ai-avatar">✦</div>
-        <div>
-          <h2>AI Study Assistant</h2>
-          <p class="muted">Ask, learn, understand and improve.</p>
-        </div>
-      </div>
-
+    <div class="panel">
       <div id="chatMessages"></div>
 
-      <div class="chat-input-row">
+      <div class="chat-composer">
+
         <textarea
           id="question"
-          placeholder="Ask Eranna AI anything about engineering, mathematics, coding or science..."
+          placeholder="Message Eranna AI..."
+          rows="2"
         ></textarea>
+
+        <div class="composer-actions">
+
+          <div class="composer-tools">
+            <button class="secondary" id="voiceBtn">🎤 Speak</button>
+            <button class="secondary" id="clearBtn">Clear</button>
+          </div>
+
+          <button class="primary" id="askBtn">✦ Ask AI</button>
+
+        </div>
       </div>
 
-      <div class="chat-actions">
-        <button class="primary" id="askBtn">✦ Ask AI</button>
-        <button class="secondary" id="voiceBtn">🎤 Speak</button>
-        <button class="secondary" id="clearBtn">Clear Chat</button>
-      </div>
-
-      <div class="chat-tip">
-        Tip: Ask for step-by-step explanations, numerical solutions, programs and labelled diagrams.
+      <div class="chat-hint">
+        Eranna AI can make mistakes. Verify important academic information.
       </div>
 
     </div>
-  </section>
 
-  <!-- EXAM PREPARATION -->
-  <section id="exam" class="page">
-    <div class="panel">
+  </div>
 
-      <div class="section-heading">
-        <h2>📚 Exam Preparation</h2>
-        <p class="muted">Prepare exam-ready answers and revise important topics.</p>
+</section>
+<!-- EXAM PREPARATION -->
+<section id="exam" class="page">
+
+  <div class="panel">
+    <h2>📚 Exam Preparation</h2>
+    <p class="muted">Prepare simple, accurate and exam-ready answers.</p>
+
+    <label>Subject</label>
+    <input id="subject" placeholder="Example: Engineering Mathematics">
+
+    <label>Topic</label>
+    <input id="topic" placeholder="Enter your topic">
+
+    <label>Answer Type</label>
+    <select id="examType">
+      <option value="5-mark answer">5-mark answer</option>
+      <option value="10-mark answer">10-mark answer</option>
+      <option value="Important questions">Important questions</option>
+      <option value="Short answers">Short answers</option>
+      <option value="Detailed answers">Detailed answers</option>
+      <option value="MCQs with answers">MCQs with answers</option>
+      <option value="Quick revision notes">Quick revision notes</option>
+    </select>
+
+    <button class="primary" id="examBtn">Generate Exam Material</button>
+  </div>
+
+</section>
+
+
+<!-- CODING ASSISTANT -->
+<section id="coding" class="page">
+
+  <div class="panel">
+    <h2>💻 Coding Assistant</h2>
+    <p class="muted">Learn programming with beginner-friendly examples.</p>
+
+    <label>Programming Language</label>
+    <select id="language">
+      <option>Python</option>
+      <option>C</option>
+      <option>C++</option>
+      <option>Java</option>
+      <option>JavaScript</option>
+    </select>
+
+    <label>What do you want to learn?</label>
+    <textarea id="codingQuestion" placeholder="Example: Write a program to check prime numbers."></textarea>
+
+    <button class="primary" id="codingBtn">Generate Code</button>
+  </div>
+
+</section>
+
+
+<!-- PDF READER -->
+<section id="pdf" class="page">
+
+  <div class="panel">
+    <h2>📄 PDF Reader</h2>
+    <p class="muted">Upload your study PDF and extract its text.</p>
+
+    <input type="file" id="pdfFile" accept=".pdf,application/pdf">
+
+    <button class="primary" id="readPdfBtn">Extract PDF Text</button>
+
+    <button class="secondary" id="summarizePdfBtn">AI PDF Summary</button>
+
+    <div id="pdfStatus" class="muted"></div>
+
+    <h3>Extracted Content</h3>
+    <div id="pdfText" class="result-box"></div>
+  </div>
+
+</section>
+<!-- STUDY NOTES -->
+<section id="notes" class="page">
+
+  <div class="panel">
+    <h2>📝 Study Notes</h2>
+    <p class="muted">Create and manage your engineering study notes.</p>
+
+    <label>Note Title</label>
+    <input id="noteTitle" placeholder="Enter note title">
+
+    <label>Subject</label>
+    <select id="noteSubject">
+      <option>Engineering Mathematics</option>
+      <option>Engineering Physics</option>
+      <option>Engineering Chemistry</option>
+      <option>C Programming</option>
+      <option>Python</option>
+      <option>Basic Electrical Engineering</option>
+      <option>Mechanical Engineering</option>
+      <option>Electronics</option>
+      <option>Other</option>
+    </select>
+
+    <label>Note Content</label>
+    <textarea id="noteContent" rows="8" placeholder="Write your study notes here..."></textarea>
+
+    <button class="primary" id="saveNoteBtn">Save Note</button>
+    <button class="secondary" id="clearNoteBtn">Clear Fields</button>
+
+    <hr>
+
+    <h3>Saved Notes</h3>
+
+    <input id="noteSearch" placeholder="Search saved notes...">
+
+    <div id="notesList"></div>
+  </div>
+
+</section>
+
+
+<!-- ENGINEERING CALCULATOR -->
+<section id="calculator" class="page">
+
+  <div class="panel">
+    <h2>🧮 Engineering Calculator</h2>
+    <p class="muted">Calculate mathematical expressions.</p>
+
+    <label>Enter Expression</label>
+    <input
+      id="calcInput"
+      type="text"
+      placeholder="Example: (25+5)*2"
+    >
+
+    <button class="primary" id="calculateBtn">Calculate</button>
+    <button class="secondary" id="clearCalcBtn">Clear</button>
+
+    <h3>Result</h3>
+    <div id="calcResult" class="result-box">Your result will appear here.</div>
+
+    <hr>
+
+    <h3>Common Engineering Calculations</h3>
+    <p class="muted">
+      Use brackets and standard mathematical operators:
+      +, -, *, /, ^ and parentheses.
+    </p>
+
+  </div>
+
+</section>
+
+
+<!-- FORMULA LIBRARY -->
+<section id="formulas" class="page">
+
+  <div class="panel">
+    <h2>📐 Engineering Formula Library</h2>
+    <p class="muted">Find useful formulas for engineering subjects.</p>
+
+    <input
+      id="formulaSearch"
+      placeholder="Search formulas or subjects..."
+    >
+
+    <div id="formulaList">
+
+      <div class="formula-item">
+        <strong>Ohm's Law</strong>
+        <p>V = IR</p>
+        <small>Electrical Engineering</small>
       </div>
 
-      <label for="subject">Subject</label>
-      <input id="subject" placeholder="Example: Engineering Mathematics">
+      <div class="formula-item">
+        <strong>Electrical Power</strong>
+        <p>P = VI</p>
+        <small>Electrical Engineering</small>
+      </div>
 
-      <label for="topic">Topic</label>
-      <input id="topic" placeholder="Enter your topic">
+      <div class="formula-item">
+        <strong>Resistance in Series</strong>
+        <p>R = R₁ + R₂ + R₃</p>
+        <small>Electrical Engineering</small>
+      </div>
 
-      <label for="examType">Answer type</label>
-      <select id="examType">
-        <option>Important questions</option>
-        <option>Short 5-mark answers</option>
-        <option>Detailed 10-mark answers</option>
-        <option>MCQs</option>
-        <option>Quick revision notes</option>
-      </select>
+      <div class="formula-item">
+        <strong>Resistance in Parallel</strong>
+        <p>1/R = 1/R₁ + 1/R₂ + 1/R₃</p>
+        <small>Electrical Engineering</small>
+      </div>
 
-      <button class="primary" id="examBtn">Prepare for Exam →</button>
+      <div class="formula-item">
+        <strong>Newton's Second Law</strong>
+        <p>F = ma</p>
+        <small>Engineering Physics</small>
+      </div>
+
+      <div class="formula-item">
+        <strong>Work</strong>
+        <p>W = F × s</p>
+        <small>Engineering Physics</small>
+      </div>
+
+      <div class="formula-item">
+        <strong>Density</strong>
+        <p>ρ = m/V</p>
+        <small>Engineering Chemistry</small>
+      </div>
+
+      <div class="formula-item">
+        <strong>Velocity</strong>
+        <p>v = u + at</p>
+        <small>Engineering Mathematics</small>
+      </div>
+
+      <div class="formula-item">
+        <strong>Distance</strong>
+        <p>s = ut + ½at²</p>
+        <small>Engineering Mathematics</small>
+      </div>
+
+      <div class="formula-item">
+        <strong>Area of Circle</strong>
+        <p>A = πr²</p>
+        <small>Engineering Mathematics</small>
+      </div>
+
+      <div class="formula-item">
+        <strong>Stress</strong>
+        <p>σ = F/A</p>
+        <small>Mechanical Engineering</small>
+      </div>
+
+      <div class="formula-item">
+        <strong>Strain</strong>
+        <p>ε = Change in length / Original length</p>
+        <small>Mechanical Engineering</small>
+      </div>
+
+      <div class="formula-item">
+        <strong>Hooke's Law</strong>
+        <p>σ = Eε</p>
+        <small>Mechanical Engineering</small>
+      </div>
 
     </div>
-  </section>
+  </div>
 
-  <!-- CODING ASSISTANT -->
-  <section id="coding" class="page">
-    <div class="panel">
-
-      <div class="section-heading">
-        <h2>💻 Coding Assistant</h2>
-        <p class="muted">Understand programming with beginner-friendly explanations.</p>
-      </div>
-
-      <label for="codingLanguage">Programming language</label>
-      <input id="codingLanguage" placeholder="C, Python, Java, JavaScript...">
-
-      <label for="codingQuestion">Describe your programming problem</label>
-      <textarea id="codingQuestion" placeholder="Explain what program you want to create..."></textarea>
-
-      <button class="primary" id="codingBtn">Generate Code →</button>
-
-    </div>
-  </section>
-
-  <!-- PDF READER -->
-  <section id="pdf" class="page">
-    <div class="panel">
-
-      <div class="section-heading">
-        <h2>📄 PDF Reader & Summary</h2>
-        <p class="muted">Extract text from your study PDF and ask AI to summarize it.</p>
-      </div>
-
-      <label for="pdfFile">Select your PDF</label>
-      <input type="file" id="pdfFile" accept="application/pdf">
-
-      <div class="button-row">
-        <button class="primary" id="readPdfBtn">Read PDF</button>
-        <button class="secondary" id="summarizePdfBtn">AI PDF Summary</button>
-      </div>
-
-      <div id="pdfStatus" class="result">Choose a PDF file to begin.</div>
-
-      <label for="pdfText">Extracted PDF text</label>
-      <textarea id="pdfText" placeholder="Extracted PDF text will appear here..."></textarea>
-
-    </div>
-  </section>
-
-  <!-- STUDY NOTES -->
-  <section id="notes" class="page">
-    <div class="panel">
-
-      <div class="section-heading">
-        <h2>📝 Study Notes</h2>
-        <p class="muted">Save and organize your important study material.</p>
-      </div>
-
-      <label for="noteTitle">Note title</label>
-      <input id="noteTitle" placeholder="Enter note title">
-
-      <label for="noteSubject">Subject</label>
-      <input id="noteSubject" placeholder="Enter subject">
-
-      <label for="noteContent">Your notes</label>
-      <textarea id="noteContent" placeholder="Write your study notes here..."></textarea>
-
-      <div class="button-row">
-        <button class="primary" id="saveNoteBtn">Save Note</button>
-        <button class="secondary" id="clearNoteBtn">Clear</button>
-      </div>
-
-      <hr class="sidebar-divider">
-
-      <label for="noteSearch">Search saved notes</label>
-      <input id="noteSearch" placeholder="Search by title, subject or content...">
-
-      <div id="notesList"></div>
-
-    </div>
-  </section>
-
-  <!-- ENGINEERING CALCULATOR -->
-  <section id="calculator" class="page">
-
-    <div class="panel">
-      <div class="section-heading">
-        <h2>🧮 Engineering Calculator</h2>
-        <p class="muted">Calculate expressions using basic mathematical operators.</p>
-      </div>
-
-      <label for="calcInput">Enter calculation</label>
-      <input id="calcInput" placeholder="Example: (25+5)*2">
-
-      <button class="primary" id="calculateBtn">Calculate</button>
-
-      <div id="calcResult" class="result">Your result will appear here.</div>
-    </div>
-
-    <div class="panel">
-      <h2>Unit Converter</h2>
-      <p class="muted">Convert common length measurements.</p>
-
-      <div class="converter-grid">
-        <div>
-          <label for="convertValue">Enter value</label>
-          <input id="convertValue" type="number" placeholder="Enter value">
-
-          <label for="convertFrom">From</label>
-          <select id="convertFrom">
-            <option value="m">Metre</option>
-            <option value="km">Kilometre</option>
-            <option value="cm">Centimetre</option>
-            <option value="mm">Millimetre</option>
-          </select>
-        </div>
-
-        <div>
-          <label for="convertTo">To</label>
-          <select id="convertTo">
-            <option value="m">Metre</option>
-            <option value="km">Kilometre</option>
-            <option value="cm">Centimetre</option>
-            <option value="mm">Millimetre</option>
-          </select>
-
-          <button class="primary" id="convertBtn">Convert</button>
-        </div>
-      </div>
-
-      <div id="convertResult" class="result">Conversion result will appear here.</div>
-    </div>
-
-  </section>
-
-  <!-- FORMULA LIBRARY -->
-  <section id="formulas" class="page">
-    <div class="panel">
-
-      <div class="section-heading">
-        <h2>📖 Engineering Formula Library</h2>
-        <p class="muted">Search frequently used engineering formulas.</p>
-      </div>
-
-      <input id="formulaSearch" placeholder="Search a formula or topic...">
-
-      <div id="formulaList">
-
-        <div class="formula-card">
-          <b>Ohm's Law</b>
-          <div class="formula-equation">V = I × R</div>
-          <p>Voltage = Current × Resistance</p>
-        </div>
-
-        <div class="formula-card">
-          <b>Electrical Power</b>
-          <div class="formula-equation">P = V × I</div>
-          <p>Power = Voltage × Current</p>
-        </div>
-
-        <div class="formula-card">
-          <b>Force</b>
-          <div class="formula-equation">F = m × a</div>
-          <p>Force = Mass × Acceleration</p>
-        </div>
-
-        <div class="formula-card">
-          <b>Velocity</b>
-          <div class="formula-equation">v = s / t</div>
-          <p>Velocity = Displacement / Time</p>
-        </div>
-
-        <div class="formula-card">
-          <b>Density</b>
-          <div class="formula-equation">ρ = m / V</div>
-          <p>Density = Mass / Volume</p>
-        </div>
-
-        <div class="formula-card">
-          <b>Work Done</b>
-          <div class="formula-equation">W = F × s</div>
-          <p>Work = Force × Displacement in the direction of force</p>
-        </div>
-
-        <div class="formula-card">
-          <b>Mechanical Power</b>
-          <div class="formula-equation">P = W / t</div>
-          <p>Power = Work / Time</p>
-        </div>
-
-        <div class="formula-card">
-          <b>Area of Circle</b>
-          <div class="formula-equation">A = πr²</div>
-          <p>Area = Pi × Radius squared</p>
-        </div>
-
-      </div>
-    </div>
-  </section>
-
+</section>
 </main>
 </div>
 
-<!-- MAIN PAGE SCRIPTS -->
-<script>
-const $ = id => document.getElementById(id);
+<script src="https://js.puter.com/v2/"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs" type="module"></script>
+<script src="./library.js"></script>
+<script type="module" src="./ai.js"></script>
 
+<script>
 /* SIDEBAR NAVIGATION */
-document.querySelectorAll(".nav-btn").forEach(button => {
+const navButtons = document.querySelectorAll(".nav-btn");
+const pages = document.querySelectorAll(".page");
+const pageTitle = document.getElementById("pageTitle");
+
+navButtons.forEach(button => {
   button.addEventListener("click", () => {
-    document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
-    document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+    const pageId = button.dataset.page;
+
+    navButtons.forEach(item => item.classList.remove("active"));
+    pages.forEach(page => page.classList.remove("active"));
 
     button.classList.add("active");
 
-    const target = $(button.dataset.page);
-    if (target) target.classList.add("active");
+    const selectedPage = document.getElementById(pageId);
+    if (selectedPage) selectedPage.classList.add("active");
 
-    $("mainSidebar").classList.remove("open");
-    $("sidebarOverlay").classList.remove("show");
+    pageTitle.textContent = button.textContent.trim();
+
+    document.getElementById("mainSidebar").classList.remove("open");
   });
 });
 
-function openPage(pageName) {
-  const button = document.querySelector(
-    '.nav-btn[data-page="' + pageName + '"]'
-  );
-  if (button) button.click();
-}
 
 /* MOBILE SIDEBAR */
-$("sidebarToggle").addEventListener("click", () => {
-  $("mainSidebar").classList.toggle("open");
-  $("sidebarOverlay").classList.toggle("show");
+document.getElementById("sidebarToggle").addEventListener("click", () => {
+  document.getElementById("mainSidebar").classList.toggle("open");
 });
 
-$("sidebarOverlay").addEventListener("click", () => {
-  $("mainSidebar").classList.remove("open");
-  $("sidebarOverlay").classList.remove("show");
+
+/* DARK AND LIGHT THEME */
+const themeBtn = document.getElementById("themeBtn");
+
+function updateThemeButton() {
+  themeBtn.textContent =
+    document.body.classList.contains("light") ? "🌙" : "☀️";
+}
+
+themeBtn.addEventListener("click", () => {
+  document.body.classList.toggle("light");
+
+  localStorage.setItem(
+    "eranna_theme",
+    document.body.classList.contains("light") ? "light" : "dark"
+  );
+
+  updateThemeButton();
 });
 
-/* DARK MODE */
-$("themeBtn").addEventListener("click", () => {
-  document.body.classList.toggle("dark");
+if (localStorage.getItem("eranna_theme") === "light") {
+  document.body.classList.add("light");
+}
 
-  $("themeBtn").textContent =
-    document.body.classList.contains("dark") ? "☀️" : "🌙";
+updateThemeButton();
+
+
+/* EXAM PREPARATION */
+document.getElementById("examBtn").addEventListener("click", () => {
+  const subject = document.getElementById("subject").value.trim();
+  const topic = document.getElementById("topic").value.trim();
+  const examType = document.getElementById("examType").value;
+
+  if (!subject || !topic) {
+    alert("Please enter subject and topic.");
+    return;
+  }
+
+  const question =
+    "Subject: " + subject +
+    "\nTopic: " + topic +
+    "\nPrepare " + examType +
+    ". Give an accurate, simple, exam-ready answer.";
+
+  document.getElementById("question").value = question;
+
+  document.querySelector('[data-page="chat"]').click();
+  document.getElementById("askBtn").click();
 });
+
+
+/* CODING ASSISTANT */
+document.getElementById("codingBtn").addEventListener("click", () => {
+  const language = document.getElementById("language").value;
+  const codingQuestion =
+    document.getElementById("codingQuestion").value.trim();
+
+  if (!codingQuestion) {
+    alert("Please enter a programming question.");
+    return;
+  }
+
+  document.getElementById("question").value =
+    "Programming language: " + language +
+    "\nQuestion: " + codingQuestion +
+    "\nGive complete beginner-friendly code, explain each step and show sample output.";
+
+  document.querySelector('[data-page="chat"]').click();
+  document.getElementById("askBtn").click();
+});
+
+
+/* PDF READER */
+let extractedPDFText = "";
+
+document.getElementById("readPdfBtn").addEventListener("click", async () => {
+  const file = document.getElementById("pdfFile").files[0];
+  const status = document.getElementById("pdfStatus");
+  const output = document.getElementById("pdfText");
+
+  if (!file) {
+    alert("Please select a PDF file.");
+    return;
+  }
+
+  if (!file.name.toLowerCase().endsWith(".pdf")) {
+    alert("Please select a valid PDF.");
+    return;
+  }
+
+  status.textContent = "Reading PDF...";
+  output.textContent = "";
+
+  try {
+    const pdfjs = await import(
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs"
+    );
+
+    const buffer = await file.arrayBuffer();
+
+    const pdf = await pdfjs.getDocument({
+      data: new Uint8Array(buffer)
+    }).promise;
+
+    let text = "";
+
+    for (let i = 1; i <= pdf.numPages; i++) {
+      status.textContent = "Reading page " + i + " of " + pdf.numPages;
+
+      const page = await pdf.getPage(i);
+      const content = await page.getTextContent();
+
+      text += content.items.map(item => item.str).join(" ") + "\n\n";
+    }
+
+    extractedPDFText = text;
+    output.textContent = text || "No selectable text was found in this PDF.";
+    status.textContent = "PDF extraction completed.";
+
+  } catch (error) {
+    console.error(error);
+    status.textContent = "Could not read this PDF. Please try another file.";
+  }
+});
+
+
+/* PDF AI SUMMARY */
+document.getElementById("summarizePdfBtn").addEventListener("click", () => {
+  if (!extractedPDFText.trim()) {
+    alert("Please extract a PDF first.");
+    return;
+  }
+
+  document.getElementById("question").value =
+    "Summarize the following PDF in simple engineering student language. Include important points, definitions and exam revision notes:\n\n" +
+    extractedPDFText.slice(0, 12000);
+
+  document.querySelector('[data-page="chat"]').click();
+  document.getElementById("askBtn").click();
+});
+
+
+/* STUDY NOTES */
+const NOTES_KEY = "eranna_v7_notes";
+
+function getNotes() {
+  try {
+    const notes = JSON.parse(localStorage.getItem(NOTES_KEY) || "[]");
+    return Array.isArray(notes) ? notes : [];
+  } catch {
+    return [];
+  }
+}
+
+function renderNotes() {
+  const list = document.getElementById("notesList");
+  const search = document.getElementById("noteSearch").value.toLowerCase();
+
+  list.innerHTML = "";
+
+  getNotes()
+    .filter(note =>
+      (note.title + " " + note.subject + " " + note.content)
+        .toLowerCase().includes(search)
+    )
+    .forEach((note, index) => {
+      const card = document.createElement("div");
+      card.className = "formula-item";
+
+      const title = document.createElement("h3");
+      title.textContent = note.title;
+
+      const subject = document.createElement("p");
+      subject.textContent = note.subject;
+
+      const content = document.createElement("p");
+      content.textContent = note.content;
+
+      const edit = document.createElement("button");
+      edit.className = "secondary";
+      edit.textContent = "Edit";
+
+      edit.addEventListener("click", () => {
+        document.getElementById("noteTitle").value = note.title;
+        document.getElementById("noteSubject").value = note.subject;
+        document.getElementById("noteContent").value = note.content;
+        editingNote = index;
+      });
+
+      const remove = document.createElement("button");
+      remove.className = "secondary";
+      remove.textContent = "Delete";
+
+      remove.addEventListener("click", () => {
+        const notes = getNotes();
+        notes.splice(index, 1);
+        localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
+        renderNotes();
+      });
+
+      card.append(title, subject, content, edit, remove);
+      list.appendChild(card);
+    });
+}
+
+let editingNote = null;
+
+document.getElementById("saveNoteBtn").addEventListener("click", () => {
+  const title = document.getElementById("noteTitle").value.trim();
+  const subject = document.getElementById("noteSubject").value;
+  const content = document.getElementById("noteContent").value.trim();
+
+  if (!title || !content) {
+    alert("Please enter note title and content.");
+    return;
+  }
+
+  const notes = getNotes();
+
+  if (editingNote !== null) {
+    notes[editingNote] = { title, subject, content };
+    editingNote = null;
+  } else {
+    notes.push({ title, subject, content });
+  }
+
+  localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
+
+  document.getElementById("noteTitle").value = "";
+  document.getElementById("noteContent").value = "";
+
+  renderNotes();
+  alert("Note saved successfully!");
+});
+
+document.getElementById("clearNoteBtn").addEventListener("click", () => {
+  document.getElementById("noteTitle").value = "";
+  document.getElementById("noteContent").value = "";
+  editingNote = null;
+});
+
+document.getElementById("noteSearch").addEventListener("input", renderNotes);
+renderNotes();
+
 
 /* ENGINEERING CALCULATOR */
-$("calculateBtn").addEventListener("click", () => {
-  const expression = $("calcInput").value.trim();
-  const re
+document.getElementById("calculateBtn").addEventListener("click", () => {
+  const expression = document.getElementById("calcInput").value.trim();
+  const result = document.getElementById("calcResult");
+
+  if (!expression) {
+    result.textContent = "Please enter an expression.";
+    return;
+  }
+
+  if (!/^[0-9+\-*/().%\s^]+$/.test(expression)) {
+    result.textContent = "Invalid expression.";
+    return;
+  }
+
+  try {
+    const safeExpression = expression.replace(/\^/g, "**");
+    const answer = Function('"use strict"; return (' + safeExpression + ')')();
+
+    if (!Number.isFinite(answer)) {
+      throw new Error("Invalid result");
+    }
+
+    result.textContent = "Result: " + answer;
+  } catch {
+    result.textContent = "Unable to calculate. Check your expression.";
+  }
+});
+
+document.getElementById("clearCalcBtn").addEventListener("click", () => {
+  document.getElementById("calcInput").value = "";
+  document.getElementById("calcResult").textContent = "Your result will appear here.";
+});
+
+
+/* FORMULA SEARCH */
+document.getElementById("formulaSearch").addEventListener("input", event => {
+  const search = event.target.value.toLowerCase();
+
+  document.querySelectorAll(".formula-item").forEach(item => {
+    item.style.display =
+      item.textContent.toLowerCase().includes(search) ? "" : "none";
+  });
+});
+
+
+/* PWA SERVICE WORKER */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(error => {
+      console.error("Service worker registration failed:", error);
+    });
+  });
+}
+</script>
+
+</body>
+</html>
