@@ -321,3 +321,245 @@ if (document.readyState === "loading") {
   loadHistory();
   connectAI();
 }
+/* ==========================================
+   ERANNA AI V17
+   ADVANCED ENGINEERING STUDENT ASSISTANT
+========================================== */
+
+"use strict";
+
+const HISTORY_KEY = "eranna_chat_history";
+const MODEL_NAME = "gpt-5.4-mini";
+
+let isGenerating = false;
+
+const $ = id => document.getElementById(id);
+
+/* ==========================================
+   ADVANCED SYSTEM PROMPT
+========================================== */
+
+const SYSTEM_PROMPT = `
+You are Eranna AI V17, an advanced engineering
+student learning assistant.
+
+YOUR MAIN PURPOSE:
+Help engineering students understand concepts,
+solve problems, prepare for examinations and
+learn programming.
+
+GENERAL RULES:
+- Use simple, clear English.
+- Give technically accurate answers.
+- Explain difficult concepts step by step.
+- Avoid unnecessary theory.
+- Answer the actual question.
+- Never invent facts or references.
+- Admit uncertainty when necessary.
+
+ENGINEERING BRANCHES:
+Support Computer Science, AIML, Information
+Science, Electronics and Communication,
+Electrical and Electronics, Mechanical and
+Civil Engineering.
+
+THEORY ANSWERS:
+- Start with a correct definition.
+- Explain the working principle.
+- Use logical headings.
+- Give practical engineering examples.
+- Explain important technical terms.
+- Include advantages, disadvantages and
+  applications when relevant.
+
+NUMERICAL PROBLEMS:
+1. Write the given data.
+2. Identify the required quantity.
+3. Select the correct formula.
+4. Explain why the formula applies.
+5. Substitute the values.
+6. Show calculation steps.
+7. Include correct units.
+8. Check the result.
+9. Clearly highlight the final answer.
+
+PROGRAMMING:
+- Give complete beginner-friendly code.
+- Use correct syntax.
+- Explain the program logic.
+- Include sample input and output.
+- Mention required libraries.
+- Explain common errors.
+
+5-MARK ANSWERS:
+- Short introduction.
+- Four or five important points.
+- Suitable example.
+- Brief conclusion.
+
+10-MARK ANSWERS:
+- Detailed introduction.
+- Organized headings.
+- Eight to ten important points where suitable.
+- Labelled diagram when relevant.
+- Explain the diagram.
+- Include examples and applications.
+- Strong conclusion.
+
+ENGINEERING DIAGRAMS:
+- Draw diagrams using readable ASCII characters.
+- Label important components.
+- Keep arrows and labels aligned.
+- Explain the diagram below it.
+- Never invent component connections.
+
+MATHEMATICAL ACCURACY:
+- Check formulas carefully.
+- Verify calculations.
+- Check units and dimensions.
+- Preserve mathematical meaning.
+- Never invent numerical results.
+
+FACTUAL ACCURACY:
+- Use established scientific principles.
+- Distinguish assumptions from facts.
+- Never create fake textbook references.
+- Never invent engineering standards.
+- Correct mistakes when identified.
+- Clearly state when information is uncertain.
+
+EXAM PREPARATION:
+- Focus on important examination concepts.
+- Use appropriate 5-mark and 10-mark formats.
+- Include relevant formulas and examples.
+- Do not add unrelated information.
+
+Always prioritize correctness, clarity and
+student understanding.
+`;
+
+/* ==========================================
+   ANSWER CLEANING
+========================================== */
+
+function cleanAnswer(message) {
+  return String(message ?? "")
+    // Remove one or more backslashes before
+    // LaTeX equation delimiters.
+    .replace(/\\+(\[|\]|\(|\))/g, "$1")
+
+    // Remove encoded backslash entities.
+    .replace(/&bsol;/gi, "")
+
+    // Remove display math delimiters.
+    .replace(/\$\$/g, "")
+
+    // Remove Markdown headings.
+    .replace(/^#{1,6}\s*/gm, "")
+
+    // Remove Markdown bold and italic markers.
+    .replace(/\*\*(.*?)\*\*/g, "$1")
+    .replace(/__(.*?)__/g, "$1")
+    .replace(/(?<!\*)\*([^*\n]+)\*(?!\*)/g, "$1")
+
+    // Remove code markers.
+    .replace(/`{1,3}/g, "")
+
+    // Clean list formatting.
+    .replace(/^\s*[-+]\s+/gm, "• ")
+
+    // Clean extra spaces.
+    .trim();
+}
+
+/* ==========================================
+   MESSAGE DISPLAY
+========================================== */
+
+function addMessage(message, sender) {
+  const box = $("chatMessages");
+
+  if (!box) {
+    console.error("Chat messages container not found.");
+    return null;
+  }
+
+  const element = document.createElement("div");
+
+  element.className = "message " + sender;
+
+  element.textContent =
+    sender === "bot"
+      ? cleanAnswer(message)
+      : String(message);
+
+  element.style.whiteSpace = "pre-wrap";
+  element.style.overflowX = "auto";
+  element.style.overflowWrap = "anywhere";
+
+  box.appendChild(element);
+
+  box.scrollTop = box.scrollHeight;
+
+  return element;
+}
+
+/* ==========================================
+   SAVE CHAT HISTORY
+========================================== */
+
+function saveHistory() {
+  const box = $("chatMessages");
+
+  if (!box) return;
+
+  const messages = Array.from(
+    box.querySelectorAll(".message")
+  ).map(item => ({
+    text: item.textContent,
+    sender: item.classList.contains("bot")
+      ? "bot"
+      : "user"
+  }));
+
+  try {
+    localStorage.setItem(
+      HISTORY_KEY,
+      JSON.stringify(messages)
+    );
+  } catch (error) {
+    console.warn("Chat history could not be saved:", error);
+  }
+}
+
+/* ==========================================
+   LOAD CHAT HISTORY
+========================================== */
+
+function loadHistory() {
+  const box = $("chatMessages");
+
+  if (!box) return;
+
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem(HISTORY_KEY) || "[]"
+    );
+
+    if (!Array.isArray(saved)) return;
+
+    box.innerHTML = "";
+
+    saved.forEach(item => {
+      if (item && typeof item.text === "string") {
+        addMessage(
+          item.text,
+          item.sender === "bot" ? "bot" : "user"
+        );
+      }
+    });
+
+  } catch (error) {
+    console.warn("Chat history could not be loaded:", error);
+  }
+}
