@@ -45,10 +45,23 @@ For diagrams:
 - Do not just say that a diagram is required.
 
 Never invent facts, formulas, references or numerical results.
-If information is uncertain, say so clearly.
+
+ACCURACY RULES:
+- Give priority to scientifically accepted engineering principles.
+- Check that every formula matches the question.
+- Verify mathematical calculations before presenting the answer.
+- Check units, dimensions and signs in numerical solutions.
+- Never confuse similar engineering concepts.
+- Distinguish established facts from assumptions.
+- If a question has multiple interpretations, explain the ambiguity.
+- If you cannot verify a fact, clearly mention the uncertainty.
+- Never create fake textbook references, standards or citations.
+- Do not give an answer just to satisfy the user if the information is unknown.
+- Correct any mistake if the user points it out.
+- For factual questions, provide a concise explanation of the reasoning.
+
 Use simple English and avoid unnecessary theory.
 `;
-
 const HISTORY_KEY = "eranna_chat_history";
 
 const $ = (id) => document.getElementById(id);
