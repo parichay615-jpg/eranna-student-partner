@@ -1,5 +1,5 @@
 // ==========================================
-// ERANNA AI V11 - ADVANCED ENGINEERING AI
+// ERANNA AI V15 - ENGINEERING AI
 // ==========================================
 
 const $ = id => document.getElementById(id);
@@ -12,6 +12,7 @@ let isGenerating = false;
 // PUTER AI CONNECTION
 // ==========================================
 
+async function askModel(question) {
   if (!window.puter || !window.puter.ai) {
     throw new Error("Puter AI is not loaded. Refresh the website.");
   }
@@ -21,24 +22,20 @@ let isGenerating = false;
       {
         role: "system",
         content:
-  "You are Eranna AI V15, an advanced and reliable AI tutor. " +
-  "Give accurate, relevant, clear and useful answers. " +
-  "Understand the complete question before answering. " +
-  "Use simple English suitable for first-year engineering students. " +
-  "Explain every concept in simple English. Start with a clear definition, explain the working step by step, include a practical engineering example, and highlight important points for exams. Avoid unnecessary theory and use easy-to-understand language. " +
- "For 5-mark answers, provide a short introduction, 4–5 important points with clear explanations, a suitable example or diagram description when relevant, and a brief conclusion. Keep the answer focused and exam-ready. " +
- "For 10-mark engineering answers, include a clear introduction, well-organized headings, detailed explanations, and 8–10 important points where appropriate. Include a labelled diagram whenever the topic has a meaningful diagram. Draw the diagram using clear text characters (ASCII) with labels, arrows and component names. Explain the diagram below it. Also include practical examples, advantages, applications and a strong conclusion where relevant. Never skip a useful engineering diagram. Keep the answer accurate and exam-ready. " +
-  "For every numerical problem, identify Given data and Required quantity. Select the correct formula and explain why it applies. Substitute values carefully, show each calculation step without skipping arithmetic, preserve units throughout, check the result for reasonableness, and clearly state the final answer with SI units. If data is missing, ask for it instead of assuming. " +
- "For programming questions, provide complete working code suitable for beginners. Explain the logic step by step, describe important lines, mention required libraries, show sample input and output, and explain common errors. Prefer simple and efficient solutions. " +
-  "For comparisons use tables. " +
-  "For definitions give concise and accurate explanations. " +
-  "Do not repeat information unnecessarily. " +
-"Never invent facts, formulas, references or numerical results. If information is uncertain, clearly say so. Verify calculations step by step, check formula units, distinguish assumptions from known data, and never present guesses as facts. " +
-  "If information is uncertain, clearly say so. " +
-  "Match the length and detail of the answer to the question. " +
-  "Respond in plain text only. Never use Markdown formatting. " +
-  "Do not use #, *, **, backticks, or Markdown bullet symbols. " +
-  "Use simple headings and numbered paragraphs instead."
+          "You are Eranna AI V15, an advanced and reliable AI tutor. " +
+          "Give accurate, relevant, clear and useful answers. " +
+          "Understand the complete question before answering. " +
+          "Use simple English suitable for engineering students. " +
+          "Explain every concept with a clear definition, step-by-step working and practical engineering examples. " +
+          "For 5-mark answers, provide an introduction, 4–5 explained points, a suitable example and a short conclusion. " +
+          "For 10-mark engineering answers, include an introduction, organized headings, detailed explanations and 8–10 important points where appropriate. " +
+          "Include a labelled ASCII diagram whenever the topic has a meaningful diagram. Use clear labels, arrows and component names. Explain the diagram below it. " +
+          "For numerical problems, identify Given data and Required quantity. Select the correct formula and explain why it applies. Substitute values carefully, show every calculation step, preserve units, check the result and state the final answer with SI units. Ask for missing data instead of assuming. " +
+          "For programming questions, provide complete beginner-friendly working code, explain the logic step by step, mention required libraries, and show sample input and output. " +
+          "For comparisons use tables. For definitions give concise and accurate explanations. " +
+          "Never invent facts, formulas, references or numerical results. If information is uncertain, clearly say so. " +
+          "Match the length and detail to the question. " +
+          "Respond in plain text only. Avoid Markdown formatting, #, *, backticks and Markdown bullet symbols. Use simple headings and numbered paragraphs."
       },
       {
         role: "user",
@@ -51,24 +48,23 @@ let isGenerating = false;
   const answer = response?.message?.content;
 
   if (typeof answer === "string" && answer.trim()) {
-   return answer.trim()
-  .replace(/#{1,6}\s*/g, "")
-  .replace(/\*\*/g, "")
-  .replace(/\*/g, "")
-  .replace(/__/g, "")
-  .replace(/`/g, "");
+    return answer.trim()
+      .replace(/#{1,6}\s*/g, "")
+      .replace(/\*\*/g, "")
+      .replace(/\*/g, "")
+      .replace(/__/g, "")
+      .replace(/`/g, "");
   }
 
   throw new Error("Puter returned an empty answer.");
 }
 
 // ==========================================
-// CHAT HISTORY - SAVE
+// SAVE CHAT HISTORY
 // ==========================================
 
 function saveChatHistory() {
   const box = $("chatMessages");
-
   if (!box) return;
 
   const messages = Array.from(
@@ -76,7 +72,9 @@ function saveChatHistory() {
   )
     .filter(element => element.id !== "aiStatus")
     .map(element => ({
-      text: element.textContent,
+      text: element.querySelector(".message-content")
+        ? element.querySelector(".message-content").textContent
+        : element.textContent,
       sender: element.classList.contains("user")
         ? "user"
         : "bot"
@@ -93,12 +91,11 @@ function saveChatHistory() {
 }
 
 // ==========================================
-// CHAT HISTORY - LOAD
+// LOAD CHAT HISTORY
 // ==========================================
 
 function loadChatHistory() {
   const box = $("chatMessages");
-
   if (!box) return;
 
   try {
@@ -112,8 +109,7 @@ function loadChatHistory() {
       const welcome = document.createElement("div");
       welcome.className = "message bot";
       welcome.textContent =
-        "Hello! I am Eranna AI V11. Ask me engineering, mathematics, science or programming questions.";
-
+        "Hello! I am Eranna AI V15. Ask me engineering, mathematics, science or programming questions.";
       box.appendChild(welcome);
       return;
     }
@@ -122,15 +118,18 @@ function loadChatHistory() {
       if (
         typeof message.text !== "string" ||
         !["user", "bot"].includes(message.sender)
-      ) {
-        return;
-      }
+      ) return;
 
       const element = document.createElement("div");
-
       element.className = "message " + message.sender;
-      element.textContent = message.text;
 
+      const content = document.createElement("span");
+      content.className = "message-content";
+      content.textContent = message.text;
+      content.style.whiteSpace = "pre-wrap";
+      content.style.overflowX = "auto";
+
+      element.appendChild(content);
       box.appendChild(element);
     });
 
@@ -164,20 +163,26 @@ function addMessage(message, sender) {
 
   const element = document.createElement("div");
   element.className = "message " + sender;
- element.textContent = cleanMessage;
-element.style.whiteSpace = "pre-wrap";
-element.style.overflowX = "auto";
 
+  const content = document.createElement("span");
+  content.className = "message-content";
+  content.textContent = cleanMessage;
+  content.style.whiteSpace = "pre-wrap";
+  content.style.overflowX = "auto";
+
+  element.appendChild(content);
   box.appendChild(element);
+
   box.scrollTop = box.scrollHeight;
+  saveChatHistory();
 }
+
 // ==========================================
 // STATUS MESSAGE
 // ==========================================
 
 function showStatus(message) {
   const box = $("chatMessages");
-
   if (!box) return;
 
   let status = $("aiStatus");
@@ -186,7 +191,6 @@ function showStatus(message) {
     status = document.createElement("div");
     status.id = "aiStatus";
     status.className = "message bot";
-
     box.appendChild(status);
   }
 
@@ -197,10 +201,12 @@ function showStatus(message) {
 }
 
 // ==========================================
-// SEND QUESTION
+// VOICE ANSWER
 // ==========================================
+
 function speakAnswer(text) {
   if (!("speechSynthesis" in window)) {
+    alert("Voice output is not supported in this browser.");
     return;
   }
 
@@ -213,6 +219,11 @@ function speakAnswer(text) {
 
   window.speechSynthesis.speak(speech);
 }
+
+// ==========================================
+// SEND QUESTION
+// ==========================================
+
 async function sendQuestion() {
   const input = $("question");
   const button = $("askBtn");
@@ -228,9 +239,10 @@ async function sendQuestion() {
 
   isGenerating = true;
 
-  input.value = "";
-
+  // Move question into chat and clear input immediately.
   addMessage(question, "user");
+  input.value = "";
+  input.dispatchEvent(new Event("input", { bubbles: true }));
 
   button.disabled = true;
   button.textContent = "Thinking...";
@@ -240,33 +252,42 @@ async function sendQuestion() {
   try {
     showStatus("Generating your answer...");
 
-  const answer = (await askModel(question)).replace(/[*#]/g, "");
+    const answer = await askModel(question);
 
     showStatus("");
 
-   const botMessage = document.createElement("div");
-botMessage.className = "message bot";
+    const botMessage = document.createElement("div");
+    botMessage.className = "message bot";
 
-const answerText = document.createElement("span");
-answerText.textContent = String(answer)
-  .replace(/[#*`_]/g, "")
-  .replace(/^\s*[-+]\s+/gm, "• ");
+    const answerText = document.createElement("span");
+    answerText.className = "message-content";
+    answerText.textContent = String(answer)
+      .replace(/[#*`_]/g, "")
+      .replace(/^\s*[-+]\s+/gm, "• ");
 
-const listenButton = document.createElement("button");
-listenButton.type = "button";
-listenButton.textContent = "🔊 Listen";
-listenButton.style.display = "block";
-listenButton.style.marginTop = "10px";
+    answerText.style.whiteSpace = "pre-wrap";
+    answerText.style.overflowX = "auto";
 
-listenButton.onclick = function () {
-  speakAnswer(answer);
-};
+    const listenButton = document.createElement("button");
+    listenButton.type = "button";
+    listenButton.textContent = "🔊 Listen";
+    listenButton.style.display = "block";
+    listenButton.style.marginTop = "10px";
 
-botMessage.appendChild(answerText);
-botMessage.appendChild(listenButton);
+    listenButton.onclick = function () {
+      speakAnswer(answer);
+    };
 
-$("chatMessages").appendChild(botMessage);
-$("chatMessages").scrollTop = $("chatMessages").scrollHeight;
+    botMessage.appendChild(answerText);
+    botMessage.appendChild(listenButton);
+
+    $("chatMessages").appendChild(botMessage);
+
+    $("chatMessages").scrollTop =
+      $("chatMessages").scrollHeight;
+
+    saveChatHistory();
+
   } catch (error) {
     showStatus("");
 
@@ -286,7 +307,7 @@ $("chatMessages").scrollTop = $("chatMessages").scrollHeight;
 }
 
 // ==========================================
-// LOAD OLD CHAT WHEN WEBSITE OPENS
+// LOAD CHAT WHEN WEBSITE OPENS
 // ==========================================
 
 loadChatHistory();
@@ -334,12 +355,17 @@ if (clearButton) {
 
       const welcome = document.createElement("div");
       welcome.className = "message bot";
-      welcome.textContent = "Hello! I am Eranna AI V11. How can I help you?";
+      welcome.textContent =
+        "Hello! I am Eranna AI V15. How can I help you?";
 
       box.appendChild(welcome);
     }
 
     localStorage.removeItem(CHAT_STORAGE_KEY);
+
+    if (window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
   });
 }
 
@@ -389,7 +415,7 @@ if (voiceButton) {
 }
 
 // ==========================================
-// ERANNA AI V11 READY
+// ERANNA AI V15 READY
 // ==========================================
 
-console.log("Eranna AI V11 controller loaded successfully.");
+console.log("Eranna AI V15 controller loaded successfully.");
