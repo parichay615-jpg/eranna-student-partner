@@ -70,6 +70,13 @@ let isGenerating = false;
 
 function cleanAnswer(message) {
   return String(message ?? "")
+    // Remove mathematical display brackets
+    .replace(/\\\[/g, "")
+    .replace(/\\\]/g, "")
+    .replace(/\\\(/g, "")
+    .replace(/\\\)/g, "")
+
+    // Clean Markdown formatting
     .replace(/^#{1,6}\s*/gm, "")
     .replace(/\*\*(.*?)\*\*/g, "$1")
     .replace(/__(.*?)__/g, "$1")
@@ -78,7 +85,6 @@ function cleanAnswer(message) {
     .replace(/^\s*[-+]\s+/gm, "• ")
     .trim();
 }
-
 function addMessage(message, sender) {
   const box = $("chatMessages");
   if (!box) {
