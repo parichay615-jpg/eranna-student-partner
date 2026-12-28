@@ -3,13 +3,43 @@
 /* ERANNA AI V17 - ENGINEERING STUDENT PARTNER */
 
 const ERANNA_VERSION = "V17";
-const MODEL_NAME = "gpt-5.4-mini";
+const MODEL_NAME = "onnx-community/Qwen2.5-0.5B-Instruct";
+const TRANSFORMERS_URL =
+  "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2";
 const HISTORY_KEY = "eranna_chat_history";
 
 const $ = (id) => document.getElementById(id);
 
 let isGenerating = false;
+let localAI = null;
+let modelLoading = false;
 
+async function loadLocalAI() {
+  if (localAI) return localAI;
+
+  if (modelLoading) {
+    throw new Error("AI model is already loading. Please wait.");
+  }
+
+  modelLoading = true;
+
+  try {
+    const { pipeline } = await import(TRANSFORMERS_URL);
+
+    localAI = await pipeline(
+      "text-generation",
+      MODEL_NAME,
+      {
+        dtype: "q4f16",
+        device: "wasm"
+      }
+    );
+
+    return localAI;
+  } finally {
+    modelLoading = false;
+  }
+}
 const SYSTEM_PROMPT = `
 You are Eranna AI V17, an advanced engineering student partner.
 
@@ -273,49 +303,36 @@ function addMessage(message, sender) {
 /* CONNECT TO AI MODEL */
 
 async function askModel(question) {
-  if (!window.puter || !puter.ai || !puter.ai.chat) {
-    throw new Error(
-      "AI service is not available. Check your internet connection and refresh."
-    );
-  }
+  const generator = await loadLocalAI();
 
-  const response = await puter.ai.chat(
-    [
-      {
-        role: "system",
-        content: SYSTEM_PROMPT
-      },
-      {
-        role: "user",
-        content: question
-      }
-    ],
+  const messages = [
     {
-      model: MODEL_NAME
+      role: "system",
+      content: SYSTEM_PROMPT
+    },
+    {
+      role: "user",
+      content: question
     }
-  );
+  ];
 
-  let answer = "";
+  const result = await generator(messages, {
+    max_new_tokens: 512,
+    do_sample: false
+  });
 
-  if (typeof response === "string") {
-    answer = response;
-  } else if (response && response.message) {
-    answer = response.message.content || "";
-  } else if (response && response.content) {
-    answer = response.content;
+  const generated = result?.[0]?.generated_text;
+
+  if (Array.isArray(generated)) {
+    const lastMessage = generated[generated.length - 1];
+    return lastMessage?.content || "I couldn't generate an answer.";
   }
 
-  if (Array.isArray(answer)) {
-    answer = answer
-      .map(item => item.text || "")
-      .join("\n");
+  if (typeof generated === "string" && generated.trim()) {
+    return generated;
   }
 
-  if (!answer) {
-    throw new Error("The AI returned an empty answer. Please try again.");
-  }
-
-  return String(answer);
+  throw new Error("The local AI returned an empty answer.");
 }
 
 /* ASK AI */
