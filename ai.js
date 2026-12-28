@@ -208,10 +208,10 @@ function addMessage(message, sender) {
   try {
     const answer = await askModel(question);
 
-    if (loadingMessage) {
-      loadingMessage.textContent = answer;
-    }
-
+   if (loadingMessage) {
+  const newMessage = addMessage(answer, "bot");
+  loadingMessage.remove();
+}
     saveHistory();
   } catch (error) {
     if (loadingMessage) {
