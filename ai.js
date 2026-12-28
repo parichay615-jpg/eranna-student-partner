@@ -1,321 +1,98 @@
 "use strict";
 
-/* ERANNA AI V17 - ENGINEERING STUDENT PARTNER */
+/* ERANNA AI -  STUDENT PARTNER */
 
-const ERANNA_VERSION = "V17";
-const MODEL_NAME = "onnx-community/SmolLM2-360M-Instruct-ONNX";
+const ERANNA_VERSION = "V18";
+
+const MODEL_NAME =
+  "onnx-community/SmolLM2-360M-Instruct-ONNX";
+
 const TRANSFORMERS_URL =
   "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2";
+
 const HISTORY_KEY = "eranna_chat_history";
 
 const $ = (id) => document.getElementById(id);
 
 let isGenerating = false;
 let localAI = null;
-let modelLoading = false;
+let modelLoadingPromise = null;
 
-async function loadLocalAI() {
-  if (localAI) return localAI;
+/* ENGINEERING SYSTEM INSTRUCTIONS */
 
-  if (modelLoading) {
-    throw new Error("AI model is already loading. Please wait.");
-  }
-
-  modelLoading = true;
-
-  try {
-    const { pipeline } = await import(TRANSFORMERS_URL);
-
-    localAI = await pipeline(
-      "text-generation",
-      MODEL_NAME,
-      {
-        dtype: "q4f16",
-        device: "webgpu"
-      }
-    );
-
-    return localAI;
-  } finally {
-    modelLoading = false;
-  }
-}
 const SYSTEM_PROMPT = `
-You are Eranna AI V17, an advanced engineering student partner.
+You are Eranna AI, an engineering student partner.
 
-GENERAL RULES:
-- Answer accurately in simple English.
+GENERAL:
+- Use simple, clear English.
 - Explain concepts step by step.
-- Use headings and bullet points when useful.
-- Never invent facts, formulas or results.
+- Give accurate answers.
+- Never invent formulas or facts.
 - Match the answer length to the question.
 
 ENGINEERING THEORY:
 - Start with a definition.
 - Explain the working principle.
-- Include important components and applications.
-- Explain advantages and disadvantages when relevant.
+- Include components and applications.
+- Include advantages and disadvantages when relevant.
 
 5-MARK ANSWERS:
 - Give a short introduction.
-- Include 4 to 5 explained points.
-- Add an example when useful.
+- Include 4 to 5 important points.
+- Add examples where useful.
 - End with a conclusion.
 
 10-MARK ANSWERS:
-- Give an introduction.
-- Include detailed headings and 8 to 10 points when appropriate.
-- Include a relevant labelled diagram.
-- Explain the diagram.
+- Give a detailed introduction.
+- Use clear headings.
+- Explain important points.
+- Include relevant labelled diagrams.
 - Include applications and advantages.
 
 NUMERICAL PROBLEMS:
-- Identify given data and required quantity.
+- List given data.
+- Identify what is required.
 - Select the correct formula.
-- Explain why the formula applies.
-- Substitute values carefully.
-- Show calculation steps and units.
-- Clearly state the final answer.
+- Substitute values step by step.
+- Show units and final answer.
 
 PROGRAMMING:
-- Give complete beginner-friendly working code.
-- Explain the logic step by step.
-- Include sample input and output.
+- Give complete beginner-friendly code.
+- Explain the logic.
+- Show sample input and output.
 - Mention common errors.
 
 DIAGRAMS:
-- Automatically include a diagram when the topic benefits from one.
-- Generate actual SVG, not ASCII drawings.
-- Put SVG directly in the answer, not inside code fences.
-- Use a white background with black outlines and labels.
-- Use medium university-exam difficulty.
-- Include correct components, labels, arrows and connections.
-- Make labels readable on mobile screens.
-- Explain important components below the diagram.
+- Generate valid SVG diagrams when relevant.
+- Include diagrams directly in the answer.
+- Use black outlines and white backgrounds.
+- Include correct labels, arrows and components.
+- Keep all text inside the SVG viewBox.
+- Avoid overlapping labels and arrows.
+- Use suitable width, height and margins.
 - Never invent technical connections.
-- Do not force diagrams into unrelated topics.
-- Do not use style elements or CSS classes.
-- Use direct SVG attributes for stroke, fill, stroke-width and font-size.
-- Use valid SVG elements supported by a basic SVG renderer.
-DIAGRAM QUALITY AND LAYOUT:
-- Every diagram must have a complete title.
-- Keep the entire diagram inside its SVG viewBox.
-- Never cut off the title, labels, arrows or shapes.
-- Maintain sufficient space between components.
-- Never allow labels or arrows to overlap.
-- Place labels outside the main drawing when possible.
-- Use leader lines to connect labels to components.
-- Use consistent font sizes and line thickness.
-- Keep all text horizontal and readable.
-- Use a suitable SVG width and height for the diagram.
-- Leave sufficient margins on all four sides.
-- Arrange components in a logical engineering layout.
-- Use correct symbols and proportions.
-- Keep diagrams simple enough to reproduce in university examinations.
-- Check label placement before generating the final SVG.
-- Do not sacrifice technical accuracy for appearance.
-- Keep every label completely inside the SVG viewBox.
-- Reserve extra space on the left and right for labels.
-- Never place arrows through text.
-- Do not let labels touch the SVG boundary.
-- Use shorter labels when space is limited.
-- Increase the SVG viewBox dimensions when necessary.
-- Keep component labels separate from the component shapes.
-- Check that no text is clipped at any edge.
+- Do not force diagrams into unrelated answers.
 
 FORMATTING:
-- Use simple readable text.
-- Do not use Markdown heading symbols.
-- Do not use unnecessary asterisks.
-- Keep answers organized and exam-friendly.
+- Use readable plain text.
+- Avoid unnecessary Markdown symbols.
+- Organize answers clearly.
 `;
 
-function cleanAnswer(message) {
-  return String(message ?? "")
-    .replace(/^#{1,6}\s*/gm, "")
-    .replace(/\*\*(.*?)\*\*/g, "$1")
-    .replace(/__(.*?)__/g, "$1")
-    .replace(/(?<!\*)\*([^*\n]+)\*(?!\*)/g, "$1")
-    .replace(/`{1,3}/g, "")
-    .replace(/\\+\[|\\+\]|\+\\+\(|\\+\)/g, "")
-    .replace(/^\s*[-+]\s+/gm, "• ")
-    .trim();
-}
-
-/* CHAT HISTORY */
-
-function saveHistory() {
-  const box = $("chatMessages");
-  if (!box) return;
-
-  try {
-    localStorage.setItem(HISTORY_KEY, box.innerHTML);
-  } catch (error) {
-    console.error("Could not save chat history:", error);
-  }
-}
-
-function loadHistory() {
-  const box = $("chatMessages");
-  if (!box) return;
-
-  try {
-    const saved = localStorage.getItem(HISTORY_KEY);
-    if (saved) {
-      box.innerHTML = saved;
-    }
-  } catch (error) {
-    console.error("Could not load chat history:", error);
-  }
-}
-
-/* SAFE SVG RENDERER */
-
-function renderSafeSVG(svgText, container) {
-  const parsed = new DOMParser().parseFromString(
-    svgText,
-    "image/svg+xml"
-  );
-
-  const source = parsed.documentElement;
-
-  if (
-    source.localName.toLowerCase() !== "svg" ||
-    parsed.querySelector("parsererror")
-  ) {
-    throw new Error("Invalid SVG");
-  }
-
-  const allowedTags = new Set([
-    "svg", "g", "rect", "circle", "ellipse",
-    "line", "polyline", "polygon", "path",
-    "text", "tspan", "defs", "marker"
-  ]);
-
-  const allowedAttrs = new Set([
-    "xmlns", "viewBox", "width", "height",
-    "x", "y", "x1", "y1", "x2", "y2",
-    "cx", "cy", "r", "rx", "ry",
-    "d", "points", "fill", "stroke",
-    "stroke-width", "stroke-linecap",
-    "stroke-linejoin", "transform",
-    "font-size", "font-family", "font-weight",
-    "text-anchor", "dominant-baseline",
-    "opacity", "id", "refX", "refY",
-    "markerWidth", "markerHeight", "orient",
-    "marker-end", "marker-start"
-  ]);
-
-  function copyNode(node) {
-    const tag = node.localName.toLowerCase();
-
-    if (!allowedTags.has(tag)) return null;
-
-    const copy = document.createElementNS(
-      "http://www.w3.org/2000/svg",
-      tag
-    );
-
-    Array.from(node.attributes).forEach(attr => {
-      if (allowedAttrs.has(attr.name)) {
-        copy.setAttribute(attr.name, attr.value);
-      }
-    });
-
-    node.childNodes.forEach(child => {
-      if (child.nodeType === 3) {
-        copy.appendChild(
-          document.createTextNode(child.textContent)
-        );
-      } else if (child.nodeType === 1) {
-        const safeChild = copyNode(child);
-        if (safeChild) copy.appendChild(safeChild);
-      }
-    });
-
-    return copy;
-  }
-
-  const safeSvg = copyNode(source);
-
-  if (!safeSvg) throw new Error("SVG could not be rendered");
-
-  safeSvg.style.display = "block";
-  safeSvg.style.width = "100%";
-  safeSvg.style.height = "auto";
-  safeSvg.style.maxHeight = "520px";
-
-  container.appendChild(safeSvg);
-}
-
-/* DISPLAY CHAT MESSAGES */
-
-function addMessage(message, sender) {
-  const box = $("chatMessages");
-  if (!box) return null;
-
-  const element = document.createElement("div");
-  element.className = "message " + sender;
-
-  const content = String(message ?? "");
-
-  if (sender !== "bot") {
-    element.textContent = content;
-  } else {
-    const parts = content.split(
-      /(<svg\b[\s\S]*?<\/svg>)/gi
-    );
-
-    parts.forEach(part => {
-      if (!part.trim()) return;
-
-      if (!/^<svg\b/i.test(part.trim())) {
-        const cleaned = cleanAnswer(part);
-
-        if (!cleaned || cleaned.toLowerCase() === "svg") return;
-
-        const text = document.createElement("div");
-        text.textContent = cleaned;
-        text.style.whiteSpace = "pre-wrap";
-        element.appendChild(text);
-        return;
-      }
-
-      try {
-        renderSafeSVG(part.trim(), element);
-      } catch (error) {
-        const fallback = document.createElement("pre");
-        fallback.textContent = part;
-        element.appendChild(fallback);
-        console.error("SVG rendering error:", error);
-      }
-    });
-  }
-
-  element.style.whiteSpace = "pre-wrap";
-  element.style.overflowX = "auto";
-
-  box.appendChild(element);
-  box.scrollTop = box.scrollHeight;
-
-  return element;
-}
-/* CONNECT TO AI MODEL */
+/* LOAD LOCAL AI MODEL - SINGLE INITIALIZER */
 
 async function loadLocalAI() {
   if (localAI) return localAI;
 
-  if (modelLoading) {
-    throw new Error("AI model is already loading. Please wait.");
+  if (modelLoadingPromise) {
+    return modelLoadingPromise;
   }
 
-  modelLoading = true;
-
-  try {
+  modelLoadingPromise = (async () => {
     const { pipeline } = await import(TRANSFORMERS_URL);
 
     try {
-      localAI = await pipeline(
+      return await pipeline(
         "text-generation",
         MODEL_NAME,
         {
@@ -324,31 +101,221 @@ async function loadLocalAI() {
         }
       );
     } catch (gpuError) {
-      console.warn("WebGPU unavailable. Trying WASM.", gpuError);
+      console.warn(
+        "WebGPU unavailable. Trying WASM.",
+        gpuError
+      );
 
-      localAI = await pipeline(
+      return await pipeline(
         "text-generation",
         MODEL_NAME,
         {
-          dtype: "q4f16",
+          dtype: "q4",
           device: "wasm"
         }
       );
     }
+  })();
 
+  try {
+    localAI = await modelLoadingPromise;
     return localAI;
   } finally {
-    modelLoading = false;
+    modelLoadingPromise = null;
   }
 }
+/* CLEAN AI ANSWER */
+
+function cleanAnswer(message) {
+  return String(message ?? "")
+    .replace(/\r/g, "")
+    .replace(/```svg/gi, "")
+    .replace(/```/g, "")
+    .trim();
+}
+
+/* SAVE CHAT HISTORY */
+
+function saveHistory() {
+  const box = $("chatMessages");
+  if (!box) return;
+
+  try {
+    localStorage.setItem(
+      HISTORY_KEY,
+      box.innerHTML
+    );
+  } catch (error) {
+    console.warn("Could not save chat history:", error);
+  }
+}
+
+/* LOAD CHAT HISTORY */
+
+function loadHistory() {
+  const box = $("chatMessages");
+  if (!box) return;
+
+  try {
+    const saved = localStorage.getItem(HISTORY_KEY);
+
+    if (saved) {
+      box.innerHTML = saved;
+    }
+  } catch (error) {
+    console.warn("Could not load chat history:", error);
+  }
+}
+
+/* GENERATE AI ANSWER */
+
+async function askModel(question) {
+  const generator = await loadLocalAI();
+
+  const prompt =
+    `${SYSTEM_PROMPT}\n\nStudent question: ${question}\n\nEranna AI answer:`;
+
+  const result = await generator(prompt, {
+    max_new_tokens: 350,
+    do_sample: false,
+    repetition_penalty: 1.1
+  });
+
+  const answer = result?.[0]?.generated_text;
+
+  if (typeof answer !== "string" || !answer.trim()) {
+    throw new Error("The local AI returned an empty answer.");
+  }
+
+  return cleanAnswer(
+    answer.startsWith(prompt)
+      ? answer.slice(prompt.length)
+      : answer
+  );
+}
+/* DISPLAY CHAT MESSAGE */
+
+function addMessage(message, sender = "ai") {
+  const box = $("chatMessages");
+  if (!box) return null;
+
+  const bubble = document.createElement("div");
+  bubble.className =
+    sender === "user" ? "user-message" : "ai-message";
+
+  const content = document.createElement("div");
+  content.className = "message-content";
+
+  const text = String(message ?? "");
+  const svgPattern = /<svg\b[\s\S]*?<\/svg>/gi;
+
+  let lastIndex = 0;
+  let match;
+
+  while ((match = svgPattern.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      const paragraph = document.createElement("div");
+      paragraph.textContent =
+        text.slice(lastIndex, match.index);
+      content.appendChild(paragraph);
+    }
+
+    const diagram = document.createElement("div");
+    diagram.className = "diagram-container";
+
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(
+      match[0],
+      "image/svg+xml"
+    );
+
+    if (!doc.querySelector("parsererror")) {
+      const svg = doc.documentElement;
+
+      const allowedTags = [
+        "svg", "g", "rect", "circle", "ellipse",
+        "line", "polyline", "polygon", "path",
+        "text", "tspan", "defs", "marker"
+      ];
+
+      const cleanSvg = document.createElementNS(
+        "http://www.w3.org/2000/svg",
+        "svg"
+      );
+
+      function copySafeNode(source, target) {
+        if (!allowedTags.includes(
+          source.localName.toLowerCase()
+        )) return;
+
+        for (const attr of source.attributes) {
+          if (
+            ["xmlns", "viewBox", "width", "height",
+             "x", "y", "x1", "y1", "x2", "y2",
+             "cx", "cy", "r", "rx", "ry",
+             "d", "points", "fill", "stroke",
+             "stroke-width", "font-size",
+             "font-family", "text-anchor",
+             "marker-end", "marker-start",
+             "transform", "id", "refX", "refY",
+             "markerWidth", "markerHeight",
+             "orient"].includes(attr.name)
+          ) {
+            target.setAttribute(attr.name, attr.value);
+          }
+        }
+
+        for (const child of source.children) {
+          const copied = document.createElementNS(
+            "http://www.w3.org/2000/svg",
+            child.localName
+          );
+
+          copySafeNode(child, copied);
+          target.appendChild(copied);
+        }
+
+        if (source.localName === "text" ||
+            source.localName === "tspan") {
+          target.textContent = source.textContent;
+        }
+      }
+
+      copySafeNode(svg, cleanSvg);
+
+      cleanSvg.setAttribute("width", "100%");
+      cleanSvg.style.maxWidth = "100%";
+      cleanSvg.style.height = "auto";
+
+      diagram.appendChild(cleanSvg);
+      content.appendChild(diagram);
+    }
+
+    lastIndex = svgPattern.lastIndex;
+  }
+
+  if (lastIndex < text.length) {
+    const paragraph = document.createElement("div");
+    paragraph.textContent = text.slice(lastIndex);
+    content.appendChild(paragraph);
+  }
+
+  bubble.appendChild(content);
+  box.appendChild(bubble);
+  box.scrollTop = box.scrollHeight;
+
+  return bubble;
+}
+
 /* ASK AI */
 
 async function handleAsk() {
+  if (isGenerating) return;
+
   const input = $("question");
   const button = $("askBtn");
 
   if (!input || !button) return;
-  if (isGenerating) return;
 
   const question = input.value.trim();
 
@@ -357,18 +324,22 @@ async function handleAsk() {
     return;
   }
 
-  // Move question into chat immediately.
+  isGenerating = true;
+
+  /* CLEAR INPUT IMMEDIATELY */
   input.value = "";
+
+  /* MOVE QUESTION INTO CHAT */
   addMessage(question, "user");
   saveHistory();
 
-  isGenerating = true;
+  const originalButtonText = button.textContent;
   button.disabled = true;
   button.textContent = "Thinking...";
 
   const loadingMessage = addMessage(
-    "Eranna AI is thinking...",
-    "bot"
+    "Eranna AI is preparing your answer. The first model download may take time.",
+    "ai"
   );
 
   try {
@@ -378,24 +349,29 @@ async function handleAsk() {
       loadingMessage.remove();
     }
 
-    addMessage(answer, "bot");
+    addMessage(answer, "ai");
     saveHistory();
 
   } catch (error) {
+    console.error("Eranna AI error:", error);
+
     if (loadingMessage) {
-      loadingMessage.textContent =
-        "Sorry, I could not generate an answer.\n" +
-        (error.message || "Please try again.");
+      loadingMessage.remove();
     }
 
+    addMessage(
+      "Sorry, Eranna AI could not generate an answer.\n\nError: " +
+      (error?.message || "Unknown error"),
+      "ai"
+    );
+
     saveHistory();
-    console.error("Eranna AI error:", error);
 
   } finally {
     isGenerating = false;
     button.disabled = false;
-    button.textContent = "✦ Ask AI";
-    input.focus();
+    button.textContent = originalButtonText;
+    input.value = "";
   }
 }
 /* CLEAR CHAT */
@@ -404,8 +380,7 @@ function clearChat() {
   const box = $("chatMessages");
   if (!box) return;
 
-  if (isGenerating) {
-    alert("Please wait until Eranna AI finishes answering.");
+  if (!confirm("Clear all Eranna AI chat messages?")) {
     return;
   }
 
@@ -417,6 +392,8 @@ function clearChat() {
 
 function startVoiceInput() {
   const input = $("question");
+
+  if (!input) return;
 
   const SpeechRecognition =
     window.SpeechRecognition ||
@@ -430,25 +407,24 @@ function startVoiceInput() {
   const recognition = new SpeechRecognition();
 
   recognition.lang = "en-IN";
-  recognition.interimResults = false;
   recognition.continuous = false;
+  recognition.interimResults = false;
 
   recognition.onresult = (event) => {
-    const transcript =
+    input.value =
       event.results[0][0].transcript;
 
-    input.value = transcript;
     input.focus();
   };
 
-  recognition.onerror = () => {
-    alert("Voice input failed. Please try again.");
+  recognition.onerror = (event) => {
+    console.error("Voice input error:", event.error);
   };
 
   recognition.start();
 }
 
-/* LISTEN TO LAST ANSWER */
+/* VOICE OUTPUT */
 
 function speakAnswer() {
   const box = $("chatMessages");
@@ -458,26 +434,24 @@ function speakAnswer() {
     return;
   }
 
-  const messages = box.querySelectorAll(".bot");
+  const messages = box.querySelectorAll(".ai-message");
+  const lastMessage = messages[messages.length - 1];
 
-  if (!messages.length) {
-    alert("No AI answer is available to read.");
-    return;
-  }
+  if (!lastMessage) return;
 
-  const lastAnswer =
-    messages[messages.length - 1].textContent;
+  const text = lastMessage.innerText.trim();
 
-  speechSynthesis.cancel();
+  if (!text) return;
 
-  const speech =
-    new SpeechSynthesisUtterance(lastAnswer);
+  window.speechSynthesis.cancel();
 
+  const speech = new SpeechSynthesisUtterance(text);
   speech.lang = "en-IN";
-  speech.rate = 0.95;
+  speech.rate = 1;
 
-  speechSynthesis.speak(speech);
+  window.speechSynthesis.speak(speech);
 }
+
 /* CONNECT BUTTONS */
 
 function connectEvents() {
@@ -503,7 +477,10 @@ function connectEvents() {
 
   if (input && !input.dataset.connected) {
     input.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" && !event.shiftKey) {
+      if (
+        event.key === "Enter" &&
+        !event.shiftKey
+      ) {
         event.preventDefault();
         handleAsk();
       }
@@ -520,14 +497,15 @@ function initializeErannaAI() {
   connectEvents();
 
   console.log(
-    "Eranna AI " + ERANNA_VERSION + " initialized successfully."
+    `Eranna AI ${ERANNA_VERSION} initialized successfully.`
   );
 }
 
 if (document.readyState === "loading") {
   document.addEventListener(
     "DOMContentLoaded",
-    initializeErannaAI
+    initializeErannaAI,
+    { once: true }
   );
 } else {
   initializeErannaAI();
