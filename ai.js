@@ -67,6 +67,24 @@ DIAGRAMS:
 - Do not use style elements or CSS classes.
 - Use direct SVG attributes for stroke, fill, stroke-width and font-size.
 - Use valid SVG elements supported by a basic SVG renderer.
+DIAGRAM QUALITY AND LAYOUT:
+- Every diagram must have a complete title.
+- Keep the entire diagram inside its SVG viewBox.
+- Never cut off the title, labels, arrows or shapes.
+- Maintain sufficient space between components.
+- Never allow labels or arrows to overlap.
+- Place labels outside the main drawing when possible.
+- Use leader lines to connect labels to components.
+- Use consistent font sizes and line thickness.
+- Keep all text horizontal and readable.
+- Use a suitable SVG width and height for the diagram.
+- Leave sufficient margins on all four sides.
+- Arrange components in a logical engineering layout.
+- Use correct symbols and proportions.
+- Keep diagrams simple enough to reproduce in university examinations.
+- Check label placement before generating the final SVG.
+- Do not sacrifice technical accuracy for appearance.
+-
 
 FORMATTING:
 - Use simple readable text.
