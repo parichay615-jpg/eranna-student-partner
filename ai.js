@@ -70,19 +70,25 @@ let isGenerating = false;
 
 function cleanAnswer(message) {
   return String(message ?? "")
-    // Remove mathematical display brackets
+    // Remove LaTeX display and inline delimiters
     .replace(/\\\[/g, "")
     .replace(/\\\]/g, "")
     .replace(/\\\(/g, "")
     .replace(/\\\)/g, "")
+    .replace(/\$\$/g, "")
+    .replace(/\$/g, "")
 
-    // Clean Markdown formatting
+    // Remove HTML-style entities
+    .replace(/&nbsp;/g, " ")
+
+    // Clean Markdown
     .replace(/^#{1,6}\s*/gm, "")
     .replace(/\*\*(.*?)\*\*/g, "$1")
     .replace(/__(.*?)__/g, "$1")
     .replace(/(?<!\*)\*([^*\n]+)\*(?!\*)/g, "$1")
     .replace(/`{1,3}/g, "")
     .replace(/^\s*[-+]\s+/gm, "• ")
+
     .trim();
 }
 function addMessage(message, sender) {
