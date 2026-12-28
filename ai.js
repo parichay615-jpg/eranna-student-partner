@@ -563,3 +563,166 @@ function loadHistory() {
     console.warn("Chat history could not be loaded:", error);
   }
 }
+/* ==========================================
+   CLEAR CHAT
+========================================== */
+
+function clearChat() {
+  const box = $("chatMessages");
+
+  if (!box) return;
+
+  box.innerHTML = "";
+
+  localStorage.removeItem(HISTORY_KEY);
+
+  addMessage(
+    "Hello! I am Eranna AI V17. Ask me anything about engineering, mathematics, programming or exam preparation.",
+    "bot"
+  );
+
+  saveHistory();
+}
+
+/* ==========================================
+   VOICE INPUT
+========================================== */
+
+let recognition = null;
+
+function startVoiceInput() {
+  const input = $("question");
+
+  if (!input) return;
+
+  const SpeechRecognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+  if (!SpeechRecognition) {
+    alert("Voice input is not supported in this browser. Try Chrome.");
+    return;
+  }
+
+  if (recognition) {
+    recognition.stop();
+  }
+
+  recognition = new SpeechRecognition();
+
+  recognition.lang = "en-IN";
+  recognition.continuous = false;
+  recognition.interimResults = false;
+
+  recognition.onresult = event => {
+    const transcript =
+      event.results[0][0].transcript;
+
+    input.value = transcript;
+    input.focus();
+  };
+
+  recognition.onerror = event => {
+    console.warn("Voice recognition error:", event.error);
+  };
+
+  recognition.start();
+}
+
+/* ==========================================
+   SPEAK AI ANSWER
+========================================== */
+
+function speakAnswer() {
+  if (!("speechSynthesis" in window)) {
+    alert("Speech output is not supported in this browser.");
+    return;
+  }
+
+  const messages = $("chatMessages");
+
+  if (!messages) return;
+
+  const botMessages =
+    messages.querySelectorAll(".message.bot");
+
+  if (!botMessages.length) return;
+
+  const latest =
+    botMessages[botMessages.length - 1];
+
+  const utterance = new SpeechSynthesisUtterance(
+    latest.textContent
+  );
+
+  utterance.lang = "en-IN";
+  utterance.rate = 0.95;
+  utterance.pitch = 1;
+
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(utterance);
+}
+
+/* ==========================================
+   CONNECT BUTTONS
+========================================== */
+
+function connectEvents() {
+  const askBtn = $("askBtn");
+  const voiceBtn = $("voiceBtn");
+  const clearBtn = $("clearBtn");
+  const question = $("question");
+
+  if (askBtn) {
+    askBtn.addEventListener("click", handleAsk);
+  }
+
+  if (voiceBtn) {
+    voiceBtn.addEventListener("click", startVoiceInput);
+  }
+
+  if (clearBtn) {
+    clearBtn.addEventListener("click", clearChat);
+  }
+
+  if (question) {
+    question.addEventListener("keydown", event => {
+      if (
+        event.key === "Enter" &&
+        !event.shiftKey
+      ) {
+        event.preventDefault();
+        handleAsk();
+      }
+    });
+  }
+}
+
+/* ==========================================
+   START ERANNA AI
+========================================== */
+
+function initializeErannaAI() {
+  loadHistory();
+
+  connectEvents();
+
+  const box = $("chatMessages");
+
+  if (box && box.children.length === 0) {
+    addMessage(
+      "Hello! Welcome to Eranna AI V17.\n\nI can help with engineering subjects, numerical problems, programming, diagrams and exam preparation.\n\nWhat would you like to learn today?",
+      "bot"
+    );
+  }
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener(
+    "DOMContentLoaded",
+    initializeErannaAI,
+    { once: true }
+  );
+} else {
+  initializeErannaAI();
+}
