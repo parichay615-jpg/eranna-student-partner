@@ -94,9 +94,102 @@ function addMessage(message, sender) {
 
   const element = document.createElement("div");
   element.className = "message " + sender;
-  element.textContent = sender === "bot"
-    ? cleanAnswer(message)
-    : String(message);
+
+  const content = String(message ?? "");
+
+  if (sender !== "bot") {
+    element.textContent = content;
+  } else {
+    const parts = content.split(/(<svg\b[\s\S]*?<\/svg>)/gi);
+
+    parts.forEach(part => {
+      if (!/^<svg\b/i.test(part)) {
+        const text = document.createElement("div");
+        text.textContent = cleanAnswer(part);
+        text.style.whiteSpace = "pre-wrap";
+        element.appendChild(text);
+        return;
+      }
+
+      try {
+        const parsed = new DOMParser().parseFromString(
+          part, "image/svg+xml"
+        );
+
+        const source = parsed.documentElement;
+
+        if (source.tagName.toLowerCase() !== "svg" ||
+            parsed.querySelector("parsererror")) {
+          throw new Error("Invalid SVG");
+        }
+
+        const allowedTags = new Set([
+          "svg", "g", "rect", "circle", "ellipse",
+          "line", "polyline", "polygon", "path",
+          "text", "tspan", "defs", "marker"
+        ]);
+
+        const allowedAttrs = new Set([
+          "xmlns", "viewBox", "width", "height",
+          "x", "y", "x1", "y1", "x2", "y2",
+          "cx", "cy", "r", "rx", "ry",
+          "d", "points", "fill", "stroke",
+          "stroke-width", "stroke-linecap",
+          "stroke-linejoin", "transform",
+          "font-size", "font-family", "font-weight",
+          "text-anchor", "dominant-baseline",
+          "opacity", "id", "refX", "refY",
+          "markerWidth", "markerHeight", "orient",
+          "marker-end", "marker-start"
+        ]);
+
+        function safeCopy(node) {
+          const tag = node.localName.toLowerCase();
+
+          if (!allowedTags.has(tag)) return null;
+
+          const copy = document.createElementNS(
+            "http://www.w3.org/2000/svg", tag
+          );
+
+          Array.from(node.attributes).forEach(attr => {
+            if (allowedAttrs.has(attr.name)) {
+              copy.setAttribute(attr.name, attr.value);
+            }
+          });
+
+          node.childNodes.forEach(child => {
+            if (child.nodeType === 3) {
+              copy.appendChild(
+                document.createTextNode(child.textContent)
+              );
+            } else if (child.nodeType === 1) {
+              const safeChild = safeCopy(child);
+              if (safeChild) copy.appendChild(safeChild);
+            }
+          });
+
+          return copy;
+        }
+
+        const safeSvg = safeCopy(source);
+
+        if (!safeSvg) throw new Error("Unsafe SVG");
+
+        safeSvg.style.display = "block";
+        safeSvg.style.width = "100%";
+        safeSvg.style.height = "auto";
+        safeSvg.style.maxHeight = "520px";
+
+        element.appendChild(safeSvg);
+
+      } catch (error) {
+        const fallback = document.createElement("pre");
+        fallback.textContent = part;
+        element.appendChild(fallback);
+      }
+    });
+  }
 
   element.style.whiteSpace = "pre-wrap";
   element.style.overflowX = "auto";
@@ -106,89 +199,6 @@ function addMessage(message, sender) {
 
   return element;
 }
-function saveHistory() {
-  const box = $("chatMessages");
-  if (!box) return;
-
-  const messages = Array.from(box.children).map((item) => ({
-    text: item.textContent,
-    sender: item.classList.contains("user") ? "user" : "bot"
-  }));
-
-  try {
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(messages));
-  } catch (error) {
-    console.warn("Could not save chat history:", error);
-  }
-}
-
-function loadHistory() {
-  const box = $("chatMessages");
-  if (!box) return;
-
-  try {
-    const messages = JSON.parse(
-      localStorage.getItem(HISTORY_KEY) || "[]"
-    );
-
-    box.innerHTML = "";
-
-    messages.forEach((item) => {
-      addMessage(item.text, item.sender);
-    });
-  } catch (error) {
-    console.warn("Could not load chat history:", error);
-  }
-}
-
-async function askModel(question) {
-  if (!window.puter || !puter.ai) {
-    throw new Error("AI service is not available. Check your internet connection.");
-  }
-
-  const response = await puter.ai.chat(
-    [
-      { role: "system", content: SYSTEM_PROMPT },
-      { role: "user", content: question }
-    ],
-    { model: MODEL_NAME }
-  );
-
-  let answer = "";
-
-  if (typeof response === "string") {
-    answer = response;
-  } else if (response?.message?.content) {
-    const content = response.message.content;
-    answer = Array.isArray(content)
-      ? content.map(item => item.text || "").join("\n")
-      : content;
-  } else if (response?.text) {
-    answer = response.text;
-  }
-
-  if (!answer) {
-    throw new Error("The AI returned an empty answer. Please try again.");
-  }
-
-  return cleanAnswer(answer);
-}
-
-let isGenerating = false;
-
-async function handleAsk() {
-  const input = $("question");
-  const button = $("askBtn");
-  const box = $("chatMessages");
-
-  if (!input || !button || !box) {
-    alert("Chat elements are missing. Please check index.html.");
-    return;
-  }
-
-  const question = input.value.trim();
-
-  if (!question || isGenerating) return;
 
   // Move the question into chat immediately.
   input.value = "";
