@@ -141,15 +141,72 @@ function loadHistory() {
 async function askModel(question) {
   if (!window.puter || !window.puter.ai) {
     throw new Error(
-      "Puter AI could not load. Check your internet connection and refresh the website."
+      "Puter AI could not load. Check your internet connection and refresh."
     );
   }
+
+  const q = question.toLowerCase();
+
+  let branch = "General Engineering";
+  let subject = "General Topic";
+
+  // Automatic branch recognition
+  if (/machine learning|deep learning|artificial intelligence|neural network|aiml/.test(q)) {
+    branch = "AI and Machine Learning";
+  } else if (/c programming|python|java|data structure|algorithm|database|operating system|computer network/.test(q)) {
+    branch = "Computer Science and Information Science";
+  } else if (/circuit|electrical|transformer|dc motor|ac motor|power system|electromagnetic/.test(q)) {
+    branch = "Electrical and Electronics";
+  } else if (/diode|transistor|communication system|signal processing|microprocessor|vlsi/.test(q)) {
+    branch = "Electronics and Communication";
+  } else if (/thermodynamics|fluid mechanics|machine design|heat transfer|manufacturing|automobile/.test(q)) {
+    branch = "Mechanical Engineering";
+  } else if (/surveying|concrete|structural|soil mechanics|building|transportation|water resources/.test(q)) {
+    branch = "Civil Engineering";
+  }
+
+  // Automatic subject recognition
+  if (/differentiat|integration|matrix|calculus|differential equation/.test(q)) {
+    subject = "Engineering Mathematics";
+  } else if (/physics|optics|semiconductor|quantum/.test(q)) {
+    subject = "Engineering Physics";
+  } else if (/chemistry|polymer|corrosion|electrochemistry/.test(q)) {
+    subject = "Engineering Chemistry";
+  } else if (/program|code|compiler|debug|function/.test(q)) {
+    subject = "Programming";
+  } else if (/circuit|voltage|current|resistor|motor|transformer/.test(q)) {
+    subject = "Electrical Engineering";
+  }
+
+  const engineeringInstructions = `
+You are Eranna AI V16, an engineering education assistant.
+
+Detected branch: ${branch}
+Detected subject: ${subject}
+
+Answer the actual question carefully. Do not force the detected branch or subject if it is incorrect.
+
+ACCURACY REQUIREMENTS:
+1. Use established engineering and scientific principles.
+2. Check formulas and calculations before answering.
+3. Verify units and dimensions.
+4. Never invent facts, standards, references or results.
+5. State clearly when information is uncertain.
+6. Explain assumptions separately from facts.
+7. Do not confuse similar technical concepts.
+8. For numerical problems, show formulas, substitutions and calculations.
+9. For programming, check syntax and explain the code.
+10. For diagrams, provide correctly labelled diagrams when relevant.
+
+Answer in simple English with appropriate engineering detail.
+Follow the requested 5-mark or 10-mark format.
+`;
 
   const response = await window.puter.ai.chat(
     [
       {
         role: "system",
-        content: SYSTEM_PROMPT
+        content: SYSTEM_PROMPT + "\n\n" + engineeringInstructions
       },
       {
         role: "user",
@@ -185,130 +242,6 @@ async function askModel(question) {
 
   return cleanAnswer(answer);
 }
-
-async function sendQuestion() {
-  if (isGenerating) return;
-
-  const input = $("question");
-  if (!input) {
-    alert("Question input box was not found.");
-    return;
-  }
-
-  const question = input.value.trim();
-
-  if (!question) {
-    alert("Please type your question first.");
-    input.focus();
-    return;
-  }
-
-  isGenerating = true;
-
-  const askButton = $("askBtn");
-  const originalButtonText = askButton
-    ? askButton.textContent
-    : "Ask AI";
-
-  if (askButton) {
-    askButton.disabled = true;
-    askButton.textContent = "Thinking...";
-  }
-
-  addMessage(question, "user");
-  input.value = "";
-  saveHistory();
-
-  const loadingMessage = addMessage(
-    "Eranna AI is preparing your answer. Please wait...",
-    "bot"
-  );
-
-  try {
-    const answer = await askModel(question);
-
-    if (loadingMessage) loadingMessage.remove();
-
-    addMessage(answer, "bot");
-    saveHistory();
-
-  } catch (error) {
-    console.error("Eranna AI error:", error);
-
-    if (loadingMessage) loadingMessage.remove();
-
-    addMessage(
-      "Sorry, I could not generate an answer.\n\nReason: " +
-      (error.message || "Unknown error") +
-      "\n\nPlease check your internet connection and try again.",
-      "bot"
-    );
-
-    saveHistory();
-
-  } finally {
-    isGenerating = false;
-
-    if (askButton) {
-      askButton.disabled = false;
-      askButton.textContent = originalButtonText;
-    }
-
-    input.focus();
-  }
-}
-
-function speakAnswer(text) {
-  if (!("speechSynthesis" in window)) {
-    alert("Text-to-speech is not supported in this browser.");
-    return;
-  }
-
-  window.speechSynthesis.cancel();
-
-  const speech = new SpeechSynthesisUtterance(
-    cleanAnswer(text)
-  );
-
-  speech.lang = "en-IN";
-  speech.rate = 0.9;
-  speech.pitch = 1;
-
-  window.speechSynthesis.speak(speech);
-}
-
-function startVoiceInput() {
-  const SpeechRecognition =
-    window.SpeechRecognition ||
-    window.webkitSpeechRecognition;
-
-  if (!SpeechRecognition) {
-    alert("Voice input is not supported in this browser.");
-    return;
-  }
-
-  const input = $("question");
-  if (!input) return;
-
-  const recognition = new SpeechRecognition();
-
-  recognition.lang = "en-IN";
-  recognition.continuous = false;
-  recognition.interimResults = false;
-
-  recognition.onresult = event => {
-    input.value = event.results[0][0].transcript;
-    input.focus();
-  };
-
-  recognition.onerror = event => {
-    console.error("Voice recognition error:", event.error);
-    alert("Voice input failed. Please try again.");
-  };
-
-  recognition.start();
-}
-
 // Connect the Ask AI button.
 function connectAI() {
   const askButton = $("askBtn");
