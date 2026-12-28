@@ -1,275 +1,114 @@
-/* ==========================================
-   ERANNA AI V17
-   ADVANCED ENGINEERING STUDENT ASSISTANT
-========================================== */
-
 "use strict";
 
-const HISTORY_KEY = "eranna_chat_history";
+/* ERANNA AI V17 - ENGINEERING STUDENT PARTNER */
+
+const ERANNA_VERSION = "V17";
 const MODEL_NAME = "gpt-5.4-mini";
+const HISTORY_KEY = "eranna_chat_history";
 
-let isGenerating = false;
-
-const $ = id => document.getElementById(id);
-
-/* ==========================================
-   ADVANCED SYSTEM PROMPT
-========================================== */
+const $ = (id) => document.getElementById(id);
 
 const SYSTEM_PROMPT = `
-You are Eranna AI V17, an advanced engineering
-student learning assistant.
+You are Eranna AI V17, an advanced engineering student partner.
 
-YOUR MAIN PURPOSE:
-Help engineering students understand concepts,
-solve problems, prepare for examinations and
-learn programming.
+Give accurate, helpful answers in simple English.
 
 GENERAL RULES:
-- Use simple, clear English.
-- Give technically accurate answers.
-- Explain difficult concepts step by step.
-- Avoid unnecessary theory.
-- Answer the actual question.
-- Never invent facts or references.
-- Admit uncertainty when necessary.
+- Explain concepts clearly and step by step.
+- Use headings and bullet points when useful.
+- Avoid unnecessary complicated language.
+- Never invent facts, formulas or results.
+- If information is uncertain, say so.
 
-ENGINEERING BRANCHES:
-Support Computer Science, AIML, Information
-Science, Electronics and Communication,
-Electrical and Electronics, Mechanical and
-Civil Engineering.
-
-THEORY ANSWERS:
-- Start with a correct definition.
-- Explain the working principle.
-- Use logical headings.
-- Give practical engineering examples.
-- Explain important technical terms.
-- Include advantages, disadvantages and
-  applications when relevant.
-
-NUMERICAL PROBLEMS:
-1. Write the given data.
-2. Identify the required quantity.
-3. Select the correct formula.
-4. Explain why the formula applies.
-5. Substitute the values.
-6. Show calculation steps.
-7. Include correct units.
-8. Check the result.
-9. Clearly highlight the final answer.
-
-PROGRAMMING:
-- Give complete beginner-friendly code.
-- Use correct syntax.
-- Explain the program logic.
-- Include sample input and output.
-- Mention required libraries.
-- Explain common errors.
+ENGINEERING THEORY:
+- Start with a clear definition.
+- Explain the working principle step by step.
+- Include practical engineering examples.
+- Explain advantages and applications when relevant.
 
 5-MARK ANSWERS:
-- Short introduction.
-- Four or five important points.
-- Suitable example.
-- Brief conclusion.
+- Give a short introduction.
+- Include 4 to 5 important explained points.
+- Add an example when useful.
+- End with a brief conclusion.
 
 10-MARK ANSWERS:
-- Detailed introduction.
-- Organized headings.
-- Eight to ten important points where suitable.
-- Labelled diagram when relevant.
+- Give an introduction.
+- Use clear headings and detailed explanations.
+- Include 8 to 10 important points when appropriate.
+- Include a labelled text diagram when relevant.
 - Explain the diagram.
-- Include examples and applications.
-- Strong conclusion.
+- Include applications, advantages and a conclusion.
 
-ENGINEERING DIAGRAMS:
-- Draw diagrams using readable ASCII characters.
-- Label important components.
-- Keep arrows and labels aligned.
+NUMERICAL PROBLEMS:
+- Identify Given data and Required quantity.
+- Select the correct formula.
+- Explain why the formula applies.
+- Substitute values carefully.
+- Show every calculation step.
+- Include units and check the result.
+- Clearly state the final answer.
+
+PROGRAMMING:
+- Give complete beginner-friendly working code.
+- Explain the logic step by step.
+- Include sample input and output.
+- Mention important lines and common errors.
+
+DIAGRAMS:
+- When asked for a diagram, draw it directly in the answer using clear text characters.
+- Use labels, arrows and component names.
+- Keep the diagram properly spaced.
 - Explain the diagram below it.
-- Never invent component connections.
 
-MATHEMATICAL ACCURACY:
-- Check formulas carefully.
-- Verify calculations.
-- Check units and dimensions.
-- Preserve mathematical meaning.
-- Never invent numerical results.
-
-FACTUAL ACCURACY:
-- Use established scientific principles.
-- Distinguish assumptions from facts.
-- Never create fake textbook references.
-- Never invent engineering standards.
-- Correct mistakes when identified.
-- Clearly state when information is uncertain.
-
-EXAM PREPARATION:
-- Focus on important examination concepts.
-- Use appropriate 5-mark and 10-mark formats.
-- Include relevant formulas and examples.
-- Do not add unrelated information.
-
-Always prioritize correctness, clarity and
-student understanding.
+Always answer the student's actual question.
 `;
-
-/* ==========================================
-   ANSWER CLEANING
-========================================== */
 
 function cleanAnswer(message) {
   return String(message ?? "")
-    // Remove one or more backslashes before
-    // LaTeX equation delimiters.
-    .replace(/\\+(\[|\]|\(|\))/g, "$1")
-
-    // Remove encoded backslash entities.
-    .replace(/&bsol;/gi, "")
-
-    // Remove display math delimiters.
-    .replace(/\$\$/g, "")
-
-    // Remove Markdown headings.
     .replace(/^#{1,6}\s*/gm, "")
-
-    // Remove Markdown bold and italic markers.
     .replace(/\*\*(.*?)\*\*/g, "$1")
     .replace(/__(.*?)__/g, "$1")
     .replace(/(?<!\*)\*([^*\n]+)\*(?!\*)/g, "$1")
-
-    // Remove code markers.
     .replace(/`{1,3}/g, "")
-
-    // Clean list formatting.
+    .replace(/\\+\[|\]+|\\+\(|\)+/g, "")
     .replace(/^\s*[-+]\s+/gm, "• ")
-
-    // Clean extra spaces.
     .trim();
 }
 
-/* ==========================================
-   MESSAGE DISPLAY
-========================================== */
-
 function addMessage(message, sender) {
   const box = $("chatMessages");
-
-  if (!box) {
-    console.error("Chat messages container not found.");
-    return null;
-  }
+  if (!box) return null;
 
   const element = document.createElement("div");
-
   element.className = "message " + sender;
-
-  element.textContent =
-    sender === "bot"
-      ? cleanAnswer(message)
-      : String(message);
+  element.textContent = sender === "bot"
+    ? cleanAnswer(message)
+    : String(message);
 
   element.style.whiteSpace = "pre-wrap";
   element.style.overflowX = "auto";
-  element.style.overflowWrap = "anywhere";
 
   box.appendChild(element);
-
   box.scrollTop = box.scrollHeight;
 
   return element;
 }
-
-/* ==========================================
-   SAVE CHAT HISTORY
-========================================== */
-
 function saveHistory() {
   const box = $("chatMessages");
-
   if (!box) return;
 
-  const messages = Array.from(
-    box.querySelectorAll(".message")
-  ).map(item => ({
+  const messages = Array.from(box.children).map((item) => ({
     text: item.textContent,
-    sender: item.classList.contains("bot")
-      ? "bot"
-      : "user"
+    sender: item.classList.contains("user") ? "user" : "bot"
   }));
 
   try {
-    localStorage.setItem(
-      HISTORY_KEY,
-      JSON.stringify(messages)
-    );
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(messages));
   } catch (error) {
-    console.warn("Chat history could not be saved:", error);
+    console.warn("Could not save chat history:", error);
   }
 }
-
-/* ==========================================
-   LOAD CHAT HISTORY
-========================================== */
-
-function loadHistory() {
-  const box = $("chatMessages");
-
-  if (!box) return;
-
-  try {
-    const saved = JSON.parse(
-      localStorage.getItem(HISTORY_KEY) || "[]"
-    );
-
-    if (!Array.isArray(saved)) return;
-
-    box.innerHTML = "";
-
-    saved.forEach(item => {
-      if (item && typeof item.text === "string") {
-        addMessage(
-          item.text,
-          item.sender === "bot" ? "bot" : "user"
-        );
-      }
-    });
-
-  } catch (error) {
-    console.warn("Chat history could not be loaded:", error);
-  }
-}
-/* =========================================
-   SAVE CHAT HISTORY
-========================================= */
-
-function saveHistory() {
-  const box = $("chatMessages");
-  if (!box) return;
-
-  const messages = Array.from(
-    box.querySelectorAll(".message")
-  ).map(element => ({
-    text: element.textContent,
-    sender: element.classList.contains("bot")
-      ? "bot"
-      : "user"
-  }));
-
-  try {
-    localStorage.setItem(
-      HISTORY_KEY,
-      JSON.stringify(messages)
-    );
-  } catch (error) {
-    console.error("History save error:", error);
-  }
-}
-
-/* =========================================
-   LOAD CHAT HISTORY
-========================================= */
 
 function loadHistory() {
   const box = $("chatMessages");
@@ -280,266 +119,151 @@ function loadHistory() {
       localStorage.getItem(HISTORY_KEY) || "[]"
     );
 
-    if (!Array.isArray(messages)) return;
-
     box.innerHTML = "";
 
-    messages.forEach(item => {
-      if (item && typeof item.text === "string") {
-        addMessage(
-          item.text,
-          item.sender === "bot" ? "bot" : "user"
-        );
-      }
+    messages.forEach((item) => {
+      addMessage(item.text, item.sender);
     });
   } catch (error) {
-    console.error("History load error:", error);
+    console.warn("Could not load chat history:", error);
   }
 }
 
-/* =========================================
-   ADVANCED AI RESPONSE ENGINE
-========================================= */
-
 async function askModel(question) {
-  if (!window.puter || !window.puter.ai) {
-    throw new Error(
-      "Puter AI could not load. Check your internet connection and refresh."
-    );
+  if (!window.puter || !puter.ai) {
+    throw new Error("AI service is not available. Check your internet connection.");
   }
 
-  const detected = detectSubject(question);
-
-  const context = `
-Detected branch: ${detected.branch}
-Detected subject: ${detected.subject}
-
-Use these only as hints.
-Answer the actual question accurately.
-Do not force an incorrect classification.
-`;
-
-  const response = await window.puter.ai.chat(
+  const response = await puter.ai.chat(
     [
-      {
-        role: "system",
-        content: SYSTEM_PROMPT + "\n" + context
-      },
-      {
-        role: "user",
-        content: question
-      }
+      { role: "system", content: SYSTEM_PROMPT },
+      { role: "user", content: question }
     ],
-    {
-      model: MODEL_NAME
-    }
+    { model: MODEL_NAME }
   );
 
   let answer = "";
 
   if (typeof response === "string") {
     answer = response;
-  } else {
-    answer =
-      response?.message?.content ??
-      response?.content ??
-      response?.text ??
-      "";
+  } else if (response?.message?.content) {
+    const content = response.message.content;
+    answer = Array.isArray(content)
+      ? content.map(item => item.text || "").join("\n")
+      : content;
+  } else if (response?.text) {
+    answer = response.text;
   }
 
-  if (Array.isArray(answer)) {
-    answer = answer.map(part =>
-      typeof part === "string"
-        ? part
-        : part?.text || ""
-    ).join("\n");
-  }
-
-  if (!String(answer).trim()) {
-    throw new Error(
-      "The AI returned an empty answer. Please try again."
-    );
+  if (!answer) {
+    throw new Error("The AI returned an empty answer. Please try again.");
   }
 
   return cleanAnswer(answer);
 }
 
-/* =========================================
-   FIXED ASK AI SUBMISSION
-========================================= */
+let isGenerating = false;
 
 async function handleAsk() {
-  if (isGenerating) return;
-
   const input = $("question");
-  const askBtn = $("askBtn");
+  const button = $("askBtn");
+  const box = $("chatMessages");
 
-  if (!input) {
-    alert("Question input box was not found.");
+  if (!input || !button || !box) {
+    alert("Chat elements are missing. Please check index.html.");
     return;
   }
 
   const question = input.value.trim();
 
-  if (!question) {
-    input.focus();
-    return;
-  }
+  if (!question || isGenerating) return;
 
-  const chatBox = $("chatMessages");
-
-  if (!chatBox) {
-    alert("Chat area was not found. Check index.html.");
-    return;
-  }
+  // Move the question into chat immediately.
+  input.value = "";
+  addMessage(question, "user");
+  saveHistory();
 
   isGenerating = true;
+  button.disabled = true;
+  button.textContent = "Thinking...";
 
-  if (askBtn) {
-    askBtn.disabled = true;
-    askBtn.textContent = "Thinking...";
-  }
-
-  // Display the question in the chat.
-  addMessage(question, "user");
-
-  // Empty the input box after submission.
-  input.value = "";
-
-  // Show a temporary loading message.
-  const loading = addMessage(
-    "Eranna AI is thinking...",
-    "bot"
-  );
-
-  saveHistory();
+  const loadingMessage = addMessage("Eranna AI is thinking...", "bot");
 
   try {
     const answer = await askModel(question);
 
-    if (loading) {
-      loading.textContent = cleanAnswer(answer);
+    if (loadingMessage) {
+      loadingMessage.textContent = answer;
     }
 
     saveHistory();
-
   } catch (error) {
-    console.error("AI response error:", error);
-
-    if (loading) {
-      loading.textContent =
-        "Unable to generate an answer.\n\n" +
+    if (loadingMessage) {
+      loadingMessage.textContent =
+        "Sorry, I could not generate an answer.\n" +
         (error.message || "Please try again.");
     }
 
     saveHistory();
-
+    console.error("Eranna AI error:", error);
   } finally {
     isGenerating = false;
-
-    if (askBtn) {
-      askBtn.disabled = false;
-      askBtn.textContent = "Ask AI";
-    }
-
+    button.disabled = false;
+    button.textContent = "✦ Ask AI";
     input.focus();
   }
 }
-/* =========================================
-   CLEAR CHAT
-========================================= */
-
 function clearChat() {
   const box = $("chatMessages");
   if (!box) return;
 
   box.innerHTML = "";
   localStorage.removeItem(HISTORY_KEY);
-
-  addMessage(
-    "Welcome to Eranna AI V19!\n\nAsk me about engineering, mathematics, programming, numerical problems or exam preparation.",
-    "bot"
-  );
-
-  saveHistory();
 }
-
-/* =========================================
-   VOICE INPUT
-========================================= */
 
 function startVoiceInput() {
   const input = $("question");
-
-  if (!input) return;
-
   const SpeechRecognition =
-    window.SpeechRecognition ||
-    window.webkitSpeechRecognition;
+    window.SpeechRecognition || window.webkitSpeechRecognition;
 
   if (!SpeechRecognition) {
-    alert("Voice input is not supported. Please use Chrome.");
+    alert("Voice input is not supported in this browser.");
     return;
   }
 
-  if (recognition) {
-    recognition.stop();
-  }
-
-  recognition = new SpeechRecognition();
+  const recognition = new SpeechRecognition();
   recognition.lang = "en-IN";
-  recognition.continuous = false;
   recognition.interimResults = false;
 
-  recognition.onresult = event => {
-    input.value =
-      event.results[0][0].transcript;
-
+  recognition.onresult = (event) => {
+    input.value = event.results[0][0].transcript;
     input.focus();
   };
 
-  recognition.onerror = event => {
-    console.error("Voice error:", event.error);
+  recognition.onerror = () => {
+    alert("Voice input failed. Please try again.");
   };
 
   recognition.start();
 }
 
-/* =========================================
-   VOICE ANSWER
-========================================= */
-
 function speakAnswer() {
-  if (!window.speechSynthesis) {
-    alert("Voice output is not supported.");
-    return;
-  }
-
   const box = $("chatMessages");
-  if (!box) return;
+  if (!box || !window.speechSynthesis) return;
 
-  const messages =
-    box.querySelectorAll(".message.bot");
-
+  const messages = box.querySelectorAll(".bot");
   if (!messages.length) return;
 
-  const latest = messages[messages.length - 1];
+  const lastAnswer = messages[messages.length - 1].textContent;
 
-  const speech = new SpeechSynthesisUtterance(
-    latest.textContent
-  );
+  speechSynthesis.cancel();
 
+  const speech = new SpeechSynthesisUtterance(lastAnswer);
   speech.lang = "en-IN";
   speech.rate = 0.95;
-  speech.pitch = 1;
 
-  window.speechSynthesis.cancel();
-  window.speechSynthesis.speak(speech);
+  speechSynthesis.speak(speech);
 }
-
-/* =========================================
-   CONNECT CHAT BUTTONS
-========================================= */
 
 function connectEvents() {
   const askBtn = $("askBtn");
@@ -552,25 +276,16 @@ function connectEvents() {
   }
 
   if (voiceBtn) {
-    voiceBtn.addEventListener(
-      "click",
-      startVoiceInput
-    );
+    voiceBtn.addEventListener("click", startVoiceInput);
   }
 
   if (clearBtn) {
-    clearBtn.addEventListener(
-      "click",
-      clearChat
-    );
+    clearBtn.addEventListener("click", clearChat);
   }
 
   if (input) {
-    input.addEventListener("keydown", event => {
-      if (
-        event.key === "Enter" &&
-        !event.shiftKey
-      ) {
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey) {
         event.preventDefault();
         handleAsk();
       }
@@ -578,46 +293,14 @@ function connectEvents() {
   }
 }
 
-/* =========================================
-   INITIALIZE ERANNA AI
-========================================= */
-
 function initializeErannaAI() {
-  const box = $("chatMessages");
-
-  if (!box) {
-    console.error(
-      "Eranna AI: chatMessages element missing."
-    );
-    return;
-  }
-
   loadHistory();
-
   connectEvents();
-
-  if (box.children.length === 0) {
-    addMessage(
-      "Hello! Welcome to Eranna AI V19.\n\nI am ready to help you learn engineering.",
-      "bot"
-    );
-
-    saveHistory();
-  }
-
-  console.log("Eranna AI V19 initialized.");
+  console.log("Eranna AI " + ERANNA_VERSION + " initialized.");
 }
 
-/* =========================================
-   START APPLICATION
-========================================= */
-
 if (document.readyState === "loading") {
-  document.addEventListener(
-    "DOMContentLoaded",
-    initializeErannaAI,
-    { once: true }
-  );
+  document.addEventListener("DOMContentLoaded", initializeErannaAI);
 } else {
   initializeErannaAI();
 }
