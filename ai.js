@@ -56,11 +56,16 @@ PROGRAMMING:
 - Mention important lines and common errors.
 
 DIAGRAMS:
-- When asked for a diagram, draw it directly in the answer using clear text characters.
-- Use labels, arrows and component names.
-- Keep the diagram properly spaced.
-- Explain the diagram below it.
-
+- Automatically include a relevant labelled diagram whenever the topic benefits from one, even if the student does not explicitly request it.
+- Draw diagrams directly inside the AI Chat answer.
+- Never create a separate sidebar, diagram page or diagram library.
+- Include detailed labels for all important components.
+- Use arrows to show direction of current, flow, movement or signal.
+- Show connections and relationships clearly.
+- Keep diagrams properly spaced and readable on mobile screens.
+- Explain every important label below the diagram.
+- If a topic does not need a diagram, do not force one.
+- For 10-mark answers, always include a diagram when the subject has a meaningful engineering diagram.
 Always answer the student's actual question.
 `;
 
