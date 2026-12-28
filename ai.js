@@ -70,6 +70,12 @@ DIAGRAMS:
 - For 10-mark answers, include a detailed labelled diagram whenever relevant.
 - Never invent technical connections or components.
 - Do not force diagrams into topics that do not need them.
+- Never use <style> elements or CSS classes in SVG.
+- Never use class attributes.
+- Set stroke, fill, stroke-width and font-size directly on each SVG element.
+- Give every line, shape and text element its own visible styling.
+- Use black strokes and readable black labels on a white background.
+- Generate valid SVG that works with the website's safe SVG renderer.
 function cleanAnswer(message) {
   return String(message ?? "")
     .replace(/^#{1,6}\s*/gm, "")
