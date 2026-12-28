@@ -3,7 +3,7 @@
 /* ERANNA AI V17 - ENGINEERING STUDENT PARTNER */
 
 const ERANNA_VERSION = "V17";
-const MODEL_NAME = "onnx-community/Qwen2.5-0.5B-Instruct";
+const MODEL_NAME = "onnx-community/SmolLM2-360M-Instruct-ONNX";
 const TRANSFORMERS_URL =
   "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2";
 const HISTORY_KEY = "eranna_chat_history";
