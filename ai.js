@@ -389,6 +389,66 @@ async function askModel(question) {
 
   return formatEngineeringAnswer(answer);
 }
+/* MISSING AI FUNCTIONS — V21 */
+
+function addMessage(role, message) {
+  const box = $("chatMessages");
+  if (!box) {
+    console.error("Chat messages container not found.");
+    return;
+  }
+
+  const item = document.createElement("div");
+  item.className = role === "user"
+    ? "message user-message"
+    : "message ai-message";
+
+  const content = document.createElement("div");
+  content.className = "message-content";
+
+  if (role === "user") {
+    content.textContent = String(message);
+  } else {
+    content.innerHTML = renderAnswer(message);
+  }
+
+  item.appendChild(content);
+  box.appendChild(item);
+  box.scrollTop = box.scrollHeight;
+  saveHistory();
+}
+
+async function askModel(question) {
+  showModelStatus("Loading AI model...");
+
+  const model = await loadLocalAI();
+
+  showModelStatus("Generating answer...");
+
+  const result = await model(
+    SYSTEM_PROMPT +
+    "\n\nStudent question:\n" + question +
+    "\n\nAnswer:\n",
+    {
+      max_new_tokens: 300,
+      do_sample: false,
+      repetition_penalty: 1.12,
+      return_full_text: false
+    }
+  );
+
+  let answer = Array.isArray(result)
+    ? result[0]?.generated_text
+    : result?.generated_text ?? result;
+
+  answer = String(answer ?? "").trim();
+
+  if (!answer) {
+    throw new Error("AI returned an empty answer.");
+  }
+
+  return formatEngineeringAnswer(answer);
+}
 /* PART 5 — EVENTS AND INITIALIZATION */
 
 async function handleAsk() {
