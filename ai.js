@@ -174,6 +174,15 @@ function formatAnswer(answer) {
       return marker;
     }
   );
+   function escapeHTML(text) {
+  return String(text ?? "").replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
 
   text = text
     .replace(/^#{1,6}\s*/gm, "")
