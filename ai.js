@@ -174,15 +174,19 @@ function formatAnswer(answer) {
       return marker;
     }
   );
-   function escapeHTML(text) {
-  return String(text ?? "").replace(/[&<>"']/g, (char) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  })[char]);
-}
+ function formatAnswer(answer) {
+  let text = cleanAnswer(answer);
+
+  const diagrams = [];
+
+  text = text.replace(
+    /<svg\b[^>]*>[\s\S]*?<\/svg>/gi,
+    (svg) => {
+      const marker = `ERANNA_DIAGRAM_${diagrams.length}`;
+      diagrams.push(svg);
+      return marker;
+    }
+  );
 
   text = text
     .replace(/^#{1,6}\s*/gm, "")
@@ -200,6 +204,16 @@ function formatAnswer(answer) {
   });
 
   return text;
+}
+
+function escapeHTML(text) {
+  return String(text ?? "").replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
 }
 /* =====================================
    CHAT HISTORY
