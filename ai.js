@@ -161,6 +161,37 @@ function cleanAnswer(answer) {
 
   return text.replace(/\n{3,}/g, "\n\n");
 }
+function formatAnswer(answer) {
+  let text = cleanAnswer(answer);
+
+  const diagrams = [];
+
+  text = text.replace(
+    /<svg\b[^>]*>[\s\S]*?<\/svg>/gi,
+    (svg) => {
+      const marker = `ERANNA_DIAGRAM_${diagrams.length}`;
+      diagrams.push(svg);
+      return marker;
+    }
+  );
+
+  text = text
+    .replace(/^#{1,6}\s*/gm, "")
+    .replace(/^\s*[-*]\s+/gm, "• ")
+    .replace(/\$\$/g, "")
+    .replace(/\\\[/g, "")
+    .replace(/\\\]/g, "")
+    .replace(/\n{3,}/g, "\n\n");
+
+  diagrams.forEach((svg, index) => {
+    text = text.replace(
+      `ERANNA_DIAGRAM_${index}`,
+      svg
+    );
+  });
+
+  return text;
+}
 /* =====================================
    CHAT HISTORY
 ===================================== */
