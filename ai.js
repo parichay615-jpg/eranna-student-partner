@@ -1,14 +1,13 @@
 "use strict";
 
-/* =====================================
-   ERANNA AI V22
-   CLEAN ENGINEERING AI EDITION
-===================================== */
+/* =========================================
+   ERANNA AI — CLEAN V28
+   Engineering Student Assistant
+========================================= */
 
-const ERANNA_VERSION = "V22";
+const ERANNA_VERSION = "V28";
 
-const MODEL_NAME =
-  "onnx-community/Qwen3-0.6B-ONNX";
+const MODEL_NAME = "onnx-community/Qwen3-0.6B-ONNX";
 
 const TRANSFORMERS_URL =
   "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2";
@@ -21,24 +20,27 @@ let erannaModel = null;
 let erannaLoading = null;
 let erannaGenerating = false;
 
+/* =========================================
+   SYSTEM PROMPT
+========================================= */
+
 const SYSTEM_PROMPT = `
-You are Eranna AI, an engineering student learning assistant.
+You are Eranna AI, an engineering student assistant.
 
-YOUR PURPOSE:
-Help engineering students understand subjects and prepare for exams.
+Use simple English and explain concepts clearly.
 
-WRITING STYLE:
-- Use simple and clear English.
-- Explain difficult concepts step by step.
-- Avoid unnecessary long introductions.
-- Use headings and numbered points.
-- Do not repeat the same information.
+ANSWER FORMAT:
+- Start with a short definition when appropriate.
+- Use clear headings.
+- Use numbered points for steps.
+- Avoid unnecessary introductions.
+- Do not repeat information.
 - Answer the actual question.
 
 EXAM ANSWERS:
-For 2-mark questions, give a short direct answer.
-For 5-mark questions, give a definition and important points.
-For 10-mark questions, give a detailed structured answer.
+2 marks: Give a short direct answer.
+5 marks: Definition and important points.
+10 marks: Detailed explanation with examples.
 
 NUMERICAL PROBLEMS:
 1. Given data
@@ -51,29 +53,36 @@ NUMERICAL PROBLEMS:
 PROGRAMMING:
 - Explain the logic.
 - Give beginner-friendly code.
-- Explain important code lines.
-- Show sample output when useful.
+- Include sample output when useful.
 
-MATHEMATICS:
-- Show each calculation step.
-- Explain the formula.
-- Clearly identify the final answer.
+ENGINEERING:
+- Explain formulas and SI units.
+- Explain calculations step by step.
+- Use examples when useful.
+- Do not invent facts or formulas.
 
-ENGINEERING DIAGRAMS:
-- Include a simple labelled SVG diagram when relevant.
-- Use valid SVG markup.
-- Keep labels readable and inside the SVG viewBox.
-- Do not output incomplete SVG.
-- Never claim a diagram is included if it is not.
-
-IMPORTANT:
-- Never invent facts, formulas or results.
-- If information is uncertain, say so.
-- Keep the answer relevant to the student's question.
+DIAGRAMS:
+Do not generate SVG, HTML or XML code.
+Explain diagrams using simple text labels when needed.
 `;
-/* =====================================
-   PART 2 — LOCAL AI MODEL LOADER
-===================================== */
+
+/* =========================================
+   STATUS
+========================================= */
+
+function showStatus(message) {
+  const status = $("modelStatus");
+
+  if (status) {
+    status.textContent = message;
+  }
+
+  console.log("Eranna AI:", message);
+}
+
+/* =========================================
+   MODEL LOADER
+========================================= */
 
 async function loadErannaModel() {
   if (erannaModel) return erannaModel;
@@ -89,10 +98,9 @@ async function loadErannaModel() {
     env.useBrowserCache = true;
 
     try {
-      showStatus("Starting AI model...");
-      console.log("Eranna AI: Attempting WebGPU...");
+      showStatus("Attempting WebGPU...");
 
-      return await pipeline(
+      const model = await pipeline(
         "text-generation",
         MODEL_NAME,
         {
@@ -101,13 +109,15 @@ async function loadErannaModel() {
         }
       );
 
+      showStatus("WebGPU model loaded");
+      return model;
+
     } catch (gpuError) {
-      console.warn("WebGPU unavailable:", gpuError);
+      console.warn("WebGPU failed. Trying WASM:", gpuError);
 
       showStatus("Starting compatibility mode...");
-      console.log("Eranna AI: Using WASM CPU mode.");
 
-      return await pipeline(
+      const model = await pipeline(
         "text-generation",
         MODEL_NAME,
         {
@@ -115,6 +125,9 @@ async function loadErannaModel() {
           dtype: "q4"
         }
       );
+
+      showStatus("WASM model loaded");
+      return model;
     }
   })();
 
@@ -130,81 +143,42 @@ async function loadErannaModel() {
   }
 }
 
-function showStatus(message) {
-  const status = $("modelStatus");
-
-  if (status) {
-    status.textContent = message;
-  }
-
-  console.log("Eranna AI:", message);
-}
-/* =====================================
-   PART 3 — ANSWER FORMATTING
-===================================== */
+/* =========================================
+   ANSWER CLEANING
+========================================= */
 
 function cleanAnswer(answer) {
-  let text = String(answer ?? "")
+  return String(answer ?? "")
     .replace(/\r/g, "")
-    .replace(/```svg/gi, "")
+    .replace(/```(?:svg|html|xml)?/gi, "")
     .replace(/```/g, "")
+    .replace(/<svg\b[^>]*>[\s\S]*?<\/svg>/gi, "")
+    .replace(/\n{3,}/g, "\n\n")
     .trim();
-
-  // Remove malformed SVG source accidentally generated by AI
-  const svgStart = text.search(
-    /<svg\b|^\s*width=["']100%["']|^\s*aria-label=["']|^\s*role=["']img["']/im
-  );
-
-  if (svgStart !== -1) {
-    text = text.slice(0, svgStart).trim();
-  }
-
-  return text.replace(/\n{3,}/g, "\n\n");
 }
+
+/* =========================================
+   ANSWER FORMATTING
+========================================= */
+
 function formatAnswer(answer) {
   let text = cleanAnswer(answer);
 
-  const diagrams = [];
-
-  text = text.replace(
-    /<svg\b[^>]*>[\s\S]*?<\/svg>/gi,
-    (svg) => {
-      const marker = `ERANNA_DIAGRAM_${diagrams.length}`;
-      diagrams.push(svg);
-      return marker;
-    }
-  );
- function formatAnswer(answer) {
-  let text = cleanAnswer(answer);
-
-  const diagrams = [];
-
-  text = text.replace(
-    /<svg\b[^>]*>[\s\S]*?<\/svg>/gi,
-    (svg) => {
-      const marker = `ERANNA_DIAGRAM_${diagrams.length}`;
-      diagrams.push(svg);
-      return marker;
-    }
-  );
-
-  text = text
+  return text
     .replace(/^#{1,6}\s*/gm, "")
     .replace(/^\s*[-*]\s+/gm, "• ")
     .replace(/\$\$/g, "")
     .replace(/\\\[/g, "")
     .replace(/\\\]/g, "")
-    .replace(/\n{3,}/g, "\n\n");
-
-  diagrams.forEach((svg, index) => {
-    text = text.replace(
-      `ERANNA_DIAGRAM_${index}`,
-      svg
-    );
-  });
-
-  return text;
+    .replace(/\\\(/g, "")
+    .replace(/\\\)/g, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
+
+/* =========================================
+   HTML SAFETY
+========================================= */
 
 function escapeHTML(text) {
   return String(text ?? "").replace(/[&<>"']/g, (char) => ({
@@ -215,19 +189,17 @@ function escapeHTML(text) {
     "'": "&#39;"
   })[char]);
 }
-/* =====================================
+
+/* =========================================
    CHAT HISTORY
-===================================== */
+========================================= */
 
 function saveChatHistory() {
   const box = $("chatMessages");
   if (!box) return;
 
   try {
-    localStorage.setItem(
-      HISTORY_KEY,
-      box.innerHTML
-    );
+    localStorage.setItem(HISTORY_KEY, box.innerHTML);
   } catch (error) {
     console.warn("History save failed:", error);
   }
@@ -247,9 +219,10 @@ function loadChatHistory() {
     console.warn("History loading failed:", error);
   }
 }
-/* =====================================
-   PART 4 — AI ANSWERS AND CHAT DISPLAY
-===================================== */
+
+/* =========================================
+   CHAT DISPLAY
+========================================= */
 
 function addMessage(role, message) {
   const box = $("chatMessages");
@@ -271,26 +244,7 @@ function addMessage(role, message) {
   if (role === "user") {
     content.textContent = String(message);
   } else {
-    const text = formatAnswer(message);
-    const diagrams = [];
-
-    let safeText = text.replace(
-      /<svg\b[^>]*>[\s\S]*?<\/svg>/gi,
-      (svg) => {
-        const marker = `ERANNA_SVG_${diagrams.length}`;
-        diagrams.push(svg);
-        return marker;
-      }
-    );
-
-    safeText = escapeHTML(safeText);
-
-    diagrams.forEach((svg, index) => {
-      safeText = safeText.replace(
-        `ERANNA_SVG_${index}`,
-        `<div class="eranna-diagram">${svg}</div>`
-      );
-    });
+    const safeText = escapeHTML(formatAnswer(message));
 
     content.innerHTML = safeText
       .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
@@ -305,27 +259,27 @@ function addMessage(role, message) {
   saveChatHistory();
 }
 
-/* =====================================
-   ASK LOCAL AI MODEL
-===================================== */
+/* =========================================
+   LOCAL AI GENERATION
+========================================= */
 
 async function askEranna(question) {
   const model = await loadErannaModel();
 
   showStatus("Thinking...");
 
-  const result = await model(
+  const prompt =
     SYSTEM_PROMPT +
     "\n\nStudent question:\n" +
     question +
-    "\n\nEranna AI answer:\n",
-    {
-      max_new_tokens: 180,
-      do_sample: false,
-      repetition_penalty: 1.08,
-      return_full_text: false
-    }
-  );
+    "\n\nEranna AI answer:\n";
+
+  const result = await model(prompt, {
+    max_new_tokens: 220,
+    do_sample: false,
+    repetition_penalty: 1.12,
+    return_full_text: false
+  });
 
   let answer = "";
 
@@ -346,9 +300,9 @@ async function askEranna(question) {
   return answer;
 }
 
-/* =====================================
+/* =========================================
    BUILT-IN TRANSFORMER DIAGRAM
-===================================== */
+========================================= */
 
 function createTransformerSVG() {
   return `
@@ -361,20 +315,22 @@ function createTransformerSVG() {
     <rect width="700" height="400"
           fill="#ffffff" rx="12"/>
 
-    <text x="350" y="35"
+    <text x="350" y="38"
           text-anchor="middle"
-          font-size="24"
+          font-size="25"
           font-weight="bold"
           fill="#172554">
       TRANSFORMER
     </text>
 
     <rect x="255" y="85" width="190" height="225"
-          fill="#d6a84b" stroke="#704214"
+          fill="#d6a84b"
+          stroke="#704214"
           stroke-width="5"/>
 
     <rect x="290" y="115" width="120" height="165"
-          fill="white" stroke="#704214"
+          fill="white"
+          stroke="#704214"
           stroke-width="5"/>
 
     <path d="M190 115 Q140 115 140 135
@@ -385,7 +341,8 @@ function createTransformerSVG() {
              Q140 235 190 235
              Q140 235 140 255
              Q140 275 190 275"
-          fill="none" stroke="#2563eb"
+          fill="none"
+          stroke="#2563eb"
           stroke-width="7"/>
 
     <path d="M510 115 Q560 115 560 135
@@ -396,25 +353,26 @@ function createTransformerSVG() {
              Q560 235 510 235
              Q560 235 560 255
              Q560 275 510 275"
-          fill="none" stroke="#dc2626"
+          fill="none"
+          stroke="#dc2626"
           stroke-width="7"/>
 
     <text x="55" y="100" font-size="18"
           fill="#1e40af">Primary</text>
 
     <text x="55" y="125" font-size="18"
-          fill="#1e40af">winding</text>
+          fill="#1e40af">Winding</text>
 
     <text x="570" y="100" font-size="18"
           fill="#b91c1c">Secondary</text>
 
     <text x="570" y="125" font-size="18"
-          fill="#b91c1c">winding</text>
+          fill="#b91c1c">Winding</text>
 
     <text x="350" y="195"
           text-anchor="middle"
           font-size="18"
-          fill="#713f12">Iron core</text>
+          fill="#713f12">Iron Core</text>
 
     <text x="350" y="350"
           text-anchor="middle"
@@ -424,9 +382,10 @@ function createTransformerSVG() {
     </text>
   </svg>`;
 }
-/* =====================================
-   PART 5 — EVENTS AND INITIALIZATION
-===================================== */
+
+/* =========================================
+   ASK BUTTON HANDLER
+========================================= */
 
 async function handleAsk() {
   if (erannaGenerating) return;
@@ -446,9 +405,6 @@ async function handleAsk() {
     return;
   }
 
-  // Clear input immediately
-  input.value = "";
-
   erannaGenerating = true;
 
   if (button) {
@@ -456,16 +412,33 @@ async function handleAsk() {
     button.textContent = "Thinking...";
   }
 
-  addMessage("user", question);
+  input.value = "";
 
   try {
+    addMessage("user", question);
+
     const answer = await askEranna(question);
 
     addMessage("assistant", answer);
 
-    // Add a reliable built-in transformer diagram
     if (/transformer/i.test(question)) {
-      addMessage("assistant", createTransformerSVG());
+      const diagram = document.createElement("div");
+      diagram.className = "message ai-message";
+
+      const content = document.createElement("div");
+      content.className = "message-content eranna-diagram";
+
+      content.innerHTML = createTransformerSVG();
+
+      diagram.appendChild(content);
+
+      const box = $("chatMessages");
+      if (box) {
+        box.appendChild(diagram);
+        box.scrollTop = box.scrollHeight;
+      }
+
+      saveChatHistory();
     }
 
     showStatus("Eranna AI is ready");
@@ -475,11 +448,12 @@ async function handleAsk() {
 
     addMessage(
       "assistant",
-      "Sorry, I couldn't generate an answer.\n\n" +
-      "Error: " + (error.message || String(error))
+      "Sorry, I couldn't generate an answer.\n\nError: " +
+      (error.message || String(error))
     );
 
     showStatus("AI error");
+
   } finally {
     erannaGenerating = false;
 
@@ -490,13 +464,23 @@ async function handleAsk() {
   }
 }
 
+/* =========================================
+   CLEAR CHAT
+========================================= */
+
 function clearChat() {
   const box = $("chatMessages");
 
-  if (box) box.innerHTML = "";
+  if (box) {
+    box.innerHTML = "";
+  }
 
   localStorage.removeItem(HISTORY_KEY);
 }
+
+/* =========================================
+   VOICE INPUT
+========================================= */
 
 function startVoiceInput() {
   const SpeechRecognition =
@@ -521,8 +505,16 @@ function startVoiceInput() {
     }
   };
 
+  recognition.onerror = (event) => {
+    console.error("Voice input error:", event.error);
+  };
+
   recognition.start();
 }
+
+/* =========================================
+   INITIALIZATION
+========================================= */
 
 function initializeEranna() {
   loadChatHistory();
@@ -542,16 +534,13 @@ function initializeEranna() {
 
   $("voiceBtn")?.addEventListener("click", startVoiceInput);
 
-  showStatus("Eranna AI V22 ready");
+  showStatus("Eranna AI V28 ready");
 
-  console.log("Eranna AI V22 initialized.");
+  console.log("Eranna AI V28 initialized successfully.");
 }
 
 if (document.readyState === "loading") {
-  document.addEventListener(
-    "DOMContentLoaded",
-    initializeEranna
-  );
+  document.addEventListener("DOMContentLoaded", initializeEranna);
 } else {
   initializeEranna();
 }
