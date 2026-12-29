@@ -289,92 +289,40 @@ function escapeHTML(value) {
 }
 
 function renderAnswer(answer) {
-  const formatted = formatEngineeringAnswer(answer);
-  const diagramList = [];
+  let text = String(answer ?? "");
 
-  let safeText = formatted.replace(
-    /<svg\b[\s\S]*?<\/svg>/gi,
+  const diagrams = [];
+
+  // Extract SVG diagrams before escaping text
+  text = text.replace(
+    /<svg\b[^>]*>[\s\S]*?<\/svg>/gi,
     (svg) => {
-      const marker = `ERANNA_DIAGRAM_${diagramList.length}`;
-      diagramList.push(svg);
-      return marker;
+      const id = `ERANNA_DIAGRAM_${diagrams.length}`;
+      diagrams.push(svg);
+      return id;
     }
   );
 
-  safeText = escapeHTML(safeText);
+  // Escape normal answer text
+  text = text.replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
 
-  diagramList.forEach((svg, index) => {
-    const safeSVG = svg
-      .replace(/<script\b[\s\S]*?<\/script>/gi, "")
-      .replace(/\son\w+\s*=\s*(['"]).*?\1/gi, "")
-      .replace(/javascript:/gi, "");
-
-    safeText = safeText.replace(
+  // Restore SVG diagrams
+  diagrams.forEach((svg, index) => {
+    text = text.replace(
       `ERANNA_DIAGRAM_${index}`,
-      `<div class="eranna-diagram">${safeSVG}</div>`
+      `<div class="eranna-diagram">${svg}</div>`
     );
   });
 
-  return safeText
+  return text
     .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
     .replace(/\n/g, "<br>");
-}
-
-function addMessage(role, message) {
-  const box = $("chatMessages");
-  if (!box) return;
-
-  const item = document.createElement("div");
-  item.className = role === "user" ? "message user-message" : "message ai-message";
-
-  const content = document.createElement("div");
-  content.className = "message-content";
-
-  if (role === "user") {
-    content.textContent = String(message ?? "");
-  } else {
-    content.innerHTML = renderAnswer(message);
-  }
-
-  item.appendChild(content);
-  box.appendChild(item);
-  box.scrollTop = box.scrollHeight;
-
-  saveHistory();
-}
-
-async function askModel(question) {
-  const model = await loadLocalAI();
-
-  const prompt =
-    `${SYSTEM_PROMPT}\n\n` +
-    `Student question:\n${question}\n\n` +
-    `Eranna AI answer:\n`;
-
-  const result = await model(prompt, {
-    max_new_tokens: 300,
-    do_sample: false,
-    repetition_penalty: 1.12,
-    return_full_text: false
-  });
-
-  let answer = "";
-
-  if (Array.isArray(result) && result.length) {
-    answer = result[0].generated_text ?? "";
-  } else if (typeof result === "string") {
-    answer = result;
-  } else if (result && result.generated_text) {
-    answer = result.generated_text;
-  }
-
-  answer = String(answer).trim();
-
-  if (!answer) {
-    throw new Error("The AI model returned an empty answer. Please try again.");
-  }
-
-  return formatEngineeringAnswer(answer);
 }
 /* PART 5 — EVENTS AND INITIALIZATION */
 
