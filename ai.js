@@ -406,7 +406,15 @@ async function handleAsk() {
 
   try {
     showModelStatus("Generating your answer...");
-    const answer = await askModel(question);
+ let answer = await askModel(question);
+
+if (
+  /transformer/i.test(question) &&
+  !/<svg\b/i.test(answer)
+) {
+  answer += "\n" + createTransformerSVG();
+}
+     
     addMessage("assistant", answer);
     showModelStatus("Eranna AI is ready");
   } catch (error) {
@@ -490,4 +498,41 @@ if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", initializeEranna);
 } else {
   initializeEranna();
+}
+function createTransformerSVG() {
+  return `
+  <svg xmlns="http://www.w3.org/2000/svg"
+       width="100%" viewBox="0 0 700 390"
+       role="img" aria-label="Transformer diagram">
+    <rect x="1" y="1" width="698" height="388"
+          rx="14" fill="#ffffff" stroke="#64748b"/>
+    <text x="350" y="35" text-anchor="middle"
+          font-size="23" font-weight="bold" fill="#172554">
+      TRANSFORMER
+    </text>
+    <rect x="250" y="85" width="200" height="220"
+          fill="#d6a84b" stroke="#704214" stroke-width="5"/>
+    <rect x="285" y="110" width="130" height="170"
+          fill="#ffffff" stroke="#704214" stroke-width="5"/>
+    <path d="M190 115 Q145 115 145 135 Q145 155 190 155
+             Q145 155 145 175 Q145 195 190 195
+             Q145 195 145 215 Q145 235 190 235
+             Q145 235 145 255 Q145 275 190 275"
+          fill="none" stroke="#2563eb" stroke-width="7"/>
+    <path d="M510 115 Q555 115 555 135 Q555 155 510 155
+             Q555 155 555 175 Q555 195 510 195
+             Q555 195 555 215 Q555 235 510 235
+             Q555 235 555 255 Q555 275 510 275"
+          fill="none" stroke="#dc2626" stroke-width="7"/>
+    <text x="75" y="95" font-size="17" fill="#1e40af">Primary</text>
+    <text x="75" y="115" font-size="17" fill="#1e40af">winding</text>
+    <text x="570" y="95" font-size="17" fill="#b91c1c">Secondary</text>
+    <text x="570" y="115" font-size="17" fill="#b91c1c">winding</text>
+    <text x="350" y="185" text-anchor="middle"
+          font-size="17" fill="#713f12">Iron core</text>
+    <text x="350" y="340" text-anchor="middle"
+          font-size="17" fill="#172554">
+      AC supply → Primary → Magnetic flux → Secondary → Output
+    </text>
+  </svg>`;
 }
