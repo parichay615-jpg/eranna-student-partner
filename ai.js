@@ -135,36 +135,45 @@ function loadHistory() {
 }
 
 /* GENERATE ANSWER */
-
 async function askModel(question) {
   const generator = await loadLocalAI();
 
-  const prompt = `
-${SYSTEM_PROMPT}
+  const messages = [
+    {
+      role: "system",
+      content: SYSTEM_PROMPT +
+        "\n\nAnswer using numbered headings and short bullet points. " +
+        "Never repeat the question. Never invent a second problem. " +
+        "Give only the answer requested. Stop when the answer is complete."
+    },
+    {
+      role: "user",
+      content: question
+    }
+  ];
 
-Student question:
-${question}
-
-Eranna AI answer:
-`;
-
-  const result = await generator(prompt, {
-    max_new_tokens: 400,
-    do_sample: false,
-    repetition_penalty: 1.1
+  const result = await generator(messages, {
+    max_new_tokens: 300,
+    do_sample: false
   });
 
   const generated = result?.[0]?.generated_text;
 
-  if (typeof generated !== "string") {
-    throw new Error("The model returned an invalid answer.");
+  let answer = "";
+
+  if (Array.isArray(generated)) {
+    answer = generated[generated.length - 1]?.content || "";
+  } else if (typeof generated === "string") {
+    answer = generated;
   }
 
-  const answer = generated.startsWith(prompt)
-    ? generated.slice(prompt.length)
-    : generated;
+  answer = cleanAnswer(answer);
 
-  return cleanAnswer(answer);
+  if (!answer) {
+    throw new Error("The AI returned an empty answer.");
+  }
+
+  return answer;
 }
 /* DISPLAY CHAT MESSAGE */
 
