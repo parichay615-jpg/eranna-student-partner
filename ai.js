@@ -90,6 +90,7 @@ async function loadErannaModel() {
 
     try {
       showStatus("Starting AI model...");
+      console.log("Eranna AI: Attempting WebGPU...");
 
       return await pipeline(
         "text-generation",
@@ -104,6 +105,7 @@ async function loadErannaModel() {
       console.warn("WebGPU unavailable:", gpuError);
 
       showStatus("Starting compatibility mode...");
+      console.log("Eranna AI: Using WASM CPU mode.");
 
       return await pipeline(
         "text-generation",
