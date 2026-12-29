@@ -510,12 +510,13 @@ async function handleAsk() {
     return;
   }
 
-  const question = input.value.trim();
-  if (!question) {
-    input.focus();
-    return;
-  }
+ const question = input.value.trim();
 
+if (!question) return;
+
+// Clear the input immediately
+input.value = "";
+input.dispatchEvent(new Event("input", { bubbles: true }));
   isGenerating = true;
   if (askBtn) {
     askBtn.disabled = true;
