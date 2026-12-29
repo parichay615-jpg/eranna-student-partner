@@ -354,16 +354,24 @@ async function handleAsk() {
 
   try {
     showModelStatus("Generating your answer...");
- let answer = await askModel(question);
+let answer = await askModel(question);
 
-if (
-  /transformer/i.test(question) &&
-  !/<svg\b/i.test(answer)
-) {
-  answer += "\n" + createTransformerSVG();
+if (/transformer/i.test(question)) {
+  // Remove incomplete AI-generated SVG markup
+  answer = answer.replace(
+    /<svg\b[\s\S]*?(?:<\/svg>|$)/gi,
+    ""
+  );
+
+  answer = answer.replace(
+    /role=["']img["'][\s\S]*$/i,
+    ""
+  );
+
+  // Add our reliable built-in diagram
+  answer += "\n\n" + createTransformerSVG();
 }
-     
-    addMessage("assistant", answer);
+     addMessage("assistant", answer);
     showModelStatus("Eranna AI is ready");
   } catch (error) {
     console.error("Eranna AI error:", error);
