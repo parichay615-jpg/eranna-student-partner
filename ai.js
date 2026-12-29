@@ -324,6 +324,71 @@ function renderAnswer(answer) {
     .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
     .replace(/\n/g, "<br>");
 }
+/* RESTORE MISSING CHAT AND AI FUNCTIONS */
+
+function addMessage(role, message) {
+  const box = $("chatMessages");
+  if (!box) {
+    console.error("chatMessages element not found.");
+    return;
+  }
+
+  const item = document.createElement("div");
+  item.className =
+    role === "user"
+      ? "message user-message"
+      : "message ai-message";
+
+  const content = document.createElement("div");
+  content.className = "message-content";
+
+  if (role === "user") {
+    content.textContent = String(message ?? "");
+  } else {
+    content.innerHTML = renderAnswer(message);
+  }
+
+  item.appendChild(content);
+  box.appendChild(item);
+  box.scrollTop = box.scrollHeight;
+
+  saveHistory();
+}
+
+async function askModel(question) {
+  const model = await loadLocalAI();
+
+  const prompt =
+    SYSTEM_PROMPT +
+    "\n\nStudent question:\n" +
+    question +
+    "\n\nEranna AI answer:\n";
+
+  const result = await model(prompt, {
+    max_new_tokens: 300,
+    do_sample: false,
+    repetition_penalty: 1.12,
+    return_full_text: false
+  });
+
+  let answer = "";
+
+  if (Array.isArray(result) && result.length) {
+    answer = result[0].generated_text ?? "";
+  } else if (typeof result === "string") {
+    answer = result;
+  } else if (result?.generated_text) {
+    answer = result.generated_text;
+  }
+
+  answer = String(answer).trim();
+
+  if (!answer) {
+    throw new Error("The AI returned an empty answer.");
+  }
+
+  return formatEngineeringAnswer(answer);
+}
 /* PART 5 — EVENTS AND INITIALIZATION */
 
 async function handleAsk() {
