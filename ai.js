@@ -297,9 +297,9 @@ async function askEranna(question) {
     question +
     "\n\nEranna AI answer:\n",
     {
-      max_new_tokens: 300,
+      max_new_tokens: 180,
       do_sample: false,
-      repetition_penalty: 1.12,
+      repetition_penalty: 1.08,
       return_full_text: false
     }
   );
