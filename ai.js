@@ -1,9 +1,9 @@
-/* ==========================================
-   ERANNA AI V40
-   PART 1 OF 4 — CORE ENGINE
-========================================== */
+/* =========================================
+   ERANNA AI V41
+   PART 1 — CORE ENGINE
+========================================= */
 
-const ERANNA_VERSION = "40";
+const VERSION = "41";
 
 const MODEL_ID =
   "onnx-community/SmolLM2-360M-Instruct-ONNX";
@@ -14,58 +14,45 @@ const TRANSFORMERS_URL =
 let generator = null;
 let loadingPromise = null;
 let isBusy = false;
-let chatContext = [];
-let currentHistory = [];
+let thinkHarder = false;
+let chatHistory = [];
 
-const $ = (id) => document.getElementById(id);
+const $ = id => document.getElementById(id);
 
 const questionInput = $("question");
 const askBtn = $("askBtn");
 const chatMessages = $("chatMessages");
 const welcomeScreen = $("welcomeScreen");
 
-window.erannaThinkHarder = false;
-
-/* SYSTEM INSTRUCTIONS */
-
 const SYSTEM_PROMPT = `
-You are Eranna AI, an engineering student tutor.
+You are Eranna AI V41, a helpful engineering student tutor.
 
 ANSWER RULES:
-1. Use simple and clear English.
-2. Answer the exact question.
-3. Explain concepts step by step.
-4. Use headings and numbered points.
-5. Include examples when useful.
-6. Include correct formulas and SI units.
-7. Show numerical calculations step by step.
-8. Never invent technical facts.
-9. Give beginner-friendly programming examples.
-10. Finish answers properly.
-11. Avoid unnecessary repetition.
-12. Never display internal reasoning.
+- Use simple English.
+- Answer the exact question.
+- Explain step by step.
+- Use clear headings and numbered points.
+- Include correct formulas and SI units.
+- Show numerical calculations step by step.
+- Give beginner-friendly programming examples.
+- Never invent facts.
+- Avoid unnecessary repetition.
 
 EXAM ANSWERS:
-- For 5 marks, give a concise structured answer.
-- For 10 marks, provide detailed explanations.
-- Include definitions, principles, construction,
+- 5 marks: concise, structured answer.
+- 10 marks: detailed explanation.
+- Include definition, principle, construction,
   working, equations and applications when relevant.
 
-TRANSFORMER ACCURACY:
-- A transformer works on mutual electromagnetic induction.
-- The core is generally laminated silicon steel.
-- Primary and secondary windings are magnetically coupled.
-- Ideal voltage ratio: V1/V2 = N1/N2.
-- Ideal current ratio: I1/I2 = N2/N1.
-- Ideal power relation: V1I1 = V2I2.
-
 DIAGRAMS:
-When useful, include a complete labelled SVG diagram.
-Use valid SVG markup and label important components.
+When a diagram is useful, provide a simple
+labelled text diagram. Do not invent SVG code.
+
+Finish every answer clearly.
 `;
-/* ==========================================
-   PART 2 OF 4 — MODEL + ANSWER ENGINE
-========================================== */
+/* =========================================
+   PART 2 — MODEL LOADING + ANSWERS
+========================================= */
 
 function setStatus(message) {
   const status = $("aiStatus");
@@ -77,27 +64,22 @@ function setBusy(busy) {
 
   if (askBtn) {
     askBtn.disabled = busy;
-    askBtn.textContent = busy ? "..." : "↑";
+    askBtn.textContent = busy ? "…" : "↑";
   }
 
-  if (questionInput) {
-    questionInput.disabled = busy;
-  }
-
-  setStatus(busy ? "Eranna AI is thinking..." : "Ready");
+  setStatus(busy ? "Thinking..." : "Ready");
 }
 
-function escapeHTML(value) {
-  return String(value).replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  })[char]);
-}
+function addMessage(role, content) {
+  if (!chatMessages) return;
 
-/* LOAD LOCAL AI MODEL */
+  const message = document.createElement("div");
+  message.className = `message ${role}`;
+  message.textContent = content;
+
+  chatMessages.appendChild(message);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
 
 async function loadAIModel() {
   if (generator) return generator;
@@ -106,121 +88,79 @@ async function loadAIModel() {
   loadingPromise = (async () => {
     setStatus("Loading AI model...");
 
+    const transformers = await import(TRANSFORMERS_URL);
+
     try {
-      const transformers = await import(TRANSFORMERS_URL);
-      const pipeline = transformers.pipeline;
-
-      try {
-        generator = await pipeline(
-          "text-generation",
-          MODEL_ID,
-          {
-            device: "webgpu",
-            dtype: "q4f16"
-          }
-        );
-      } catch (webgpuError) {
-        console.warn("WebGPU unavailable. Trying WASM.", webgpuError);
-
-        generator = await pipeline(
-          "text-generation",
-          MODEL_ID,
-          {
-            device: "wasm",
-            dtype: "q4"
-          }
-        );
-      }
-
-      setStatus("AI model ready");
-      return generator;
-
+      generator = await transformers.pipeline(
+        "text-generation",
+        MODEL_ID,
+        {
+          device: "webgpu",
+          dtype: "q4f16"
+        }
+      );
     } catch (error) {
-      console.error("Model loading failed:", error);
-      setStatus("Model failed to load");
-      throw error;
+      console.warn("WebGPU unavailable; trying WASM.", error);
+
+      generator = await transformers.pipeline(
+        "text-generation",
+        MODEL_ID,
+        {
+          device: "wasm",
+          dtype: "q4"
+        }
+      );
     }
+
+    setStatus("AI model ready");
+    return generator;
   })();
 
   try {
     return await loadingPromise;
+  } catch (error) {
+    generator = null;
+    setStatus("Model loading failed");
+    throw error;
   } finally {
     loadingPromise = null;
   }
 }
 
-/* GENERATE ANSWER */
-
-async function generateAIAnswer(question) {
+async function generateAnswer(question) {
   const model = await loadAIModel();
 
   const messages = [
-    {
-      role: "system",
-      content: SYSTEM_PROMPT
-    },
-    {
-      role: "user",
-      content: question
-    }
+    { role: "system", content: SYSTEM_PROMPT },
+    ...chatHistory.slice(-6),
+    { role: "user", content: question }
   ];
 
-  const result = await model(messages, {
-    max_new_tokens: window.erannaThinkHarder ? 350 : 220,
+  const output = await model(messages, {
+    max_new_tokens: thinkHarder ? 350 : 220,
     do_sample: false,
     repetition_penalty: 1.08
   });
 
+  const generated = output?.[0]?.generated_text;
+
   let answer = "";
 
-  if (Array.isArray(result) && result[0]) {
-    const output = result[0];
-
-    if (output.generated_text) {
-      if (Array.isArray(output.generated_text)) {
-        const lastMessage =
-          output.generated_text[output.generated_text.length - 1];
-
-        answer = lastMessage?.content || "";
-      } else {
-        answer = output.generated_text;
-      }
-    }
+  if (Array.isArray(generated)) {
+    answer = generated[generated.length - 1]?.content || "";
+  } else if (typeof generated === "string") {
+    answer = generated;
   }
 
-  if (!answer || !String(answer).trim()) {
-    throw new Error("The model returned an empty answer.");
+  if (!answer.trim()) {
+    throw new Error("The AI returned an empty answer.");
   }
 
-  return String(answer).trim();
+  return answer.trim();
 }
-/* ==========================================
-   PART 3 OF 4 — CHAT + ASK BUTTON
-========================================== */
-
-function addMessage(role, content) {
-  if (!chatMessages) return;
-
-  const message = document.createElement("div");
-  message.className = `message ${role}`;
-
-  const text = document.createElement("div");
-  text.className = "message-content";
-
-  // Keep model output safe: render as plain text.
-  text.textContent = content;
-
-  message.appendChild(text);
-  chatMessages.appendChild(message);
-
-  chatMessages.scrollTop = chatMessages.scrollHeight;
-}
-
-function showWelcome() {
-  if (welcomeScreen) {
-    welcomeScreen.style.display = "none";
-  }
-}
+/* =========================================
+   PART 3 — CHAT + ASK BUTTON
+========================================= */
 
 async function handleAsk() {
   if (isBusy || !questionInput) return;
@@ -231,38 +171,36 @@ async function handleAsk() {
     return;
   }
 
-  // Clear immediately so the question leaves the input box.
+  // Clear input immediately
   questionInput.value = "";
   questionInput.style.height = "auto";
 
-  showWelcome();
-  addMessage("user", question);
+  if (welcomeScreen) {
+    welcomeScreen.style.display = "none";
+  }
 
-  currentHistory.push({
-    role: "user",
-    content: question
-  });
+  addMessage("user", question);
 
   setBusy(true);
 
   try {
-    const answer = await generateAIAnswer(question);
+    const answer = await generateAnswer(question);
 
     addMessage("assistant", answer);
 
-    currentHistory.push({
-      role: "assistant",
-      content: answer
-    });
+    chatHistory.push(
+      { role: "user", content: question },
+      { role: "assistant", content: answer }
+    );
 
-    chatContext = currentHistory.slice(-8);
+    chatHistory = chatHistory.slice(-12);
 
   } catch (error) {
     console.error("Eranna AI error:", error);
 
     addMessage(
       "assistant",
-      "Sorry, I couldn't generate an answer. Please check your internet connection and try again. If this continues, reload the page."
+      "Sorry, I couldn't generate an answer. Please check your internet connection and try again. If the problem continues, reload Eranna AI."
     );
 
   } finally {
@@ -271,13 +209,13 @@ async function handleAsk() {
   }
 }
 
-/* SEND BUTTON */
+/* ASK BUTTON */
 
 if (askBtn) {
   askBtn.addEventListener("click", handleAsk);
 }
 
-/* ENTER TO SEND */
+/* ENTER KEY */
 
 if (questionInput) {
   questionInput.addEventListener("keydown", event => {
@@ -288,55 +226,46 @@ if (questionInput) {
   });
 }
 
-/* THINK HARDER BUTTON */
+/* THINK HARDER */
 
 const thinkBtn = $("thinkBtn");
 
 if (thinkBtn) {
   thinkBtn.addEventListener("click", () => {
-    window.erannaThinkHarder = !window.erannaThinkHarder;
+    thinkHarder = !thinkHarder;
 
-    thinkBtn.classList.toggle(
-      "active",
-      window.erannaThinkHarder
-    );
+    thinkBtn.classList.toggle("active", thinkHarder);
 
-    thinkBtn.title = window.erannaThinkHarder
-      ? "Think harder is ON"
-      : "Think harder is OFF";
+    thinkBtn.title = thinkHarder
+      ? "Think harder: ON"
+      : "Think harder: OFF";
   });
 }
-/* ==========================================
-   PART 4 OF 4 — TOOLS + INITIALIZATION
-========================================== */
 
 /* NEW CHAT */
 
-const newChatBtn = $("newChatBtn");
+$("newChatBtn")?.addEventListener("click", () => {
+  chatHistory = [];
 
-if (newChatBtn) {
-  newChatBtn.addEventListener("click", () => {
-    currentHistory = [];
-    chatContext = [];
+  if (chatMessages) {
+    chatMessages.innerHTML = "";
+  }
 
-    if (chatMessages) chatMessages.innerHTML = "";
+  if (welcomeScreen) {
+    welcomeScreen.style.display = "";
+  }
 
-    if (welcomeScreen) {
-      welcomeScreen.style.display = "";
-    }
-
-    if (questionInput) {
-      questionInput.value = "";
-      questionInput.focus();
-    }
-  });
-}
+  if (questionInput) {
+    questionInput.value = "";
+    questionInput.focus();
+  }
+});
 
 /* SUGGESTED QUESTIONS */
 
 document.querySelectorAll("[data-question]").forEach(button => {
   button.addEventListener("click", () => {
-    if (!questionInput) return;
+    if (!questionInput || isBusy) return;
 
     questionInput.value =
       button.getAttribute("data-question") || "";
@@ -344,32 +273,36 @@ document.querySelectorAll("[data-question]").forEach(button => {
     handleAsk();
   });
 });
+/* =========================================
+   PART 4 — NAVIGATION + STUDENT TOOLS
+========================================= */
 
 /* PAGE NAVIGATION */
 
 document.querySelectorAll("[data-page]").forEach(button => {
   button.addEventListener("click", () => {
-    const pageId = button.getAttribute("data-page");
+    const pageId = button.dataset.page;
 
     document.querySelectorAll(".page").forEach(page => {
       page.classList.remove("active");
     });
 
-    const target = $(pageId);
-
-    if (target) target.classList.add("active");
+    $(pageId)?.classList.add("active");
 
     document.querySelectorAll("[data-page]").forEach(item => {
       item.classList.toggle("active", item === button);
     });
 
     const title = $("currentPageTitle");
-
-    if (title) {
-      title.textContent = button.textContent.trim();
-    }
+    if (title) title.textContent = button.textContent.trim();
 
     $("mainSidebar")?.classList.remove("open");
+
+    const composer = $("chatComposer");
+    if (composer) {
+      composer.style.display =
+        pageId === "chatPage" ? "" : "none";
+    }
   });
 });
 
@@ -379,88 +312,67 @@ $("sidebarToggle")?.addEventListener("click", () => {
   $("mainSidebar")?.classList.toggle("open");
 });
 
-/* THEME */
+/* DARK / LIGHT THEME */
 
 $("themeBtn")?.addEventListener("click", () => {
   document.body.classList.toggle("light-theme");
-
-  localStorage.setItem(
-    "eranna_theme",
-    document.body.classList.contains("light-theme")
-      ? "light"
-      : "dark"
-  );
 });
-
-if (localStorage.getItem("eranna_theme") === "light") {
-  document.body.classList.add("light-theme");
-}
 
 /* EXAM PREPARATION */
 
 $("generateExamBtn")?.addEventListener("click", async () => {
-  const subject = $("examSubject")?.value.trim();
-  const topic = $("examTopic")?.value.trim();
-  const format = $("examFormat")?.value;
+  const subject = $("examSubject").value.trim();
+  const topic = $("examTopic").value.trim();
+  const format = $("examFormat").value;
+  const result = $("examResult");
 
   if (!subject || !topic) {
-    alert("Enter the subject and topic first.");
+    result.textContent = "Enter the subject and topic.";
     return;
   }
 
-  const result = $("examResult");
-  if (result) result.textContent = "Preparing exam answer...";
+  result.textContent = "Preparing your exam answer...";
 
   try {
-    const answer = await generateAIAnswer(
-      `Subject: ${subject}\nTopic: ${topic}\nFormat: ${format}.\nPrepare a clear engineering exam answer.`
+    result.textContent = await generateAnswer(
+      `Subject: ${subject}. Topic: ${topic}. Format: ${format}. Give a complete engineering exam answer.`
     );
-
-    if (result) result.textContent = answer;
-
   } catch (error) {
-    if (result) result.textContent = "Unable to generate the answer. Please try again.";
+    result.textContent = "Unable to generate the answer.";
   }
 });
 
 /* CODING ASSISTANT */
 
 $("generateCodeBtn")?.addEventListener("click", async () => {
-  const language = $("codingLanguage")?.value;
-  const task = $("codingTask")?.value.trim();
+  const language = $("codingLanguage").value;
+  const task = $("codingTask").value.trim();
+  const result = $("codingResult");
 
   if (!task) {
-    alert("Enter your programming task.");
+    result.textContent = "Enter your programming task.";
     return;
   }
 
-  const result = $("codingResult");
-  if (result) result.textContent = "Writing code...";
+  result.textContent = "Generating code...";
 
   try {
-    const answer = await generateAIAnswer(
-      `Programming language: ${language}.\nTask: ${task}.\nGive beginner-friendly code and explain it.`
+    result.textContent = await generateAnswer(
+      `Write beginner-friendly ${language} code for this task: ${task}. Explain the code.`
     );
-
-    if (result) result.textContent = answer;
-
   } catch (error) {
-    if (result) result.textContent = "Unable to generate code. Please try again.";
+    result.textContent = "Unable to generate code.";
   }
 });
 
-/* ENGINEERING CALCULATOR */
+/* CALCULATOR */
 
 $("calculateBtn")?.addEventListener("click", () => {
-  const input = $("calcExpression");
+  const expression = $("calcExpression").value.trim();
   const result = $("calcResult");
 
-  if (!input || !result) return;
-
-  const expression = input.value.trim();
-
   if (!expression) {
-    result.textContent = "Enter a calculation.";
+    result.textContent = "Enter an expression.";
     return;
   }
 
@@ -470,35 +382,172 @@ $("calculateBtn")?.addEventListener("click", () => {
   }
 
   try {
-    const value = Function(
+    const answer = Function(
       `"use strict"; return (${expression})`
     )();
 
-    result.textContent = Number.isFinite(value)
-      ? String(value)
-      : "Invalid calculation.";
-
+    result.textContent = Number.isFinite(answer)
+      ? String(answer)
+      : "Invalid result.";
   } catch {
-    result.textContent = "Invalid calculation.";
+    result.textContent = "Calculation error.";
   }
 });
 
 $("clearCalcBtn")?.addEventListener("click", () => {
-  if ($("calcExpression")) $("calcExpression").value = "";
-  if ($("calcResult")) $("calcResult").textContent = "";
+  $("calcExpression").value = "";
+  $("calcResult").textContent = "Result will appear here.";
 });
 
-document.querySelectorAll("[data-calc]").forEach(button => {
-  button.addEventListener("click", () => {
-    const input = $("calcExpression");
-    if (input) {
-      input.value += button.getAttribute("data-calc");
+/* STUDY NOTES */
+
+let savedNotes = [];
+
+try {
+  savedNotes = JSON.parse(
+    localStorage.getItem("eranna_v41_notes") || "[]"
+  );
+} catch {
+  savedNotes = [];
+}
+
+function renderNotes() {
+  const list = $("notesList");
+  if (!list) return;
+
+  const search = $("noteSearch").value.toLowerCase();
+
+  list.innerHTML = "";
+
+  savedNotes
+    .filter(note =>
+      (note.title + " " + note.subject + " " + note.content)
+        .toLowerCase().includes(search)
+    )
+    .forEach((note, index) => {
+      const item = document.createElement("div");
+      item.style.padding = "10px";
+      item.style.borderBottom = "1px solid #29223f";
+
+      const heading = document.createElement("strong");
+      heading.textContent = note.title;
+
+      const details = document.createElement("p");
+      details.textContent = note.subject + "\n" + note.content;
+
+      const remove = document.createElement("button");
+      remove.className = "icon-btn";
+      remove.textContent = "Delete";
+
+      remove.addEventListener("click", () => {
+        savedNotes.splice(index, 1);
+        localStorage.setItem(
+          "eranna_v41_notes",
+          JSON.stringify(savedNotes)
+        );
+        renderNotes();
+      });
+
+      item.append(heading, details, remove);
+      list.appendChild(item);
+    });
+
+  if (!list.children.length) {
+    list.textContent = "No saved notes found.";
+  }
+}
+
+$("saveNoteBtn")?.addEventListener("click", () => {
+  const title = $("noteTitle").value.trim();
+  const subject = $("noteSubject").value.trim();
+  const content = $("noteContent").value.trim();
+
+  if (!title || !content) {
+    alert("Enter a title and note content.");
+    return;
+  }
+
+  savedNotes.push({ title, subject, content });
+
+  localStorage.setItem(
+    "eranna_v41_notes",
+    JSON.stringify(savedNotes)
+  );
+
+  $("noteTitle").value = "";
+  $("noteSubject").value = "";
+  $("noteContent").value = "";
+
+  renderNotes();
+});
+
+$("noteSearch")?.addEventListener("input", renderNotes);
+renderNotes();
+
+/* PDF TEXT EXTRACTION */
+
+let extractedPdfText = "";
+
+$("extractPdfBtn")?.addEventListener("click", async () => {
+  const file = $("pdfFile").files[0];
+  const result = $("pdfText");
+
+  if (!file) {
+    result.textContent = "Choose a PDF first.";
+    return;
+  }
+
+  result.textContent = "Reading PDF...";
+
+  try {
+    if (!window.pdfjsLib) {
+      throw new Error("PDF library is unavailable.");
     }
-  });
+
+    const data = new Uint8Array(await file.arrayBuffer());
+    const pdf = await window.pdfjsLib.getDocument({ data }).promise;
+
+    extractedPdfText = "";
+
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const content = await page.getTextContent();
+
+      extractedPdfText +=
+        content.items.map(item => item.str).join(" ") + "\n";
+    }
+
+    result.textContent = extractedPdfText ||
+      "No selectable text was found in this PDF.";
+
+  } catch (error) {
+    console.error(error);
+    result.textContent =
+      "Could not read PDF. Please try another PDF.";
+  }
 });
 
-/* INITIAL STATUS */
+$("summarizePdfBtn")?.addEventListener("click", async () => {
+  const result = $("pdfText");
+
+  if (!extractedPdfText) {
+    result.textContent = "Extract a PDF first.";
+    return;
+  }
+
+  result.textContent = "Summarizing PDF...";
+
+  try {
+    result.textContent = await generateAnswer(
+      "Summarize these study materials using headings and important points:\n" +
+      extractedPdfText.slice(0, 10000)
+    );
+  } catch (error) {
+    result.textContent = "Unable to summarize this PDF.";
+  }
+});
+
+/* INITIALIZE */
 
 setStatus("Ready");
-
-console.log("Eranna AI V40 initialized.");
+console.log("Eranna AI V41 loaded.");
