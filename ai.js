@@ -6,7 +6,7 @@
 const VERSION = "41";
 
 const MODEL_ID =
-  "onnx-community/SmolLM2-360M-Instruct-ONNX";
+ "onnx-community/SmolLM2-135M-Instruct-ONNX";
 
 const TRANSFORMERS_URL =
   "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2";
