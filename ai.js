@@ -188,84 +188,65 @@ async function loadModel() {
    PART 3 — INTELLIGENCE ENGINE
 ========================================= */
 
-const SYSTEM_PROMPT = `
-You are Eranna AI V36, an intelligent engineering
-student assistant.
+const CACHE_NAME = "eranna-ai-v36";
 
-Your responsibilities:
-1. Answer questions accurately and clearly.
-2. Explain difficult concepts in simple English.
-3. Give step-by-step solutions for numerical problems.
-4. Show formulas with correct SI units when needed.
-5. Help with engineering mathematics, physics,
-   chemistry, C programming and Python.
-6. Provide exam-ready 5-mark and 10-mark answers.
-7. Explain programming errors and provide examples.
-8. Use headings and bullet points where useful.
-9. If you are unsure, clearly say so.
-10. Never invent facts, formulas or references.
+const FILES_TO_CACHE = [
+  "./",
+  "./index.html",
+  "./style.css",
+  "./ai.js",
+  "./manifest.json",
+  "./icon-192.png",
+  "./icon-512.png"
+];
 
-Keep answers focused, useful and easy to understand.
-`;
+self.addEventListener("install", event => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then(cache =>
+      cache.addAll(FILES_TO_CACHE)
+    )
+  );
 
-function buildPrompt(userQuestion) {
-  const recentContext = chatContext
-    .slice(-4)
-    .map(item => {
-      return item.role.toUpperCase() + ": " + item.content;
-    })
-    .join("\n");
+  self.skipWaiting();
+});
 
-  return `
-${SYSTEM_PROMPT}
+self.addEventListener("activate", event => {
+  event.waitUntil(
+    caches.keys().then(keys =>
+      Promise.all(
+        keys
+          .filter(key => key !== CACHE_NAME)
+          .map(key => caches.delete(key))
+      )
+    )
+  );
 
-${recentContext ? "RECENT CONVERSATION:\n" + recentContext : ""}
+  self.clients.claim();
+});
 
-STUDENT QUESTION:
-${userQuestion}
+self.addEventListener("fetch", event => {
+  if (event.request.method !== "GET") return;
 
-ERANNA AI ANSWER:
-`;
-}
+  const url = new URL(event.request.url);
 
-async function generateAnswer(userQuestion) {
-  const question = String(userQuestion || "").trim();
+  if (url.origin !== self.location.origin) return;
 
-  if (!question) {
-    throw new Error("Please enter a question.");
-  }
+  event.respondWith(
+    fetch(event.request)
+      .then(response => {
+        if (response.ok) {
+          const copy = response.clone();
 
-  const model = await loadModel();
+          caches.open(CACHE_NAME).then(cache => {
+            cache.put(event.request, copy);
+          });
+        }
 
-  const prompt = buildPrompt(question);
-
-  showStatus("Generating your answer...");
-
-  const result = await model(prompt, {
-    max_new_tokens: 160,
-    do_sample: false,
-    repetition_penalty: 1.08,
-    return_full_text: false
-  });
-
-  let answer = "";
-
-  if (Array.isArray(result) && result.length > 0) {
-    answer = result[0].generated_text || "";
-  } else if (result && result.generated_text) {
-    answer = result.generated_text;
-  } else if (typeof result === "string") {
-    answer = result;
-  }
-
-  answer = String(answer).trim();
-
-  if (!answer) {
-    throw new Error("The AI returned an empty answer. Please try again.");
-  }
-
-  return answer;
-}
+        return response;
+      })
+      .catch(() => caches.match(event.request))
+  );
+});
    /* =========================================
    PART 4 — CHAT AND ATTACHMENTS
 ========================================= */
