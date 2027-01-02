@@ -1,10 +1,13 @@
-/* =====================================================
-   ERANNA AI V32 - SPEED EDITION
-   SmolLM2 135M | WebGPU + WASM
-===================================================== */
+/* ==========================================
+   ERANNA AI V33 - STABLE SPEED EDITION
+   Model: SmolLM2 135M Instruct ONNX
+   Runtime: Transformers.js + WASM
+========================================== */
 
 (() => {
   "use strict";
+
+  const VERSION = "33";
 
   const MODEL_ID =
     "onnx-community/SmolLM2-135M-Instruct-ONNX";
@@ -14,26 +17,24 @@
 
   const $ = id => document.getElementById(id);
 
-  let generator = null;
-  let loadingPromise = null;
-  let busy = false;
-  let chatContext = [];
-
   const question = $("question");
   const askBtn = $("askBtn");
   const chatMessages = $("chatMessages");
   const voiceBtn = $("voiceBtn");
 
+  let generator = null;
+  let loadingPromise = null;
+  let busy = false;
+  let chatContext = [];
+
   if (!question || !askBtn || !chatMessages) {
     console.error(
-      "Eranna AI V32: Required chat elements are missing."
+      "Eranna AI V33: Chat elements missing."
     );
     return;
   }
 
-  console.log("Eranna AI V32 initialized successfully.");
-
-  /* ---------- SAFE TEXT FORMATTING ---------- */
+  console.log("Eranna AI V33 initialized.");
 
   function escapeHTML(value) {
     return String(value).replace(/[&<>"']/g, char => ({
@@ -50,28 +51,32 @@
 
     html = html.replace(
       /```([\s\S]*?)```/g,
-      (_, code) => `<pre><code>${code.trim()}</code></pre>`
+      (_, code) =>
+        `<pre><code>${code.trim()}</code></pre>`
     );
 
-    html = html.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
-    html = html.replace(/\*(.*?)\*/g, "<em>$1</em>");
-    html = html.replace(/^### (.*)$/gm, "<h3>$1</h3>");
-    html = html.replace(/^## (.*)$/gm, "<h3>$1</h3>");
-    html = html.replace(/^# (.*)$/gm, "<h3>$1</h3>");
-    html = html.replace(/\n/g, "<br>");
+    html = html.replace(
+      /\*\*(.*?)\*\*/g,
+      "<strong>$1</strong>"
+    );
+
+    html = html.replace(
+      /\n/g,
+      "<br>"
+    );
 
     return html;
   }
 
-  /* ---------- DISPLAY CHAT MESSAGES ---------- */
-
   function addMessage(text, sender = "assistant") {
     const message = document.createElement("div");
+
     message.className = `message ${sender}`;
 
     const avatar = document.createElement("div");
     avatar.className = "avatar";
-    avatar.textContent = sender === "user" ? "You" : "✦";
+    avatar.textContent =
+      sender === "user" ? "You" : "✦";
 
     const body = document.createElement("div");
     body.className = "message-body";
@@ -85,19 +90,25 @@
     message.append(avatar, body);
     chatMessages.appendChild(message);
 
-    chatMessages.scrollTop = chatMessages.scrollHeight;
+    chatMessages.scrollTop =
+      chatMessages.scrollHeight;
 
     return message;
   }
 
-  /* ---------- BUTTON STATUS ---------- */
-
   function setBusy(value) {
     busy = value;
+
     askBtn.disabled = value;
-    askBtn.textContent = value ? "Thinking..." : "Ask AI";
+
+    askBtn.textContent =
+      value ? "Thinking..." : "Ask AI";
   }
-   /* ---------- LOAD SMALL AI MODEL ---------- */
+
+  function showStatus(message) {
+    console.log("Eranna AI:", message);
+  }
+   /* ---------- MODEL LOADING ENGINE ---------- */
 
   async function loadModel() {
     if (generator) return generator;
@@ -105,61 +116,56 @@
 
     loadingPromise = (async () => {
       try {
-        addMessage("Loading Eranna AI Speed Engine...");
+        showStatus("Loading Transformers.js...");
 
-        const { pipeline, env } = await import(LIBRARY_URL);
+        const { pipeline, env } =
+          await import(LIBRARY_URL);
 
-        // Keep model files cached by the browser.
+        env.allowRemoteModels = true;
         env.useBrowserCache = true;
 
-        // Try WebGPU first.
-        if (navigator.gpu) {
-          try {
-            generator = await pipeline(
-              "text-generation",
-              MODEL_ID,
-              {
-                device: "webgpu",
-                dtype: "q4f16"
-              }
-            );
+        showStatus("Preparing SmolLM2 135M...");
 
-            console.log("Eranna AI: WebGPU acceleration enabled.");
-            return generator;
-
-          } catch (gpuError) {
-            console.warn(
-              "WebGPU unavailable. Switching to WASM.",
-              gpuError
-            );
-
-            generator = null;
-          }
-        }
-
-        // WASM fallback.
         generator = await pipeline(
           "text-generation",
           MODEL_ID,
           {
             device: "wasm",
-            dtype: "q4"
+            dtype: "q4",
+
+            progress_callback: progress => {
+              if (progress.status === "progress") {
+                const percent =
+                  Math.round(progress.progress || 0);
+
+                showStatus(
+                  `Downloading AI model: ${percent}%`
+                );
+              } else if (progress.status) {
+                showStatus(progress.status);
+              }
+            }
           }
         );
 
-        console.log("Eranna AI: WASM engine ready.");
+        console.log(
+          "Eranna AI V33: Model loaded successfully."
+        );
+
+        showStatus("AI model ready.");
 
         return generator;
-} catch (error) {
-  console.error("AI MODEL LOADING FAILED:", error);
-  console.error("ERROR TYPE:", typeof error);
-  console.error("ERROR MESSAGE:", error?.message);
-  console.error("ERROR STACK:", error?.stack);
 
-  generator = null;
-  throw error;
-}
-     
+      } catch (error) {
+        generator = null;
+
+        console.error(
+          "ERANNA V33 MODEL LOADING ERROR:",
+          error
+        );
+
+        throw error;
+      }
     })();
 
     try {
@@ -168,95 +174,91 @@
       loadingPromise = null;
     }
   }
-   /* ---------- ENGINEERING AI PROMPT ---------- */
+   /* ---------- ENGINEERING AI BRAIN ---------- */
 
   function createPrompt(userQuestion) {
-    const recentContext = chatContext
+    const systemPrompt = `
+You are Eranna AI V33, an engineering student assistant.
+
+Your responsibilities:
+1. Explain concepts in simple English.
+2. Give accurate engineering answers.
+3. Explain calculations step by step.
+4. Include formulas and SI units.
+5. Give examples wherever useful.
+6. Help with C, Python and programming.
+7. Format exam answers with headings.
+8. Keep answers clear and useful.
+9. Never invent facts.
+10. If unsure, say so honestly.
+
+Answer the student's question directly.
+`;
+
+    const history = chatContext
       .slice(-4)
-      .map(item => `${item.role}: ${item.text}`)
+      .map(item =>
+        `${item.role}: ${item.content}`
+      )
       .join("\n");
 
-    return `
-<|im_start|>system
-You are Eranna AI, an engineering student assistant.
+    return `${systemPrompt}
 
-Answer in simple English.
+${history}
 
-Rules:
-1. Give direct answers first.
-2. Explain concepts step by step.
-3. Use headings and bullet points when useful.
-4. Include formulas for numerical problems.
-5. Show substitutions and units.
-6. Give simple C and Python examples.
-7. Help with engineering mathematics, physics,
-   chemistry, electrical, mechanical, civil,
-   computer science and AI/ML.
-8. Keep ordinary answers short and useful.
-9. Never invent facts.
-10. If you do not know something, say so.
-<|im_end|>
-<|im_start|>user
-Previous conversation:
-${recentContext}
+Student: ${userQuestion}
 
-Question:
-${userQuestion}
-<|im_end|>
-<|im_start|>assistant
-`;
+Eranna AI:`;
   }
 
   /* ---------- GENERATE ANSWER ---------- */
 
   async function generateAnswer(userQuestion) {
-    const model = await loadModel();
+    const ai = await loadModel();
 
-    const output = await model(
-      createPrompt(userQuestion),
-      {
-        max_new_tokens: 120,
-        do_sample: false,
-        repetition_penalty: 1.05
-      }
-    );
+    const prompt = createPrompt(userQuestion);
+
+    const output = await ai(prompt, {
+      max_new_tokens: 120,
+      do_sample: false,
+      repetition_penalty: 1.05
+    });
 
     let answer = output?.[0]?.generated_text;
 
-    if (Array.isArray(answer)) {
-      answer = answer
-        .filter(item => item.role === "assistant")
-        .map(item => item.content)
-        .join("\n");
-    }
-
     if (typeof answer !== "string") {
-      throw new Error("No answer was returned by the model.");
+      throw new Error(
+        "The AI model returned an unexpected response."
+      );
     }
 
-    // Remove the original prompt if returned with the answer.
-    const promptEnd = answer.lastIndexOf("<|im_start|>assistant");
-
-    if (promptEnd >= 0) {
-      answer = answer.slice(
-        promptEnd + "<|im_start|>assistant".length
-      );
-    } else if (answer.startsWith(createPrompt(userQuestion))) {
-      answer = answer.slice(createPrompt(userQuestion).length);
+    if (answer.startsWith(prompt)) {
+      answer = answer.slice(prompt.length);
     }
 
     answer = answer
-      .replace(/<\|im_end\|>/g, "")
-      .replace(/<\|endoftext\|>/g, "")
+      .replace(/<\|.*?\|>/g, "")
       .trim();
 
     if (!answer) {
-      throw new Error("The model returned an empty answer.");
+      throw new Error(
+        "The AI model generated an empty answer."
+      );
     }
+
+    chatContext.push({
+      role: "Student",
+      content: userQuestion
+    });
+
+    chatContext.push({
+      role: "Eranna AI",
+      content: answer
+    });
 
     return answer;
   }
-   /* ---------- ASK ERANNA AI ---------- */
+   /* ---------- ASK AI HANDLER ---------- */
 
   async function askEranna() {
     if (busy) return;
@@ -268,45 +270,26 @@ ${userQuestion}
       return;
     }
 
-    question.value = "";
-    question.style.height = "auto";
-
-    addMessage(userQuestion, "user");
-
-    chatContext.push({
-      role: "user",
-      text: userQuestion
-    });
-
     setBusy(true);
 
-    const thinkingMessage = addMessage(
-      "Eranna AI is preparing your answer..."
-    );
+    addMessage(userQuestion, "user");
+    question.value = "";
 
     try {
-      const answer = await generateAnswer(userQuestion);
+      showStatus("Preparing your answer...");
 
-      thinkingMessage.remove();
+      const answer =
+        await generateAnswer(userQuestion);
 
       addMessage(answer, "assistant");
-
-      chatContext.push({
-        role: "assistant",
-        text: answer
-      });
-
-      chatContext = chatContext.slice(-10);
 
     } catch (error) {
       console.error("Eranna AI error:", error);
 
-      thinkingMessage.remove();
-
       addMessage(
-        "Sorry, I couldn't generate your answer.\n\n" +
-        "Please check your internet connection and try again.\n\n" +
-        "Error: " + (error.message || "Unknown error")
+        "Sorry, Eranna AI could not load its model. " +
+        "Please check your internet connection and try again.",
+        "assistant"
       );
 
     } finally {
@@ -315,17 +298,12 @@ ${userQuestion}
     }
   }
 
-  /* ---------- ASK BUTTON ---------- */
-
   askBtn.addEventListener("click", askEranna);
-
-  /* ---------- ENTER TO SEND ---------- */
 
   question.addEventListener("keydown", event => {
     if (
       event.key === "Enter" &&
-      !event.shiftKey &&
-      !event.isComposing
+      !event.shiftKey
     ) {
       event.preventDefault();
       askEranna();
@@ -349,53 +327,70 @@ ${userQuestion}
       voiceBtn.addEventListener("click", () => {
         try {
           recognition.start();
-          voiceBtn.textContent = "Listening...";
+          showStatus("Listening...");
         } catch (error) {
-          console.warn("Voice recognition:", error);
+          console.warn("Voice input:", error);
         }
       });
 
       recognition.onresult = event => {
-        question.value = event.results[0][0].transcript;
-        voiceBtn.textContent = "🎙";
+        question.value =
+          event.results[0][0].transcript;
+
         question.focus();
       };
 
-      recognition.onerror = () => {
-        voiceBtn.textContent = "🎙";
-      };
-
-      recognition.onend = () => {
-        voiceBtn.textContent = "🎙";
+      recognition.onerror = event => {
+        console.error(
+          "Voice recognition error:",
+          event.error
+        );
       };
 
     } else {
       voiceBtn.addEventListener("click", () => {
-        addMessage("Voice input is not supported in this browser.");
+        addMessage(
+          "Voice input is not supported in this browser.",
+          "assistant"
+        );
       });
     }
   }
-   /* ---------- CLEAR CHAT ---------- */
+   /* ---------- FINAL INITIALIZATION ---------- */
 
   const clearBtn = $("clearBtn");
 
   if (clearBtn) {
     clearBtn.addEventListener("click", () => {
-      chatMessages.innerHTML = "";
       chatContext = [];
+      chatMessages.innerHTML = "";
+
+      addMessage(
+        "Hello! I'm Eranna AI V33. How can I help you with your engineering studies?",
+        "assistant"
+      );
     });
   }
 
-  /* ---------- ERANNA AI STATUS ---------- */
-
   window.ErannaAI = {
-    version: "32",
+    version: VERSION,
+
+    loadModel,
+
+    generateAnswer,
 
     get ready() {
       return Boolean(generator);
-    },
-
-    load: loadModel
+    }
   };
+
+  console.log(
+    "Eranna AI V33 loaded successfully."
+  );
+
+  addMessage(
+    "Hello! I'm Eranna AI V33. Ask me an engineering question!",
+    "assistant"
+  );
 
 })();
