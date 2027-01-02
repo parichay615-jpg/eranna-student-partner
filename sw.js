@@ -1,4 +1,4 @@
-const CACHE_NAME = "eranna-ai-v41";
+const CACHE_NAME = "eranna-ai-v42";
 
 const APP_FILES = [
   "./",
