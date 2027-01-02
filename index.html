@@ -2,411 +2,292 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#090711">
-  <meta name="description" content="Eranna AI - Your intelligent engineering study partner.">
-  <title>Eranna AI V40</title>
-
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090713">
+  <meta name="description" content="Eranna AI - Your Engineering Student Partner">
+  <title>Eranna AI V41</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./icon-512.png">
-  <link rel="stylesheet" href="./style.css?v=40">
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root {
+      --bg:#090713;
+      --panel:#121020;
+      --panel2:#19152b;
+      --line:#29223f;
+      --text:#f5f1ff;
+      --muted:#aaa1c0;
+      --purple:#9b65ff;
+      --pink:#d36bff;
+      --green:#65e6bd;
+    }
+    * { box-sizing:border-box; }
+    body {
+      margin:0;
+      background:radial-gradient(ellipse at 55% -20%,#302052 0%,var(--bg) 55%);
+      color:var(--text);
+      font-family:Inter,system-ui,Arial,sans-serif;
+      min-height:100vh;
+    }
+    button,input,textarea,select { font:inherit; }
+    button { cursor:pointer; }
+    .app { min-height:100vh; display:flex; }
+    .sidebar {
+      width:250px; flex-shrink:0; padding:22px 15px;
+      background:#0d0a18; border-right:1px solid var(--line);
+      display:flex; flex-direction:column; gap:18px;
+    }
+    .brand { font-size:22px; font-weight:800; letter-spacing:-1px; }
+    .brand span { color:var(--pink); }
+    .new-chat,.nav button,.tool-button {
+      border:1px solid var(--line); border-radius:13px;
+      padding:12px; color:var(--text); background:var(--panel);
+      text-align:left; width:100%;
+    }
+    .new-chat { background:linear-gradient(110deg,#713ee0,#a34ce0); }
+    .nav { display:grid; gap:8px; }
+    .nav button.active,.nav button:hover {
+      background:#29203f; border-color:#7651b5;
+    }
+    .side-bottom { margin-top:auto; color:var(--muted); font-size:12px; }
+    .main { min-width:0; flex:1; display:flex; flex-direction:column; }
+    .topbar {
+      height:68px; display:flex; align-items:center; gap:14px;
+      padding:0 22px; border-bottom:1px solid var(--line);
+      background:#0d0a18cc;
+    }
+    .topbar strong { flex:1; }
+    .icon-btn {
+      border:1px solid var(--line); background:var(--panel);
+      color:var(--text); border-radius:11px; padding:9px 12px;
+    }
+    .status { color:var(--green); font-size:12px; }
+    .content { width:min(920px,100%); margin:auto; padding:28px 22px 150px; }
+    .page { display:none; }
+    .page.active { display:block; }
+    .welcome { text-align:center; padding:45px 0 25px; }
+    .orb {
+      width:76px; height:76px; margin:auto auto 20px; border-radius:25px;
+      background:linear-gradient(135deg,#9b65ff,#e36bdb);
+      box-shadow:0 0 55px #9b65ff66; display:grid; place-items:center;
+      font-size:34px;
+    }
+    h1 { font-size:clamp(27px,5vw,42px); margin:10px 0; }
+    .muted { color:var(--muted); }
+    .suggestions {
+      display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+      gap:10px; margin:25px auto; max-width:700px;
+    }
+    .suggestions button {
+      padding:14px; text-align:left; color:var(--text);
+      background:var(--panel); border:1px solid var(--line);
+      border-radius:14px;
+    }
+    .messages { display:grid; gap:18px; }
+    .message {
+      padding:16px 18px; border:1px solid var(--line);
+      border-radius:17px; line-height:1.65; white-space:pre-wrap;
+      overflow-wrap:anywhere; background:var(--panel);
+    }
+    .message.user { background:#211735; border-color:#49316c; }
+    .message.assistant { background:#121020; }
+    .composer-wrap {
+      position:fixed; bottom:0; left:250px; right:0;
+      padding:15px 22px 20px;
+      background:linear-gradient(transparent,#090713 20%);
+    }
+    .composer {
+      max-width:880px; margin:auto; display:flex; align-items:end;
+      gap:9px; padding:10px; border:1px solid #51406d;
+      border-radius:19px; background:#171326;
+      box-shadow:0 10px 40px #0008;
+    }
+    .composer textarea {
+      flex:1; resize:none; max-height:140px; min-height:44px;
+      border:0; outline:0; color:var(--text); background:transparent;
+      padding:12px 7px;
+    }
+    .send {
+      border:0; border-radius:13px; width:45px; height:45px;
+      background:linear-gradient(135deg,#8c54f6,#cf65e8);
+      color:white; font-size:23px;
+    }
+    .send:disabled { opacity:.5; }
+    .tool-page {
+      background:var(--panel); border:1px solid var(--line);
+      border-radius:18px; padding:22px;
+    }
+    .tool-page h2 { margin-top:0; }
+    .field { display:grid; gap:7px; margin:14px 0; }
+    input,textarea,select {
+      width:100%; padding:12px; border-radius:11px;
+      border:1px solid var(--line); background:#0d0a18;
+      color:var(--text); outline:none;
+    }
+    .action {
+      background:linear-gradient(110deg,#7543dc,#b451d8);
+      border:0; border-radius:11px; padding:12px 17px;
+      color:white; font-weight:700;
+    }
+    .result {
+      margin-top:16px; padding:15px; border-radius:12px;
+      background:#0d0a18; border:1px solid var(--line);
+      white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.6;
+    }
+    .small { font-size:12px; color:var(--muted); }
+    .mobile-menu { display:none; }
+    @media(max-width:760px) {
+      .sidebar {
+        position:fixed; z-index:5; top:0; bottom:0; left:0;
+        transform:translateX(-105%); transition:.2s;
+      }
+      .sidebar.open { transform:translateX(0); }
+      .composer-wrap { left:0; padding:10px 12px 15px; }
+      .content { padding:20px 14px 130px; }
+      .topbar { padding:0 13px; }
+      .mobile-menu { display:block; }
+      .suggestions { grid-template-columns:1fr; }
+    }
+  </style>
 </head>
 
 <body>
-  <div class="app-shell">
+<div class="app">
+  <aside class="sidebar" id="mainSidebar">
+    <div class="brand">✦ Eranna <span>AI</span></div>
+    <button class="new-chat" id="newChatBtn">＋ New chat</button>
 
-    <!-- SIDEBAR -->
-    <aside class="sidebar" id="mainSidebar">
-      <div class="brand">
-        <div class="brand-logo">E</div>
-        <div>
-          <h2>Eranna AI</h2>
-          <span>STUDENT PARTNER</span>
+    <nav class="nav">
+      <button class="active" data-page="chatPage">✦ AI Chat</button>
+      <button data-page="examPage">▤ Exam preparation</button>
+      <button data-page="codingPage">⌘ Coding assistant</button>
+      <button data-page="pdfPage">▧ PDF reader</button>
+      <button data-page="notesPage">▤ Study notes</button>
+      <button data-page="calculatorPage">∑ Calculator</button>
+    </nav>
+
+    <div class="side-bottom">
+      ENGINEERING STUDENT AI<br>
+      Learn. Practice. Succeed.
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="icon-btn mobile-menu" id="sidebarToggle">☰</button>
+      <strong id="currentPageTitle">AI Chat</strong>
+      <span class="status" id="aiStatus">Ready</span>
+      <button class="icon-btn" id="themeBtn">◐</button>
+    </header>
+
+    <div class="content">
+      <section class="page active" id="chatPage">
+        <div class="welcome" id="welcomeScreen">
+          <div class="orb">✦</div>
+          <h1>What shall we learn today?</h1>
+          <p class="muted">Your engineering study partner.</p>
+          <div class="suggestions">
+            <button data-question="Explain the working of a single-phase transformer with a labelled diagram.">⚡ Explain a transformer</button>
+            <button data-question="Explain the angle between two curves with formula and example.">📐 Engineering mathematics</button>
+            <button data-question="Teach me Python programming with a simple example.">⌘ Learn programming</button>
+            <button data-question="Prepare important 5-mark questions for engineering exams.">▤ Exam preparation</button>
+          </div>
         </div>
+        <div class="messages" id="chatMessages"></div>
+      </section>
+
+      <section class="page" id="examPage">
+        <div class="tool-page">
+          <h2>Exam preparation</h2>
+          <div class="field"><label>Subject</label><input id="examSubject" placeholder="e.g. Basic Electrical Engineering"></div>
+          <div class="field"><label>Topic</label><input id="examTopic" placeholder="Enter your topic"></div>
+          <div class="field">
+            <label>Answer format</label>
+            <select id="examFormat">
+              <option>5-mark answer</option>
+              <option>10-mark answer</option>
+              <option>Important questions</option>
+              <option>MCQs with answers</option>
+              <option>Quick revision notes</option>
+            </select>
+          </div>
+          <button class="action" id="generateExamBtn">Generate answer</button>
+          <div class="result" id="examResult">Your exam answer will appear here.</div>
+        </div>
+      </section>
+
+      <section class="page" id="codingPage">
+        <div class="tool-page">
+          <h2>Coding assistant</h2>
+          <div class="field">
+            <label>Programming language</label>
+            <select id="codingLanguage">
+              <option>Python</option><option>C</option><option>C++</option>
+              <option>Java</option><option>JavaScript</option>
+            </select>
+          </div>
+          <div class="field"><label>What do you want to build?</label><textarea id="codingTask" rows="4" placeholder="Describe your programming task"></textarea></div>
+          <button class="action" id="generateCodeBtn">Generate code</button>
+          <div class="result" id="codingResult">Your code will appear here.</div>
+        </div>
+      </section>
+
+      <section class="page" id="pdfPage">
+        <div class="tool-page">
+          <h2>PDF reader</h2>
+          <p class="muted">Choose a PDF to extract its text and ask Eranna AI to summarize it.</p>
+          <div class="field"><input id="pdfFile" type="file" accept="application/pdf"></div>
+          <button class="action" id="extractPdfBtn">Extract PDF text</button>
+          <button class="action" id="summarizePdfBtn">Summarize PDF</button>
+          <div class="result" id="pdfText">PDF text will appear here.</div>
+        </div>
+      </section>
+
+      <section class="page" id="notesPage">
+        <div class="tool-page">
+          <h2>Study notes</h2>
+          <div class="field"><label>Note title</label><input id="noteTitle" placeholder="Title"></div>
+          <div class="field"><label>Subject</label><input id="noteSubject" placeholder="Subject"></div>
+          <div class="field"><label>Notes</label><textarea id="noteContent" rows="5" placeholder="Write your notes"></textarea></div>
+          <button class="action" id="saveNoteBtn">Save note</button>
+          <div class="field"><input id="noteSearch" placeholder="Search saved notes"></div>
+          <div id="notesList" class="result">Your saved notes will appear here.</div>
+        </div>
+      </section>
+
+      <section class="page" id="calculatorPage">
+        <div class="tool-page">
+          <h2>Engineering calculator</h2>
+          <div class="field"><label>Expression</label><input id="calcExpression" placeholder="Example: (25+15)*2"></div>
+          <button class="action" id="calculateBtn">Calculate</button>
+          <button class="icon-btn" id="clearCalcBtn">Clear</button>
+          <div class="result" id="calcResult">Result will appear here.</div>
+        </div>
+      </section>
+    </div>
+
+    <div class="composer-wrap" id="chatComposer">
+      <div class="composer">
+        <button class="icon-btn" id="attachBtn" title="Attach a file">＋</button>
+        <textarea id="question" rows="1" placeholder="Ask Eranna AI anything..."></textarea>
+        <button class="icon-btn" id="thinkBtn" title="Think harder">✧</button>
+        <button class="send" id="askBtn" aria-label="Ask AI">↑</button>
       </div>
-
-      <button id="newChatBtn" class="new-chat-btn" type="button">
-        <span>＋</span> New chat
-      </button>
-
-      <div class="sidebar-label">WORKSPACE</div>
-
-      <nav class="navigation">
-        <button class="nav-item active" data-page="chatPage" type="button">
-          <span>✧</span> AI Chat
-        </button>
-        <button class="nav-item" data-page="examPage" type="button">
-          <span>▤</span> Exam preparation
-        </button>
-        <button class="nav-item" data-page="codingPage" type="button">
-          <span>⌘</span> Coding assistant
-        </button>
-        <button class="nav-item" data-page="pdfPage" type="button">
-          <span>▧</span> PDF reader
-        </button>
-        <button class="nav-item" data-page="notesPage" type="button">
-          <span>✎</span> My notes
-        </button>
-        <button class="nav-item" data-page="calculatorPage" type="button">
-          <span>∑</span> Calculator
-        </button>
-      </nav>
-
-      <div class="sidebar-label history-heading">RECENT CHATS</div>
-      <div id="chatHistoryList" class="chat-history"></div>
-
-      <div class="sidebar-bottom">
-        <div class="online-indicator"></div>
-        <div>
-          <strong>Eranna AI V40</strong>
-          <span id="aiStatus">Ready to help</span>
-        </div>
+      <div class="small" style="text-align:center;margin-top:8px">
+        AI can make mistakes. Verify important answers.
       </div>
-    </aside>
+      <input id="attachmentInput" type="file" hidden accept="image/*,.pdf,.txt">
+    </div>
+  </main>
+</div>
 
-    <!-- MAIN AREA -->
-    <main class="main-area">
-
-      <header class="topbar">
-        <button id="sidebarToggle" class="icon-button" type="button"
-          aria-label="Toggle sidebar">☰</button>
-
-        <div class="topbar-title">
-          <span id="currentPageTitle">AI Chat</span>
-          <span class="version-tag">V40</span>
-        </div>
-
-        <button id="themeBtn" class="icon-button" type="button"
-          aria-label="Change theme">☼</button>
-      </header>
-
-      <!-- CHAT PAGE -->
-      <section id="chatPage" class="page active">
-
-        <div id="welcomeScreen" class="welcome-screen">
-          <div class="hero-orb">
-            <div class="orb-inner">E</div>
-          </div>
-
-          <div class="welcome-tag">YOUR ENGINEERING COMPANION</div>
-          <h1>What can I help<br>you <span>learn today?</span></h1>
-
-          <p>
-            Understand concepts, prepare for exams and solve
-            engineering problems with Eranna AI.
-          </p>
-
-          <div class="suggestion-grid">
-            <button data-question="Explain single phase transformer with a labelled diagram." type="button">
-              <span>⚡</span>
-              <strong>Electrical engineering</strong>
-              <small>Concepts and diagrams</small>
-            </button>
-
-            <button data-question="Explain important engineering mathematics topics with examples." type="button">
-              <span>∑</span>
-              <strong>Engineering maths</strong>
-              <small>Learn step by step</small>
-            </button>
-
-            <button data-question="Teach me C programming with a simple example." type="button">
-              <span>⌘</span>
-              <strong>Learn programming</strong>
-              <small>Code and explanations</small>
-            </button>
-
-            <button data-question="Prepare important 10 mark exam questions with answers." type="button">
-              <span>▤</span>
-              <strong>Exam preparation</strong>
-              <small>Practice for exams</small>
-            </button>
-          </div>
-        </div>
-
-        <div id="chatMessages" class="chat-messages"></div>
-
-        <!-- CHAT COMPOSER -->
-        <div class="composer-area">
-          <div id="selectedAttachment" class="selected-attachment"></div>
-
-          <div class="composer">
-            <div class="composer-tools">
-              <button id="attachBtn" class="composer-icon" type="button"
-                aria-label="Add attachment">＋</button>
-
-              <button id="thinkBtn" class="think-button" type="button">
-                ✧ Think harder
-              </button>
-            </div>
-
-            <textarea id="question" rows="1"
-              placeholder="Ask anything about engineering..."
-              aria-label="Enter your question"></textarea>
-
-            <div class="composer-bottom">
-              <div class="composer-hint">Eranna AI can make mistakes. Verify important answers.</div>
-
-              <div class="composer-actions">
-                <button id="voiceBtn" class="composer-icon" type="button"
-                  aria-label="Voice input">🎙</button>
-
-                <button id="askBtn" class="ask-button" type="button"
-                  aria-label="Ask AI">↑</button>
-              </div>
-            </div>
-          </div>
-
-          <div id="attachmentMenu" class="attachment-menu">
-            <button id="cameraOption" type="button">📷 Camera</button>
-            <button id="photosOption" type="button">🖼 Photos</button>
-            <button id="filesOption" type="button">📁 Files</button>
-            <button id="pluginsOption" type="button">✧ Tools</button>
-          </div>
-
-          <input id="cameraInput" type="file" accept="image/*"
-            capture="environment" hidden>
-          <input id="photosInput" type="file" accept="image/*" multiple hidden>
-          <input id="filesInput" type="file" accept=".pdf,.txt,.doc,.docx" multiple hidden>
-        </div>
-      </section>
-
-      <!-- EXAM PAGE -->
-      <section id="examPage" class="page tool-page">
-        <div class="tool-header">
-          <span class="tool-symbol">▤</span>
-          <h1>Exam preparation</h1>
-          <p>Generate structured answers for your engineering exams.</p>
-        </div>
-
-        <div class="tool-card">
-          <label for="examSubject">Subject</label>
-          <input id="examSubject" placeholder="e.g. Basic Electrical Engineering">
-
-          <label for="examTopic">Topic or question</label>
-          <textarea id="examTopic" placeholder="Enter your topic or question..."></textarea>
-
-          <label for="examFormat">Answer format</label>
-          <select id="examFormat">
-            <option>Important questions</option>
-            <option>Short 5-mark answer</option>
-            <option>Detailed 10-mark answer</option>
-            <option>Multiple choice questions</option>
-            <option>Quick revision notes</option>
-          </select>
-
-          <button id="generateExamBtn" class="primary-button" type="button">
-            Generate answer →
-          </button>
-
-          <div id="examResult" class="tool-result"></div>
-        </div>
-      </section>
-
-      <!-- CODING PAGE -->
-      <section id="codingPage" class="page tool-page">
-        <div class="tool-header">
-          <span class="tool-symbol">⌘</span>
-          <h1>Coding assistant</h1>
-          <p>Learn programming with beginner-friendly explanations.</p>
-        </div>
-
-        <div class="tool-card">
-          <label for="codingLanguage">Programming language</label>
-          <select id="codingLanguage">
-            <option>C</option>
-            <option>Python</option>
-            <option>C++</option>
-            <option>Java</option>
-            <option>JavaScript</option>
-          </select>
-
-          <label for="codingTask">What do you want to build?</label>
-          <textarea id="codingTask" placeholder="Describe your programming problem..."></textarea>
-
-          <button id="generateCodeBtn" class="primary-button" type="button">
-            Generate code →
-          </button>
-
-          <div id="codingResult" class="tool-result"></div>
-        </div>
-      </section>
-
-      <!-- PDF PAGE -->
-      <section id="pdfPage" class="page tool-page">
-        <div class="tool-header">
-          <span class="tool-symbol">▧</span>
-          <h1>PDF study reader</h1>
-          <p>Extract and understand your study material.</p>
-        </div>
-
-        <div class="tool-card">
-          <label for="pdfFile">Choose PDF document</label>
-          <input id="pdfFile" type="file" accept=".pdf,application/pdf">
-
-          <div class="button-row">
-            <button id="extractPdfBtn" class="secondary-button" type="button">
-              Extract text
-            </button>
-            <button id="summarizePdfBtn" class="primary-button" type="button">
-              Summarize PDF
-            </button>
-          </div>
-
-          <div id="pdfText" class="tool-result"></div>
-        </div>
-      </section>
-
-      <!-- NOTES PAGE -->
-      <section id="notesPage" class="page tool-page">
-        <div class="tool-header">
-          <span class="tool-symbol">✎</span>
-          <h1>My study notes</h1>
-          <p>Save your important engineering notes on this device.</p>
-        </div>
-
-        <div class="tool-card">
-          <label for="noteTitle">Note title</label>
-          <input id="noteTitle" placeholder="Enter note title">
-
-          <label for="noteSubject">Subject</label>
-          <select id="noteSubject">
-            <option>Engineering Mathematics</option>
-            <option>Physics</option>
-            <option>Chemistry</option>
-            <option>Basic Electrical</option>
-            <option>C Programming</option>
-            <option>Python</option>
-            <option>Mechanical Engineering</option>
-            <option>Other</option>
-          </select>
-
-          <label for="noteContent">Your notes</label>
-          <textarea id="noteContent" placeholder="Write your notes here..."></textarea>
-
-          <button id="saveNoteBtn" class="primary-button" type="button">
-            Save note
-          </button>
-
-          <label for="noteSearch">Search saved notes</label>
-          <input id="noteSearch" placeholder="Search notes...">
-
-          <div id="notesList" class="notes-list"></div>
-        </div>
-      </section>
-
-      <!-- CALCULATOR PAGE -->
-      <section id="calculatorPage" class="page tool-page">
-        <div class="tool-header">
-          <span class="tool-symbol">∑</span>
-          <h1>Engineering calculator</h1>
-          <p>Calculate expressions and check your results.</p>
-        </div>
-
-        <div class="calculator">
-          <input id="calcExpression" type="text"
-            placeholder="Enter expression..." autocomplete="off">
-
-          <div class="calculator-grid">
-            <button data-calc="7" type="button">7</button>
-            <button data-calc="8" type="button">8</button>
-            <button data-calc="9" type="button">9</button>
-            <button data-calc="/" type="button">÷</button>
-
-            <button data-calc="4" type="button">4</button>
-            <button data-calc="5" type="button">5</button>
-            <button data-calc="6" type="button">6</button>
-            <button data-calc="*" type="button">×</button>
-
-            <button data-calc="1" type="button">1</button>
-            <button data-calc="2" type="button">2</button>
-            <button data-calc="3" type="button">3</button>
-            <button data-calc="-" type="button">−</button>
-
-            <button data-calc="0" type="button">0</button>
-            <button data-calc="." type="button">.</button>
-            <button data-calc="(" type="button">(</button>
-            <button data-calc=")" type="button">)</button>
-
-            <button data-calc="+" type="button">+</button>
-            <button data-calc="^" type="button">xʸ</button>
-            <button data-calc="sqrt(" type="button">√</button>
-            <button data-calc="pi" type="button">π</button>
-          </div>
-
-          <div class="button-row">
-            <button id="calculateBtn" class="primary-button" type="button">Calculate</button>
-            <button id="clearCalcBtn" class="secondary-button" type="button">Clear</button>
-          </div>
-
-          <div id="calcResult" class="tool-result"></div>
-        </div>
-      </section>
-
-    </main>
-  </div>
-
-  <script>
-    // Attachment menu
-    const attachBtn = document.getElementById("attachBtn");
-    const attachmentMenu = document.getElementById("attachmentMenu");
-
-    attachBtn.addEventListener("click", () => {
-      attachmentMenu.classList.toggle("show");
+<script type="module" src="./ai.js?v=41"></script>
+<script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(console.error);
     });
-
-    document.getElementById("cameraOption").addEventListener("click", () => {
-      document.getElementById("cameraInput").click();
-      attachmentMenu.classList.remove("show");
-    });
-
-    document.getElementById("photosOption").addEventListener("click", () => {
-      document.getElementById("photosInput").click();
-      attachmentMenu.classList.remove("show");
-    });
-
-    document.getElementById("filesOption").addEventListener("click", () => {
-      document.getElementById("filesInput").click();
-      attachmentMenu.classList.remove("show");
-    });
-
-    document.getElementById("pluginsOption").addEventListener("click", () => {
-      attachmentMenu.classList.remove("show");
-      alert("Additional tools will be available in a future update.");
-    });
-
-    // Show selected attachment names
-    ["cameraInput", "photosInput", "filesInput"].forEach(id => {
-      document.getElementById(id).addEventListener("change", event => {
-        const files = Array.from(event.target.files || []);
-        document.getElementById("selectedAttachment").textContent =
-          files.map(file => "📎 " + file.name).join(" • ");
-      });
-    });
-
-    // Calculator clear button
-    document.getElementById("clearCalcBtn").addEventListener("click", () => {
-      document.getElementById("calcExpression").value = "";
-      document.getElementById("calcResult").textContent = "";
-    });
-
-    // PDF worker
-    if (window.pdfjsLib) {
-      pdfjsLib.GlobalWorkerOptions.workerSrc =
-        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-    }
-
-    // Service worker
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(error => {
-          console.error("Service worker registration failed:", error);
-        });
-      });
-    }
-  </script>
-
-  <script type="module" src="./ai.js?v=41"></script>
+  }
+</script>
 </body>
 </html>
