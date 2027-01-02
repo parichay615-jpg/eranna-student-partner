@@ -646,7 +646,49 @@ function renderChatHistory() {
    /* =========================================
    PART 6 — ALL TOOLS AND INITIALIZATION
 ========================================= */
+// FIX — RESTORE AI ANSWER GENERATION
 
+async function generateAnswer(userQuestion) {
+  const question = String(userQuestion || "").trim();
+
+  if (!question) {
+    throw new Error("Please enter a question.");
+  }
+
+  const model = await loadModel();
+
+  const messages = [
+    {
+      role: "system",
+      content: SYSTEM_PROMPT
+    },
+    ...chatContext.slice(-4),
+    {
+      role: "user",
+      content: question
+    }
+  ];
+
+  showStatus("Generating answer...");
+
+  const result = await model(messages, {
+    max_new_tokens: 160,
+    do_sample: false,
+    repetition_penalty: 1.08
+  });
+
+  let answer = result?.[0]?.generated_text;
+
+  if (Array.isArray(answer)) {
+    answer = answer[answer.length - 1]?.content;
+  }
+
+  if (typeof answer !== "string" || !answer.trim()) {
+    throw new Error("AI returned an empty answer.");
+  }
+
+  return answer.trim();
+}
 // Shared tool runner
 async function runTool(button, resultElement, prompt) {
   if (isBusy) return;
