@@ -1,546 +1,393 @@
-"use strict";
+/* =====================================================
+   ERANNA AI V31
+   Premium Engineering Student AI
+   Local Qwen3 Model | WebGPU + WASM
+===================================================== */
 
-/* =========================================
-   ERANNA AI — CLEAN V28
-   Engineering Student Assistant
-========================================= */
+(() => {
+  "use strict";
 
-const ERANNA_VERSION = "V28";
+  const MODEL_ID = "onnx-community/Qwen3-0.6B-ONNX";
 
-const MODEL_NAME = "onnx-community/Qwen3-0.6B-ONNX";
+  const LIBRARY_URL =
+    "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2";
 
-const TRANSFORMERS_URL =
-  "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2";
+  const $ = id => document.getElementById(id);
 
-const HISTORY_KEY = "eranna_chat_history";
+  let generator = null;
+  let loadingPromise = null;
+  let busy = false;
+  let chatContext = [];
 
-const $ = (id) => document.getElementById(id);
+  const question = $("question");
+  const askBtn = $("askBtn");
+  const chatMessages = $("chatMessages");
+  const voiceBtn = $("voiceBtn");
 
-let erannaModel = null;
-let erannaLoading = null;
-let erannaGenerating = false;
-
-/* =========================================
-   SYSTEM PROMPT
-========================================= */
-
-const SYSTEM_PROMPT = `
-You are Eranna AI, an engineering student assistant.
-
-Use simple English and explain concepts clearly.
-
-ANSWER FORMAT:
-- Start with a short definition when appropriate.
-- Use clear headings.
-- Use numbered points for steps.
-- Avoid unnecessary introductions.
-- Do not repeat information.
-- Answer the actual question.
-
-EXAM ANSWERS:
-2 marks: Give a short direct answer.
-5 marks: Definition and important points.
-10 marks: Detailed explanation with examples.
-
-NUMERICAL PROBLEMS:
-1. Given data
-2. Required quantity
-3. Formula
-4. Substitution
-5. Calculation
-6. Final answer with units
-
-PROGRAMMING:
-- Explain the logic.
-- Give beginner-friendly code.
-- Include sample output when useful.
-
-ENGINEERING:
-- Explain formulas and SI units.
-- Explain calculations step by step.
-- Use examples when useful.
-- Do not invent facts or formulas.
-
-DIAGRAMS:
-Do not generate SVG, HTML or XML code.
-Explain diagrams using simple text labels when needed.
-`;
-
-/* =========================================
-   STATUS
-========================================= */
-
-function showStatus(message) {
-  const status = $("modelStatus");
-
-  if (status) {
-    status.textContent = message;
-  }
-
-  console.log("Eranna AI:", message);
-}
-
-/* =========================================
-   MODEL LOADER
-========================================= */
-
-async function loadErannaModel() {
-  if (erannaModel) return erannaModel;
-
-  if (erannaLoading) return erannaLoading;
-
-  erannaLoading = (async () => {
-    showStatus("Downloading AI model...");
-
-    const { pipeline, env } = await import(TRANSFORMERS_URL);
-
-    env.allowLocalModels = false;
-    env.useBrowserCache = true;
-
-    try {
-      showStatus("Attempting WebGPU...");
-
-      const model = await pipeline(
-        "text-generation",
-        MODEL_NAME,
-        {
-          device: "webgpu",
-          dtype: "q4f16"
-        }
-      );
-
-      showStatus("WebGPU model loaded");
-      return model;
-
-    } catch (gpuError) {
-      console.warn("WebGPU failed. Trying WASM:", gpuError);
-
-      showStatus("Starting compatibility mode...");
-
-      const model = await pipeline(
-        "text-generation",
-        MODEL_NAME,
-        {
-          device: "wasm",
-          dtype: "q4"
-        }
-      );
-
-      showStatus("WASM model loaded");
-      return model;
-    }
-  })();
-
-  try {
-    erannaModel = await erannaLoading;
-    showStatus("Eranna AI is ready");
-    return erannaModel;
-
-  } catch (error) {
-    erannaLoading = null;
-    showStatus("AI model failed to load");
-    throw error;
-  }
-}
-
-/* =========================================
-   ANSWER CLEANING
-========================================= */
-
-function cleanAnswer(answer) {
-  return String(answer ?? "")
-    .replace(/\r/g, "")
-    .replace(/```(?:svg|html|xml)?/gi, "")
-    .replace(/```/g, "")
-    .replace(/<svg\b[^>]*>[\s\S]*?<\/svg>/gi, "")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-}
-
-/* =========================================
-   ANSWER FORMATTING
-========================================= */
-
-function formatAnswer(answer) {
-  let text = cleanAnswer(answer);
-
-  return text
-    .replace(/^#{1,6}\s*/gm, "")
-    .replace(/^\s*[-*]\s+/gm, "• ")
-    .replace(/\$\$/g, "")
-    .replace(/\\\[/g, "")
-    .replace(/\\\]/g, "")
-    .replace(/\\\(/g, "")
-    .replace(/\\\)/g, "")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-}
-
-/* =========================================
-   HTML SAFETY
-========================================= */
-
-function escapeHTML(text) {
-  return String(text ?? "").replace(/[&<>"']/g, (char) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  })[char]);
-}
-
-/* =========================================
-   CHAT HISTORY
-========================================= */
-
-function saveChatHistory() {
-  const box = $("chatMessages");
-  if (!box) return;
-
-  try {
-    localStorage.setItem(HISTORY_KEY, box.innerHTML);
-  } catch (error) {
-    console.warn("History save failed:", error);
-  }
-}
-
-function loadChatHistory() {
-  const box = $("chatMessages");
-  if (!box) return;
-
-  try {
-    const saved = localStorage.getItem(HISTORY_KEY);
-
-    if (saved) {
-      box.innerHTML = saved;
-    }
-  } catch (error) {
-    console.warn("History loading failed:", error);
-  }
-}
-
-/* =========================================
-   CHAT DISPLAY
-========================================= */
-
-function addMessage(role, message) {
-  const box = $("chatMessages");
-
-  if (!box) {
-    throw new Error("Chat message container not found.");
-  }
-
-  const item = document.createElement("div");
-
-  item.className =
-    role === "user"
-      ? "message user-message"
-      : "message ai-message";
-
-  const content = document.createElement("div");
-  content.className = "message-content";
-
-  if (role === "user") {
-    content.textContent = String(message);
-  } else {
-    const safeText = escapeHTML(formatAnswer(message));
-
-    content.innerHTML = safeText
-      .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
-      .replace(/\n/g, "<br>");
-  }
-
-  item.appendChild(content);
-  box.appendChild(item);
-
-  box.scrollTop = box.scrollHeight;
-
-  saveChatHistory();
-}
-
-/* =========================================
-   LOCAL AI GENERATION
-========================================= */
-
-async function askEranna(question) {
-  const model = await loadErannaModel();
-
-  showStatus("Thinking...");
-
-  const prompt =
-    SYSTEM_PROMPT +
-    "\n\nStudent question:\n" +
-    question +
-    "\n\nEranna AI answer:\n";
-
-  const result = await model(prompt, {
-    max_new_tokens: 220,
-    do_sample: false,
-    repetition_penalty: 1.12,
-    return_full_text: false
-  });
-
-  let answer = "";
-
-  if (Array.isArray(result)) {
-    answer = result[0]?.generated_text ?? "";
-  } else if (typeof result === "string") {
-    answer = result;
-  } else {
-    answer = result?.generated_text ?? "";
-  }
-
-  answer = String(answer).trim();
-
-  if (!answer) {
-    throw new Error("The AI returned an empty answer.");
-  }
-
-  return answer;
-}
-
-/* =========================================
-   BUILT-IN TRANSFORMER DIAGRAM
-========================================= */
-
-function createTransformerSVG() {
-  return `
-  <svg xmlns="http://www.w3.org/2000/svg"
-       viewBox="0 0 700 400"
-       width="100%"
-       role="img"
-       aria-label="Transformer diagram">
-
-    <rect width="700" height="400"
-          fill="#ffffff" rx="12"/>
-
-    <text x="350" y="38"
-          text-anchor="middle"
-          font-size="25"
-          font-weight="bold"
-          fill="#172554">
-      TRANSFORMER
-    </text>
-
-    <rect x="255" y="85" width="190" height="225"
-          fill="#d6a84b"
-          stroke="#704214"
-          stroke-width="5"/>
-
-    <rect x="290" y="115" width="120" height="165"
-          fill="white"
-          stroke="#704214"
-          stroke-width="5"/>
-
-    <path d="M190 115 Q140 115 140 135
-             Q140 155 190 155
-             Q140 155 140 175
-             Q140 195 190 195
-             Q140 195 140 215
-             Q140 235 190 235
-             Q140 235 140 255
-             Q140 275 190 275"
-          fill="none"
-          stroke="#2563eb"
-          stroke-width="7"/>
-
-    <path d="M510 115 Q560 115 560 135
-             Q560 155 510 155
-             Q560 155 560 175
-             Q560 195 510 195
-             Q560 195 560 215
-             Q560 235 510 235
-             Q560 235 560 255
-             Q560 275 510 275"
-          fill="none"
-          stroke="#dc2626"
-          stroke-width="7"/>
-
-    <text x="55" y="100" font-size="18"
-          fill="#1e40af">Primary</text>
-
-    <text x="55" y="125" font-size="18"
-          fill="#1e40af">Winding</text>
-
-    <text x="570" y="100" font-size="18"
-          fill="#b91c1c">Secondary</text>
-
-    <text x="570" y="125" font-size="18"
-          fill="#b91c1c">Winding</text>
-
-    <text x="350" y="195"
-          text-anchor="middle"
-          font-size="18"
-          fill="#713f12">Iron Core</text>
-
-    <text x="350" y="350"
-          text-anchor="middle"
-          font-size="17"
-          fill="#172554">
-      AC Supply → Primary → Magnetic Flux → Secondary
-    </text>
-  </svg>`;
-}
-
-/* =========================================
-   ASK BUTTON HANDLER
-========================================= */
-
-async function handleAsk() {
-  if (erannaGenerating) return;
-
-  const input = $("question");
-  const button = $("askBtn");
-
-  if (!input) {
-    alert("Question input not found.");
+  if (!question || !askBtn || !chatMessages) {
+    console.error("Eranna AI: Required chat elements are missing.");
     return;
   }
 
-  const question = input.value.trim();
+  console.log("Eranna AI V31 initialized successfully.");
 
-  if (!question) {
-    input.focus();
-    return;
+  /* ---------- MESSAGE DISPLAY ---------- */
+
+  function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, char => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#039;"
+    })[char]);
   }
 
-  erannaGenerating = true;
+  function formatAnswer(value) {
+    let html = escapeHTML(value);
 
-  if (button) {
-    button.disabled = true;
-    button.textContent = "Thinking...";
-  }
-
-  input.value = "";
-
-  try {
-    addMessage("user", question);
-
-    const answer = await askEranna(question);
-
-    addMessage("assistant", answer);
-
-    if (/transformer/i.test(question)) {
-      const diagram = document.createElement("div");
-      diagram.className = "message ai-message";
-
-      const content = document.createElement("div");
-      content.className = "message-content eranna-diagram";
-
-      content.innerHTML = createTransformerSVG();
-
-      diagram.appendChild(content);
-
-      const box = $("chatMessages");
-      if (box) {
-        box.appendChild(diagram);
-        box.scrollTop = box.scrollHeight;
-      }
-
-      saveChatHistory();
-    }
-
-    showStatus("Eranna AI is ready");
-
-  } catch (error) {
-    console.error("Eranna AI error:", error);
-
-    addMessage(
-      "assistant",
-      "Sorry, I couldn't generate an answer.\n\nError: " +
-      (error.message || String(error))
+    html = html.replace(
+      /```([\s\S]*?)```/g,
+      (_, code) => `<pre><code>${code.trim()}</code></pre>`
     );
 
-    showStatus("AI error");
+    html = html.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+    html = html.replace(/\*(.*?)\*/g, "<em>$1</em>");
+    html = html.replace(/^### (.*)$/gm, "<h3>$1</h3>");
+    html = html.replace(/^## (.*)$/gm, "<h3>$1</h3>");
+    html = html.replace(/^# (.*)$/gm, "<h3>$1</h3>");
+    html = html.replace(/\n/g, "<br>");
 
-  } finally {
-    erannaGenerating = false;
+    return html;
+  }
 
-    if (button) {
-      button.disabled = false;
-      button.textContent = "✦ Ask AI";
+  function addMessage(text, sender = "assistant") {
+    const message = document.createElement("div");
+    message.className = `message ${sender}`;
+
+    const avatar = document.createElement("div");
+    avatar.className = "avatar";
+    avatar.textContent = sender === "user" ? "You" : "✦";
+
+    const body = document.createElement("div");
+    body.className = "message-body";
+
+    if (sender === "assistant") {
+      body.innerHTML = formatAnswer(text);
+    } else {
+      body.textContent = text;
+    }
+
+    message.append(avatar, body);
+    chatMessages.appendChild(message);
+
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+
+    return message;
+  }
+
+  function setBusy(value) {
+    busy = value;
+    askBtn.disabled = value;
+    askBtn.textContent = value ? "Thinking..." : "Ask AI";
+  }
+   /* ---------- LOAD AI MODEL ---------- */
+
+  async function loadModel() {
+    if (generator) return generator;
+    if (loadingPromise) return loadingPromise;
+
+    loadingPromise = (async () => {
+      addMessage(
+        "Preparing Eranna AI for your first question. " +
+        "The model may take some time to download."
+      );
+
+      try {
+        const { pipeline } = await import(LIBRARY_URL);
+
+        // Try GPU acceleration first.
+        if (navigator.gpu) {
+          try {
+            addMessage("Initializing GPU acceleration...");
+
+            generator = await pipeline(
+              "text-generation",
+              MODEL_ID,
+              {
+                device: "webgpu",
+                dtype: "q4"
+              }
+            );
+
+            console.log("Eranna AI: WebGPU ready.");
+            return generator;
+
+          } catch (gpuError) {
+            console.warn(
+              "WebGPU unavailable. Trying WASM.",
+              gpuError
+            );
+            generator = null;
+          }
+        }
+
+        // CPU fallback.
+        addMessage("Preparing the compatible CPU engine...");
+
+        generator = await pipeline(
+          "text-generation",
+          MODEL_ID,
+          {
+            device: "wasm",
+            dtype: "q4"
+          }
+        );
+
+        console.log("Eranna AI: WASM ready.");
+
+        return generator;
+
+      } catch (error) {
+        console.error("Model loading error:", error);
+        generator = null;
+        throw error;
+      }
+    })();
+
+    try {
+      return await loadingPromise;
+    } finally {
+      loadingPromise = null;
     }
   }
-}
+   /* ---------- ENGINEERING AI PROMPT ---------- */
 
-/* =========================================
-   CLEAR CHAT
-========================================= */
+  function createPrompt(userQuestion) {
+    const recentContext = chatContext
+      .slice(-6)
+      .map(item => {
+        return `${item.role}: ${item.text}`;
+      })
+      .join("\n");
 
-function clearChat() {
-  const box = $("chatMessages");
+    return `
+<|im_start|>system
+You are Eranna AI V31, a helpful engineering student tutor.
 
-  if (box) {
-    box.innerHTML = "";
+Your responsibilities:
+
+1. Explain engineering subjects in simple English.
+2. Give accurate and understandable answers.
+3. Explain difficult concepts step by step.
+4. Include definitions, important points and examples.
+5. Show mathematical formulas clearly.
+6. Explain numerical problems with units.
+7. Give beginner-friendly C and Python examples.
+8. Help with exam preparation and revision.
+9. Use headings and bullet points when useful.
+10. If uncertain, clearly say so. Never invent facts.
+
+For numerical problems:
+- Write the given values.
+- Write the formula.
+- Substitute the values.
+- Calculate the answer.
+- Include the correct unit.
+
+Keep answers focused on the student's question.
+<|im_end|>
+<|im_start|>user
+Previous conversation:
+${recentContext}
+
+Current question:
+${userQuestion}
+<|im_end|>
+<|im_start|>assistant
+`;
   }
 
-  localStorage.removeItem(HISTORY_KEY);
-}
+  /* ---------- GENERATE AI ANSWER ---------- */
 
-/* =========================================
-   VOICE INPUT
-========================================= */
+  async function generateAnswer(userQuestion) {
+    const model = await loadModel();
 
-function startVoiceInput() {
-  const SpeechRecognition =
-    window.SpeechRecognition ||
-    window.webkitSpeechRecognition;
+    const output = await model(createPrompt(userQuestion), {
+      max_new_tokens: 180,
+      do_sample: false,
+      repetition_penalty: 1.08
+    });
 
-  if (!SpeechRecognition) {
-    alert("Voice input is not supported in this browser.");
-    return;
-  }
+    let answer = output?.[0]?.generated_text;
 
-  const recognition = new SpeechRecognition();
-
-  recognition.lang = "en-IN";
-  recognition.interimResults = false;
-
-  recognition.onresult = (event) => {
-    const input = $("question");
-
-    if (input) {
-      input.value = event.results[0][0].transcript;
+    if (Array.isArray(answer)) {
+      answer = answer
+        .filter(item => item.role === "assistant")
+        .map(item => item.content)
+        .join("\n");
     }
-  };
 
-  recognition.onerror = (event) => {
-    console.error("Voice input error:", event.error);
-  };
+    if (typeof answer !== "string") {
+      throw new Error("The AI model returned an empty response.");
+    }
 
-  recognition.start();
-}
+    answer = answer
+      .replace(/<\|im_start\|>assistant/g, "")
+      .replace(/<\|im_end\|>/g, "")
+      .replace(/<\|endoftext\|>/g, "")
+      .trim();
 
-/* =========================================
-   INITIALIZATION
-========================================= */
+    if (!answer) {
+      throw new Error("The AI could not generate an answer. Try again.");
+    }
 
-function initializeEranna() {
-  loadChatHistory();
+    return answer;
+  }
+   /* ---------- ASK ERANNA AI ---------- */
 
-  $("askBtn")?.addEventListener("click", handleAsk);
+  async function askEranna() {
+    if (busy) return;
 
-  $("question")?.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" && !event.shiftKey) {
+    const userQuestion = question.value.trim();
+
+    if (!userQuestion) {
+      question.focus();
+      return;
+    }
+
+    question.value = "";
+    question.style.height = "auto";
+
+    addMessage(userQuestion, "user");
+
+    chatContext.push({
+      role: "Student",
+      text: userQuestion
+    });
+
+    setBusy(true);
+
+    const thinkingMessage = addMessage(
+      "Eranna AI is preparing your answer..."
+    );
+
+    try {
+      const answer = await generateAnswer(userQuestion);
+
+      thinkingMessage.remove();
+
+      addMessage(answer, "assistant");
+
+      chatContext.push({
+        role: "Eranna AI",
+        text: answer
+      });
+
+      chatContext = chatContext.slice(-12);
+
+    } catch (error) {
+      console.error("Eranna AI error:", error);
+
+      thinkingMessage.remove();
+
+      addMessage(
+        "I couldn't generate an answer. Please check your internet " +
+        "connection and try again. If the problem continues, reload " +
+        "the page and try once more.\n\nError: " +
+        (error.message || "Unknown error")
+      );
+
+    } finally {
+      setBusy(false);
+      question.focus();
+    }
+  }
+
+  /* ---------- ASK BUTTON ---------- */
+
+  askBtn.addEventListener("click", askEranna);
+
+  /* ---------- ENTER TO SEND ---------- */
+
+  question.addEventListener("keydown", event => {
+    if (
+      event.key === "Enter" &&
+      !event.shiftKey &&
+      !event.isComposing
+    ) {
       event.preventDefault();
-      handleAsk();
+      askEranna();
     }
   });
 
-  $("clearBtn")?.addEventListener("click", clearChat);
+  /* ---------- VOICE INPUT ---------- */
 
-  $("newChatBtn")?.addEventListener("click", clearChat);
+  if (voiceBtn) {
+    const SpeechRecognition =
+      window.SpeechRecognition ||
+      window.webkitSpeechRecognition;
 
-  $("voiceBtn")?.addEventListener("click", startVoiceInput);
+    if (!SpeechRecognition) {
+      voiceBtn.addEventListener("click", () => {
+        addMessage(
+          "Voice recognition is not supported in this browser. " +
+          "Please use Chrome or type your question."
+        );
+      });
 
-  showStatus("Eranna AI V28 ready");
+    } else {
+      const recognition = new SpeechRecognition();
 
-  console.log("Eranna AI V28 initialized successfully.");
-}
+      recognition.lang = "en-IN";
+      recognition.continuous = false;
+      recognition.interimResults = false;
 
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", initializeEranna);
-} else {
-  initializeEranna();
-}
+      voiceBtn.addEventListener("click", () => {
+        try {
+          recognition.start();
+          voiceBtn.textContent = "Listening...";
+        } catch (error) {
+          console.warn("Voice recognition:", error);
+        }
+      });
+
+      recognition.onresult = event => {
+        question.value = event.results[0][0].transcript;
+        voiceBtn.textContent = "🎙";
+        question.focus();
+      };
+
+      recognition.onerror = () => {
+        voiceBtn.textContent = "🎙";
+      };
+
+      recognition.onend = () => {
+        voiceBtn.textContent = "🎙";
+      };
+    }
+  }
+   /* ---------- CLEAR CHAT ---------- */
+
+  const clearBtn = $("clearBtn");
+
+  if (clearBtn) {
+    clearBtn.addEventListener("click", () => {
+      chatMessages.innerHTML = "";
+      chatContext = [];
+    });
+  }
+
+  /* ---------- PUBLIC AI HELPERS ---------- */
+
+  window.ErannaAI = {
+    version: "31",
+
+    get ready() {
+      return Boolean(generator);
+    },
+
+    load: loadModel
+  };
+
+})();
