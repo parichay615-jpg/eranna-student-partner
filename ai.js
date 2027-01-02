@@ -134,13 +134,58 @@ async function loadModel() {
 
       showStatus("Preparing the AI engine...");
 
-      generator = await pipeline(
-        "text-generation",
-        MODEL_ID,
-        {
-          device: "wasm",
-          dtype: "q4",
+     const progressHandler = progress => {
+  if (progress?.status) {
+    showStatus("Loading: " + progress.status);
+  }
 
+  if (typeof progress?.progress === "number") {
+    showStatus(
+      "Loading: " + Math.round(progress.progress) + "%"
+    );
+  }
+};
+
+let device = "wasm";
+
+if (navigator.gpu) {
+  try {
+    const adapter = await navigator.gpu.requestAdapter();
+    if (adapter) device = "webgpu";
+  } catch (error) {
+    console.warn("WebGPU unavailable:", error);
+  }
+}
+
+showStatus("Starting AI on " + device.toUpperCase() + "...");
+
+try {
+  generator = await pipeline(
+    "text-generation",
+    MODEL_ID,
+    {
+      device,
+      dtype: "q4",
+      progress_callback: progressHandler
+    }
+  );
+} catch (error) {
+  if (device !== "webgpu") throw error;
+
+  console.warn("WebGPU failed. Trying WASM:", error);
+
+  showStatus("GPU unavailable. Switching to CPU...");
+
+  generator = await pipeline(
+    "text-generation",
+    MODEL_ID,
+    {
+      device: "wasm",
+      dtype: "q4",
+      progress_callback: progressHandler
+    }
+  );
+}
           progress_callback: progress => {
             if (progress && progress.status) {
               showStatus(
@@ -660,7 +705,7 @@ async function generateAnswer(userQuestion) {
   const messages = [
     {
       role: "system",
-      content: SYSTEM_PROMPT
+      content: "You are Eranna AI, an engineering tutor. Answer the exact student question in simple English. Give correct explanations, relevant examples and formulas when needed. Never invent a different question."
     },
     ...chatContext.slice(-4),
     {
