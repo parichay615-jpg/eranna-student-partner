@@ -482,7 +482,6 @@ function saveChatHistory() {
   }
 }
 
-
 async function handleAsk() {
   if (isBusy) return;
 
@@ -494,12 +493,12 @@ async function handleAsk() {
     return;
   }
 
-  setBusy(true);
-  addMessage("user", question);
-
-  // Clear immediately after sending.
+  // Clear the input immediately.
   questionInput.value = "";
   questionInput.style.height = "auto";
+
+  setBusy(true);
+  addMessage("user", question);
 
   try {
     const answer = await generateAnswer(question);
@@ -514,21 +513,22 @@ async function handleAsk() {
     showStatus("Ready");
 
   } catch (error) {
-    console.error(error);
+    console.error("Eranna AI error:", error);
 
     addMessage(
       "assistant",
-      "I couldn't generate an answer.\n\n" +
-      (error.message || "Please try again.")
+      "Unable to generate an answer.\n" + error.message
     );
 
     showStatus("AI error. Please try again.");
+
   } finally {
     setBusy(false);
-    questionInput?.focus();
+    questionInput.value = "";
+    questionInput.style.height = "auto";
+    questionInput.focus();
   }
 }
-
 
 // ASK BUTTON
 if (askBtn) {
