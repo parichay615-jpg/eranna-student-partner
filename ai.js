@@ -411,37 +411,36 @@ function extractGeneratedText(result) {
 
   const generated = result[0].generated_text;
 
-  if (typeof generated === "string") {
-    return generated.trim();
-  }
+  let answer = "";
 
-  if (Array.isArray(generated)) {
+  if (typeof generated === "string") {
+    answer = generated;
+  } else if (Array.isArray(generated)) {
     const lastMessage = generated[generated.length - 1];
 
     if (lastMessage && typeof lastMessage.content === "string") {
-      return lastMessage.content
-        .replace(/<think>[\s\S]*?<\/think>/gi, "")
-        .trim();
+      answer = lastMessage.content;
     }
   }
 
-  return "";
+  // Remove Qwen internal reasoning.
+  answer = answer.replace(
+    /<think>[\s\S]*?(?:<\/think>|$)/gi,
+    ""
+  );
+
+  answer = answer.replace(
+    /<\|im_start\|>.*?assistant/gi,
+    ""
+  );
+
+  answer = answer.replace(
+    /<\|im_end\|>|<\|endoftext\|>|<\|fim_suffix\|>/gi,
+    ""
+  );
+
+  return answer.trim();
 }
-
-
-async function generateAnswer(question) {
-  const cleanQuestion = String(question || "").trim();
-
-  if (!cleanQuestion) {
-    throw new Error("Please enter a question.");
-  }
-
-  const ai = await loadModel();
-
-  showStatus("Preparing a complete answer...");
-
-  const messages = buildPrompt(cleanQuestion);
-
   // Give the model clear instructions to finish its answer.
   messages[0].content += `
 
