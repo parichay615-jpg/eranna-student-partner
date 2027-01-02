@@ -8,9 +8,9 @@
 "use strict";
 
 const VERSION = "36";
-
 const MODEL_ID =
-  "onnx-community/SmolLM2-135M-Instruct-ONNX";
+  "onnx-community/Qwen2.5-0.5B-Instruct";
+
 
 const LIBRARY_URL =
   "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2";
