@@ -2,597 +2,306 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#080710">
-<title>Eranna AI V36</title>
-<meta name="description" content="Eranna AI Engineering Student Partner">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090914">
+<title>Eranna AI V37</title>
 <link rel="manifest" href="./manifest.json">
-<link rel="icon" href="./icon-192.png">
 <link rel="stylesheet" href="./style.css">
-
 <style>
-/* NEW CHAT ATTACHMENT MENU */
-.chat-composer {
-  position: sticky;
-  bottom: 0;
-  z-index: 30;
-}
-
-.composer-tools {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-
-.attachment-wrapper {
-  position: relative;
-}
-
-#attachBtn {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  font-size: 27px;
-  display: grid;
-  place-items: center;
-}
-
-.attachment-menu {
-  display: none;
-  position: absolute;
-  bottom: 55px;
-  left: 0;
-  width: 205px;
-  padding: 8px;
-  border: 1px solid #49366c;
-  border-radius: 16px;
-  background: #171426;
-  box-shadow: 0 15px 45px #000a;
-  z-index: 200;
-}
-
-.attachment-menu.open {
-  display: block;
-  animation: menuIn .18s ease;
-}
-
-@keyframes menuIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.attachment-option {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  width: 100%;
-  padding: 13px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: #f5f3ff;
-  text-align: left;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.attachment-option:hover {
-  background: #35205c;
-}
-
-.attachment-option span {
-  font-size: 19px;
-  width: 24px;
-  text-align: center;
-}
-
-.attachment-divider {
-  height: 1px;
-  background: #ffffff15;
-  margin: 5px 7px;
-}
-
-#thinkBtn {
-  border-color: #7553ae;
-}
-
-#thinkBtn.think-active {
-  background: #493071;
-  color: #fff;
-  border-color: #c4b5fd;
-}
-
-.selected-attachment {
-  display: none;
-  margin-top: 9px;
-  padding: 8px 12px;
-  border-radius: 9px;
-  background: #211b35;
-  color: #c4b5fd;
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
-
-.selected-attachment.visible {
-  display: block;
-}
-
-#question {
-  width: 100%;
-}
-
-@media(max-width:600px) {
-  .attachment-menu {
-    width: 190px;
-  }
+*{box-sizing:border-box}
+body{margin:0;background:#090914;color:#f5f3ff;font-family:Arial,sans-serif}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+.app{display:flex;min-height:100vh}
+.sidebar{width:245px;background:#111120;padding:22px;flex-shrink:0}
+.brand{font-size:23px;font-weight:bold;margin-bottom:35px;color:#c7a5ff}
+.nav-item{display:block;width:100%;text-align:left;background:transparent;color:#ddd;border:0;padding:14px;border-radius:10px;margin:5px 0}
+.nav-item:hover,.nav-item.active{background:#30204d;color:white}
+.main{flex:1;min-width:0;padding:20px}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px}
+.page{display:none}
+.page.active{display:block}
+.chat-area{max-width:950px;margin:auto}
+.messages{min-height:300px;max-height:55vh;overflow-y:auto;padding:15px}
+.message{display:flex;gap:12px;margin:18px 0;padding:15px;border-radius:15px;background:#171729;line-height:1.6;overflow-wrap:anywhere}
+.message.user{background:#342052;margin-left:12%}
+.message.assistant{margin-right:5%;border:1px solid #39334e}
+.message-avatar{flex-shrink:0}
+.message-content{white-space:pre-wrap}
+.welcome{text-align:center;padding:55px 10px;color:#c7b5eb}
+.composer{background:#171727;border:1px solid #47405d;border-radius:20px;padding:16px}
+#question{width:100%;min-height:85px;resize:vertical;background:transparent;border:0;outline:none;color:white;padding:10px}
+.composer-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.action-button{border:1px solid #51466a;background:#242239;color:white;border-radius:12px;padding:12px}
+.ask-button{margin-left:auto;background:linear-gradient(120deg,#a044ff,#6244ed);border:0;color:white;padding:14px 22px;border-radius:12px;font-weight:bold}
+.ask-button:disabled{opacity:.6;cursor:wait}
+.attachment-wrapper{position:relative}
+.attachment-menu{display:none;position:absolute;bottom:55px;left:0;background:#222139;border:1px solid #51466a;border-radius:13px;padding:10px;width:190px;z-index:20}
+.attachment-menu.show{display:block}
+.attachment-option{display:block;width:100%;padding:12px;text-align:left;background:transparent;border:0;color:white;border-radius:8px}
+.attachment-option:hover{background:#44305f}
+.selected-attachment{font-size:12px;color:#c6a7ff;padding:8px}
+.status{color:#bca6e6;text-align:center;font-size:13px;margin:12px}
+.disclaimer{text-align:center;font-size:12px;color:#999;margin-top:14px}
+.panel{max-width:850px;margin:auto;background:#171727;padding:22px;border-radius:18px}
+.panel input,.panel textarea,.panel select{display:block;width:100%;padding:13px;margin:12px 0;background:#25243a;color:white;border:1px solid #51466a;border-radius:10px}
+.panel textarea{min-height:100px}
+.primary{background:#8048ed;color:white;border:0;padding:13px 20px;border-radius:10px}
+.result{white-space:pre-wrap;line-height:1.6;margin-top:20px}
+.note-card{background:#25243a;padding:14px;border-radius:10px;margin:12px 0}
+#chatHistoryList{margin-top:15px}
+.history-item{display:block;width:100%;padding:10px;text-align:left;color:#ddd;background:transparent;border:0}
+.history-item:hover{background:#30204d}
+.mobile-menu{display:none}
+@media(max-width:750px){
+.sidebar{display:none;position:fixed;z-index:50;inset:0 auto 0 0;width:260px}
+.sidebar.open{display:block}
+.main{padding:12px}
+.mobile-menu{display:inline-block}
+.message.user{margin-left:5%}
 }
 </style>
 </head>
 
 <body>
-<div class="app-shell">
+<div class="app">
 
-<div class="sidebar-overlay" id="sidebarOverlay"></div>
-
-<!-- SIDEBAR -->
 <aside class="sidebar" id="mainSidebar">
-
-  <div class="brand">
-    <div class="brand-icon">✦</div>
-    <div class="brand-name">Eranna <span>AI</span></div>
-  </div>
-
-  <button class="new-chat-btn" id="newChatBtn">＋ New Chat</button>
-
-  <div class="sidebar-label">WORKSPACE</div>
-
-  <nav class="nav-menu">
-    <button class="nav-item active" data-page="chat">
-      <span class="nav-icon">✦</span> AI Assistant
-    </button>
-    <button class="nav-item" data-page="exam">
-      <span class="nav-icon">🎓</span> Exam Preparation
-    </button>
-    <button class="nav-item" data-page="coding">
-      <span class="nav-icon">💻</span> Coding Studio
-    </button>
-    <button class="nav-item" data-page="pdf">
-      <span class="nav-icon">📄</span> PDF Intelligence
-    </button>
-    <button class="nav-item" data-page="notes">
-      <span class="nav-icon">📝</span> Smart Notes
-    </button>
-    <button class="nav-item" data-page="calculator">
-      <span class="nav-icon">🧮</span> Engineering Calculator
-    </button>
-  </nav>
-
-  <div class="chat-history">
-    <div class="sidebar-label">RECENT CHATS</div>
-    <div id="chatHistoryList"></div>
-  </div>
-
-  <div class="sidebar-footer">ERANNA AI V36 · ENGINEERING PARTNER</div>
+  <div class="brand">✦ Eranna AI</div>
+  <button class="nav-item active" data-page="chatPage">✦ AI Assistant</button>
+  <button class="nav-item" data-page="examPage">▤ Exam Preparation</button>
+  <button class="nav-item" data-page="codingPage">⌘ Coding Studio</button>
+  <button class="nav-item" data-page="pdfPage">▧ PDF Intelligence</button>
+  <button class="nav-item" data-page="notesPage">▤ Smart Notes</button>
+  <button class="nav-item" data-page="calculatorPage">∑ Calculator</button>
+  <hr>
+  <div id="chatHistoryList"></div>
 </aside>
 
-<!-- MAIN -->
-<main class="main-content">
-
-<header class="top-header">
-  <div class="header-left">
-    <button class="header-btn" id="sidebarToggle">☰</button>
-    <span id="currentPageTitle">AI Assistant</span>
+<main class="main">
+<header class="topbar">
+  <div>
+    <button class="action-button mobile-menu" id="sidebarToggle" type="button">☰</button>
+    <strong id="currentPageTitle">AI Assistant</strong>
   </div>
-  <div class="header-actions">
-    <button class="header-btn" id="themeBtn">☼</button>
+  <div>
+    <button class="action-button" id="newChatBtn" type="button">+ New Chat</button>
+    <button class="action-button" id="themeBtn" type="button">☼</button>
   </div>
 </header>
 
-<!-- CHAT -->
+<!-- CHAT PAGE -->
 <section class="page active" id="chatPage">
+<div class="chat-area">
 
-  <div class="welcome-screen" id="welcomeScreen">
-    <div class="orb-container">
-      <div class="orb-ring"></div>
-      <div class="orb"></div>
-    </div>
-
-    <h1 class="welcome-title">Ask Eranna AI anything</h1>
-    <p class="welcome-description">
-      Your intelligent engineering study partner.
-      Learn, explore, practise and solve problems.
-    </p>
-
-    <div class="suggestion-grid">
-      <button class="suggestion-card"
-        data-question="Explain Ohm's law with an example.">
-        <strong>⚡ Engineering</strong>
-        <span>Understand engineering concepts.</span>
-      </button>
-
-      <button class="suggestion-card"
-        data-question="Give me important engineering exam questions.">
-        <strong>🎓 Exam Preparation</strong>
-        <span>Prepare questions and answers.</span>
-      </button>
-
-      <button class="suggestion-card"
-        data-question="Teach me Python programming with examples.">
-        <strong>💻 Learn Coding</strong>
-        <span>Learn programming step by step.</span>
-      </button>
-
-      <button class="suggestion-card"
-        data-question="Explain Newton's laws of motion.">
-        <strong>🔬 Science</strong>
-        <span>Explore scientific concepts.</span>
-      </button>
-    </div>
+<div class="messages" id="chatMessages">
+  <div class="welcome" id="welcomeScreen">
+    <h1>Welcome to Eranna AI</h1>
+    <p>Your Engineering Student Partner</p>
+    <p>Ask questions, learn concepts and prepare for exams.</p>
   </div>
+</div>
 
-  <div class="chat-messages" id="chatMessages"></div>
+<div class="composer">
+  <textarea id="question" placeholder="Ask Eranna AI anything..."></textarea>
 
-  <!-- MESSAGE BOX -->
-  <div class="chat-composer">
+  <div class="composer-actions">
+    <button class="action-button" id="voiceBtn" type="button">🎙</button>
 
-    <textarea
-      id="question"
-      placeholder="Ask Eranna AI anything..."
-      rows="2"></textarea>
+    <div class="attachment-wrapper">
+      <button class="action-button" id="attachBtn" type="button">＋</button>
 
-    <div id="selectedAttachment" class="selected-attachment"></div>
-
-    <div class="composer-actions">
-
-      <div class="composer-tools">
-
-        <button class="composer-btn" id="voiceBtn"
-          type="button" title="Voice input">🎙</button>
-
-        <div class="attachment-wrapper">
-
-          <button class="composer-btn" id="attachBtn"
-            type="button" aria-label="Add attachment"
-            aria-expanded="false">+</button>
-
-          <div class="attachment-menu" id="attachmentMenu">
-
-            <button class="attachment-option"
-              type="button" id="cameraOption">
-              <span>📷</span> Camera
-            </button>
-
-            <button class="attachment-option"
-              type="button" id="photosOption">
-              <span>🖼️</span> Photos
-            </button>
-
-            <button class="attachment-option"
-              type="button" id="filesOption">
-              <span>📁</span> Files
-            </button>
-
-            <div class="attachment-divider"></div>
-
-            <button class="attachment-option"
-              type="button" id="pluginsOption">
-              <span>🧩</span> Plugins
-            </button>
-
-            <button class="attachment-option"
-              type="button" id="thinkBtn">
-              <span>🧠</span> Think harder
-            </button>
-
-          </div>
-        </div>
-
-        <input type="file" id="cameraInput"
-          accept="image/*" capture="environment" hidden>
-
-        <input type="file" id="photosInput"
-          accept="image/*" multiple hidden>
-
-        <input type="file" id="filesInput"
-          accept=".pdf,.txt,.doc,.docx,.csv,.png,.jpg,.jpeg"
-          multiple hidden>
-
+      <div class="attachment-menu" id="attachmentMenu">
+        <button class="attachment-option" id="cameraOption" type="button">📷 Camera</button>
+        <button class="attachment-option" id="photosOption" type="button">🖼 Photos</button>
+        <button class="attachment-option" id="filesOption" type="button">📁 Files</button>
+        <button class="attachment-option" id="pluginsOption" type="button">🔌 Plugins</button>
+        <button class="attachment-option" id="thinkBtn" type="button">🧠 Think Harder</button>
       </div>
-
-      <button class="ask-btn" id="askBtn">Ask AI ↗</button>
     </div>
 
-    <div class="disclaimer">
-      Eranna AI can make mistakes. Verify important answers.
-    </div>
-
-    <div id="aiStatus" class="disclaimer">Eranna AI is ready.</div>
+    <button class="ask-button" id="askBtn" type="button"
+      onclick="if(window.ErannaAI && window.ErannaAI.handleAsk){window.ErannaAI.handleAsk()}else{document.getElementById('aiStatus').textContent='AI engine not loaded. Check ai.js.'}">
+      Ask AI ↗
+    </button>
   </div>
+
+  <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
+  <input type="file" id="photosInput" accept="image/*" multiple hidden>
+  <input type="file" id="filesInput" accept=".pdf,.txt,.csv,.doc,.docx,image/*" multiple hidden>
+
+  <div class="selected-attachment" id="selectedAttachment"></div>
+  <div class="disclaimer">Eranna AI can make mistakes. Verify important answers.</div>
+  <div class="status" id="aiStatus">Preparing Eranna AI...</div>
+</div>
+
+</div>
 </section>
 
-<!-- EXAM -->
+<!-- EXAM PAGE -->
 <section class="page" id="examPage">
-  <div class="tool-card">
-    <h2>🎓 Exam Preparation</h2>
-    <p>Prepare engineering exam answers.</p>
-
-    <label>Subject</label>
-    <select id="examSubject">
-      <option>Engineering Mathematics</option>
-      <option>Physics</option>
-      <option>Basic Electrical</option>
-      <option>Chemistry</option>
-      <option>C Programming</option>
-      <option>Python</option>
-      <option>Mechanical Engineering</option>
-      <option>Electronics</option>
-      <option>Other</option>
-    </select>
-
-    <label>Topic or Question</label>
-    <textarea id="examTopic" placeholder="Enter your topic"></textarea>
-
-    <label>Answer Format</label>
-    <select id="examFormat">
-      <option>5-mark answer</option>
-      <option>10-mark answer</option>
-      <option>Short notes</option>
-      <option>Important questions</option>
-      <option>MCQ</option>
-      <option>Quick revision</option>
-    </select>
-
-    <button class="tool-primary-btn" id="generateExamBtn">Generate Answer</button>
-    <div class="result-panel" id="examResult"></div>
-  </div>
+<div class="panel">
+<h2>Exam Preparation</h2>
+<input id="examSubject" placeholder="Subject">
+<input id="examTopic" placeholder="Topic">
+<select id="examFormat">
+<option>Important questions</option>
+<option>Short 5-mark answers</option>
+<option>Detailed 10-mark answers</option>
+<option>MCQs</option>
+<option>Quick revision notes</option>
+</select>
+<button class="primary" id="generateExamBtn" type="button">Generate</button>
+<div class="result" id="examResult"></div>
+</div>
 </section>
 
-<!-- CODING -->
+<!-- CODING PAGE -->
 <section class="page" id="codingPage">
-  <div class="tool-card">
-    <h2>💻 Coding Studio</h2>
-    <p>Generate beginner-friendly programming examples.</p>
-
-    <label>Programming Language</label>
-    <select id="codingLanguage">
-      <option>Python</option>
-      <option>C</option>
-      <option>C++</option>
-      <option>Java</option>
-      <option>JavaScript</option>
-      <option>HTML/CSS</option>
-    </select>
-
-    <label>Describe Your Coding Task</label>
-    <textarea id="codingTask" placeholder="Describe your program"></textarea>
-
-    <button class="tool-primary-btn" id="generateCodeBtn">Generate Code</button>
-    <div class="result-panel" id="codingResult"></div>
-  </div>
+<div class="panel">
+<h2>Coding Studio</h2>
+<select id="codingLanguage">
+<option>C</option>
+<option>Python</option>
+<option>C++</option>
+<option>Java</option>
+<option>JavaScript</option>
+</select>
+<textarea id="codingTask" placeholder="Describe your programming task"></textarea>
+<button class="primary" id="generateCodeBtn" type="button">Generate Code</button>
+<div class="result" id="codingResult"></div>
+</div>
 </section>
 
-<!-- PDF -->
+<!-- PDF PAGE -->
 <section class="page" id="pdfPage">
-  <div class="tool-card">
-    <h2>📄 PDF Intelligence</h2>
-    <p>Extract text and summarize study PDFs.</p>
-
-    <div class="pdf-upload-area">
-      <p>Select your engineering study PDF</p>
-      <input type="file" id="pdfFile" accept="application/pdf,.pdf">
-      <div id="pdfFileName"></div>
-    </div>
-
-    <button class="tool-primary-btn" id="extractPdfBtn">Extract PDF Text</button>
-    <button class="tool-primary-btn" id="summarizePdfBtn">Summarize PDF</button>
-    <p id="pdfStatus"></p>
-    <textarea id="pdfText" placeholder="PDF text or summary appears here"></textarea>
-  </div>
+<div class="panel">
+<h2>PDF Intelligence</h2>
+<input type="file" id="pdfFile" accept=".pdf">
+<button class="primary" id="extractPdfBtn" type="button">Extract PDF Text</button>
+<button class="primary" id="summarizePdfBtn" type="button">Summarize PDF</button>
+<div class="result" id="pdfText">Your extracted PDF text will appear here.</div>
+</div>
 </section>
 
-<!-- NOTES -->
+<!-- NOTES PAGE -->
 <section class="page" id="notesPage">
-  <div class="tool-card">
-    <h2>📝 Smart Notes</h2>
-    <p>Save and organize study notes.</p>
-
-    <label>Note Title</label>
-    <input id="noteTitle" placeholder="Note title">
-
-    <label>Subject</label>
-    <select id="noteSubject">
-      <option>Engineering Mathematics</option>
-      <option>Physics</option>
-      <option>Chemistry</option>
-      <option>C Programming</option>
-      <option>Python</option>
-      <option>Electrical</option>
-      <option>Mechanical</option>
-      <option>Other</option>
-    </select>
-
-    <label>Note Content</label>
-    <textarea id="noteContent" placeholder="Write your notes"></textarea>
-
-    <button class="tool-primary-btn" id="saveNoteBtn">Save Note</button>
-
-    <label>Search Notes</label>
-    <input id="noteSearch" placeholder="Search notes">
-    <div class="notes-list" id="notesList"></div>
-  </div>
+<div class="panel">
+<h2>Smart Notes</h2>
+<input id="noteTitle" placeholder="Note title">
+<input id="noteSubject" placeholder="Subject">
+<textarea id="noteContent" placeholder="Write your notes"></textarea>
+<button class="primary" id="saveNoteBtn" type="button">Save Note</button>
+<input id="noteSearch" placeholder="Search notes">
+<div id="notesList"></div>
+</div>
 </section>
 
-<!-- CALCULATOR -->
+<!-- CALCULATOR PAGE -->
 <section class="page" id="calculatorPage">
-  <div class="tool-card">
-    <h2>🧮 Engineering Calculator</h2>
-    <p>Scientific calculator with trigonometry and logarithms.</p>
-
-    <div class="calculator">
-      <div class="calc-display">
-        <div id="calcExpression"></div>
-        <div id="calcResult">0</div>
-      </div>
-
-      <div class="calc-grid">
-        <button data-calc="clear">AC</button>
-        <button data-calc="delete">DEL</button>
-        <button data-calc="(">(</button>
-        <button data-calc=")">)</button>
-        <button data-calc="sin(">sin</button>
-        <button data-calc="cos(">cos</button>
-        <button data-calc="tan(">tan</button>
-        <button data-calc="/">÷</button>
-        <button data-calc="sqrt(">√</button>
-        <button data-calc="log(">log</button>
-        <button data-calc="ln(">ln</button>
-        <button data-calc="*">×</button>
-        <button data-calc="7">7</button>
-        <button data-calc="8">8</button>
-        <button data-calc="9">9</button>
-        <button data-calc="-">−</button>
-        <button data-calc="4">4</button>
-        <button data-calc="5">5</button>
-        <button data-calc="6">6</button>
-        <button data-calc="+">+</button>
-        <button data-calc="1">1</button>
-        <button data-calc="2">2</button>
-        <button data-calc="3">3</button>
-        <button data-calc="^">xʸ</button>
-        <button data-calc="0">0</button>
-        <button data-calc=".">.</button>
-        <button data-calc="pi">π</button>
-        <button data-calc="=">=</button>
-      </div>
-    </div>
-    <p>Trigonometric functions use degrees.</p>
-  </div>
+<div class="panel">
+<h2>Calculator</h2>
+<input id="calcExpression" placeholder="Example: (12+5)*3">
+<button class="primary" id="calculateBtn" type="button">Calculate</button>
+<div class="result" id="calcResult"></div>
+</div>
 </section>
 
 </main>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-
 <script>
-/* PDF WORKER */
-if (window.pdfjsLib) {
-  pdfjsLib.GlobalWorkerOptions.workerSrc =
-    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-}
+"use strict";
 
-/* ATTACHMENT MENU */
-const attachBtn = document.getElementById("attachBtn");
-const attachmentMenu = document.getElementById("attachmentMenu");
+// Attachment menu
+const menu = document.getElementById("attachmentMenu");
 
-function closeAttachmentMenu() {
-  attachmentMenu.classList.remove("open");
-  attachBtn.setAttribute("aria-expanded", "false");
-}
-
-attachBtn.addEventListener("click", () => {
-  const open = attachmentMenu.classList.toggle("open");
-  attachBtn.setAttribute("aria-expanded", String(open));
+document.getElementById("attachBtn").addEventListener("click", () => {
+  menu.classList.toggle("show");
 });
 
-document.addEventListener("click", event => {
-  if (!event.target.closest(".attachment-wrapper")) {
-    closeAttachmentMenu();
-  }
-});
-
-function chooseAttachment(inputId) {
-  closeAttachmentMenu();
-  document.getElementById(inputId).click();
-}
-
-/* CAMERA */
 document.getElementById("cameraOption").addEventListener("click", () => {
-  chooseAttachment("cameraInput");
+  document.getElementById("cameraInput").click();
+  menu.classList.remove("show");
 });
 
-/* PHOTOS */
 document.getElementById("photosOption").addEventListener("click", () => {
-  chooseAttachment("photosInput");
+  document.getElementById("photosInput").click();
+  menu.classList.remove("show");
 });
 
-/* FILES */
 document.getElementById("filesOption").addEventListener("click", () => {
-  chooseAttachment("filesInput");
+  document.getElementById("filesInput").click();
+  menu.classList.remove("show");
 });
 
-/* SHOW SELECTED FILE */
-function showSelectedFiles(input) {
-  const files = Array.from(input.files || []);
-  if (!files.length) return;
+document.getElementById("pluginsOption").addEventListener("click", () => {
+  document.getElementById("aiStatus").textContent =
+    "External plugins are not connected in this GitHub Pages version.";
+  menu.classList.remove("show");
+});
 
-  const display = document.getElementById("selectedAttachment");
-  display.textContent = "📎 " + files.map(file => file.name).join(", ");
-  display.classList.add("visible");
-}
+document.getElementById("thinkBtn").addEventListener("click", () => {
+  const question = document.getElementById("question");
+  question.value = "Think carefully and explain step by step:\n" + question.value;
+  document.getElementById("aiStatus").textContent = "Careful-answer prompt added.";
+  menu.classList.remove("show");
+});
 
-["cameraInput", "photosInput", "filesInput"].forEach(id => {
+// Display selected attachment names
+["cameraInput","photosInput","filesInput"].forEach(id => {
   document.getElementById(id).addEventListener("change", event => {
-    showSelectedFiles(event.target);
+    const names = Array.from(event.target.files || []).map(file => file.name);
+    document.getElementById("selectedAttachment").textContent =
+      names.length ? "Selected: " + names.join(", ") : "";
   });
 });
 
-/* PLUGINS */
-document.getElementById("pluginsOption").addEventListener("click", () => {
-  closeAttachmentMenu();
-  document.getElementById("aiStatus").textContent =
-    "Plugins require a separate supported service integration. They are not connected in this GitHub Pages version.";
+// Sidebar
+document.getElementById("sidebarToggle").addEventListener("click", () => {
+  document.getElementById("mainSidebar").classList.toggle("open");
 });
 
-/* THINK HARDER */
-let thinkHarderEnabled = false;
+// Navigation
+document.querySelectorAll("[data-page]").forEach(button => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll(".page").forEach(page => page.classList.remove("active"));
+    document.querySelectorAll(".nav-item").forEach(item => item.classList.remove("active"));
 
-const thinkBtn = document.getElementById("thinkBtn");
+    const target = document.getElementById(button.dataset.page);
+    if (target) target.classList.add("active");
 
-thinkBtn.addEventListener("click", () => {
-  thinkHarderEnabled = !thinkHarderEnabled;
+    button.classList.add("active");
+    document.getElementById("currentPageTitle").textContent = button.textContent.trim();
 
-  thinkBtn.classList.toggle("think-active", thinkHarderEnabled);
-
-  thinkBtn.innerHTML = thinkHarderEnabled
-    ? "<span>🧠</span> Think harder ✓"
-    : "<span>🧠</span> Think harder";
-
-  document.getElementById("aiStatus").textContent =
-    thinkHarderEnabled
-      ? "Think harder enabled. Your next question will include an instruction to check its reasoning."
-      : "Think harder disabled.";
-
-  closeAttachmentMenu();
+    document.getElementById("mainSidebar").classList.remove("open");
+  });
 });
 
-/* APPLY THINK-HARDER INSTRUCTION TO NEXT QUESTION */
-document.getElementById("askBtn").addEventListener("click", () => {
-  if (!thinkHarderEnabled) return;
-
-  const question = document.getElementById("question");
-
-  if (question.value.trim()) {
-    question.value =
-      "Think carefully, check the steps and verify the result before answering. Explain your reasoning clearly.\n\n" +
-      question.value;
-
-    thinkHarderEnabled = false;
-    thinkBtn.classList.remove("think-active");
-    thinkBtn.innerHTML = "<span>🧠</span> Think harder";
-  }
+// Calculator buttons
+document.querySelectorAll("[data-calc]").forEach(button => {
+  button.addEventListener("click", () => {
+    document.getElementById("calcExpression").value += button.dataset.calc;
+  });
 });
 
-/* SERVICE WORKER */
+// Service worker
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js")
-      .catch(error => console.error("Service worker error:", error));
+    navigator.serviceWorker.register("./sw.js").catch(console.error);
   });
 }
 </script>
 
-<script src="./ai.js?v=36"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+if (window.pdfjsLib) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc =
+    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+}
+</script>
+
+<script src="./ai.js?v=37"></script>
 
 </body>
 </html>
