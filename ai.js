@@ -150,12 +150,16 @@
         console.log("Eranna AI: WASM engine ready.");
 
         return generator;
+} catch (error) {
+  console.error("AI MODEL LOADING FAILED:", error);
+  console.error("ERROR TYPE:", typeof error);
+  console.error("ERROR MESSAGE:", error?.message);
+  console.error("ERROR STACK:", error?.stack);
 
-      } catch (error) {
-        console.error("AI model loading failed:", error);
-        generator = null;
-        throw error;
-      }
+  generator = null;
+  throw error;
+}
+     
     })();
 
     try {
