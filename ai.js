@@ -483,6 +483,7 @@ function saveChatHistory() {
 }
 
 async function handleAsk() {
+   alert("Eranna AI: Ask button clicked!");
   if (isBusy) return;
 
   const question = questionInput?.value.trim();
