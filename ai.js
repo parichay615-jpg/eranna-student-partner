@@ -394,7 +394,7 @@ async function handleAsk() {
   setBusy(true);
 
   try {
-    const answer = await generateAnswer(finalQuestion);
+   const answer = await window.ErannaAI.generateAnswer(finalQuestion);
 
     addMessage("assistant", answer);
 
@@ -703,8 +703,7 @@ async function runTool(button, resultElement, prompt) {
   if (button) button.disabled = true;
 
   try {
-    const answer = await generateAnswer(prompt);
-
+  const answer = await window.ErannaAI.generateAnswer(prompt);
     if (resultElement) {
       resultElement.textContent = answer;
     }
