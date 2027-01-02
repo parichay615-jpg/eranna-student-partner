@@ -438,28 +438,42 @@ async function generateAnswer(question) {
 
   const ai = await loadModel();
 
-  showStatus("Thinking...");
+  showStatus("Preparing a complete answer...");
 
   const messages = buildPrompt(cleanQuestion);
+
+  // Give the model clear instructions to finish its answer.
+  messages[0].content += `
+
+ANSWER COMPLETION RULES:
+- Answer every part of the question.
+- Do not stop after the introduction.
+- Explain the main concept fully.
+- Use numbered steps where appropriate.
+- Include examples and formulas when relevant.
+- Finish with a conclusion when useful.
+- Never leave a sentence unfinished.
+- If a diagram is useful, provide a complete labelled SVG diagram.
+`;
 
   const useDeepThinking = window.erannaThinkHarder === true;
 
   const result = await ai(messages, {
-    max_new_tokens: useDeepThinking ? 384 : 192,
+    max_new_tokens: useDeepThinking ? 768 : 512,
     do_sample: false,
-    repetition_penalty: 1.08
+    repetition_penalty: 1.05
   });
 
   const answer = extractGeneratedText(result);
 
-  if (!answer) {
-    throw new Error("The model returned an empty answer. Please try again.");
+  if (!answer || answer.length < 10) {
+    throw new Error(
+      "The answer was incomplete. Please try asking again."
+    );
   }
 
   return answer;
 }
-
-console.log("Eranna AI V39 model engine initialized.");
 /* ==========================================
    ERANNA AI V39
    PART 3 OF 4 — CHAT AND CONTROLS
