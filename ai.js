@@ -1,21 +1,49 @@
 /* ==========================================
-   ERANNA AI V38 — ENGINE CORE
-   PART 1 OF 5
+   ERANNA AI V39
+   PART 1 OF 4 — ENGINE CORE
 ========================================== */
 
-const VERSION = "38";
-const MODEL_ID = "onnx-community/Qwen2.5-0.5B-Instruct";
+const ERANNA_VERSION = "39";
+
+const MODEL_ID = "onnx-community/Qwen3-0.6B-ONNX";
+
 const TRANSFORMERS_URL =
   "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2";
+
+const SYSTEM_PROMPT = `
+You are Eranna AI, an intelligent engineering student assistant.
+
+IMPORTANT RULES:
+1. Answer the actual question directly.
+2. Use simple, clear English.
+3. Explain difficult concepts step by step.
+4. Give accurate engineering definitions.
+5. Include formulas with SI units when relevant.
+6. Show calculations step by step.
+7. Use headings for long answers.
+8. Give beginner-friendly programming examples.
+9. Explain code instead of only providing code.
+10. Include labelled diagrams when useful.
+11. Never invent facts, formulas or references.
+12. If uncertain, say so honestly.
+13. Avoid unnecessary introductions and repetition.
+
+For exam answers:
+- Use an appropriate 5-mark or 10-mark structure.
+- Include definitions, principles, explanations and examples.
+- Include a conclusion when useful.
+
+For engineering diagrams:
+- Use simple labelled SVG diagrams when appropriate.
+- Keep diagrams readable and technically meaningful.
+`;
 
 let generator = null;
 let loadingPromise = null;
 let isBusy = false;
 let thinkHarder = false;
 let chatContext = [];
-let savedNotes = [];
-let selectedFiles = [];
-let pdfContent = "";
+let currentHistory = [];
 
 const $ = id => document.getElementById(id);
 
@@ -24,28 +52,14 @@ const askBtn = $("askBtn");
 const chatMessages = $("chatMessages");
 const welcomeScreen = $("welcomeScreen");
 
-const SYSTEM_PROMPT = `
-You are Eranna AI V38, a helpful engineering student tutor.
-
-Your job:
-- Answer accurately and clearly.
-- Use simple English suitable for first-year engineering students.
-- Explain difficult topics step by step.
-- Give definitions, principles, formulas and examples.
-- Show SI units in calculations.
-- Explain every calculation step.
-- For exam questions, organize answers into headings.
-- For programming, provide working beginner-friendly code.
-- Never invent facts, formulas or references.
-- If uncertain, say so honestly.
-- Keep answers focused on the question.
-- Do not claim to create a diagram unless you provide its diagram code or a clear description.
-`;
-
 function showStatus(message) {
   const status = $("aiStatus");
-  if (status) status.textContent = message;
-  console.log("[Eranna AI V38]", message);
+
+  if (status) {
+    status.textContent = message;
+  }
+
+  console.log("[Eranna V39]", message);
 }
 
 function setBusy(value) {
@@ -62,333 +76,18 @@ function setBusy(value) {
 }
 
 function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g, char => ({
+  return String(value ?? "").replace(/[&<>"']/g, character => ({
     "&": "&amp;",
     "<": "&lt;",
     ">": "&gt;",
     '"': "&quot;",
     "'": "&#39;"
-  })[char]);
-}
-
-function formatAnswer(text) {
-  let output = escapeHTML(text);
-
-  output = output.replace(
-    /```([\s\S]*?)```/g,
-    (_, code) => `<pre><code>${code.trim()}</code></pre>`
-  );
-
-  output = output.replace(
-    /^### (.*)$/gm,
-    "<h3>$1</h3>"
-  );
-
-  output = output.replace(
-    /^## (.*)$/gm,
-    "<h2>$1</h2>"
-  );
-
-  output = output.replace(
-    /^# (.*)$/gm,
-    "<h1>$1</h1>"
-  );
-
-  output = output.replace(
-    /\*\*(.*?)\*\*/g,
-    "<strong>$1</strong>"
-  );
-
-  output = output.replace(
-    /\n/g,
-    "<br>"
-  );
-
-  return output;
-}
-
-function addMessage(role, content) {
-  if (!chatMessages) return;
-
-  if (welcomeScreen) {
-    welcomeScreen.style.display = "none";
-  }
-
-  const message = document.createElement("div");
-  message.className = `message ${role}`;
-
-  const avatar = document.createElement("div");
-  avatar.className = "message-avatar";
-  avatar.textContent = role === "user" ? "Y" : "✦";
-
-  const body = document.createElement("div");
-  body.className = "message-content";
-
-  body.innerHTML = role === "assistant"
-    ? formatAnswer(content)
-    : escapeHTML(content);
-
-  message.appendChild(avatar);
-  message.appendChild(body);
-
-  chatMessages.appendChild(message);
-
-  window.scrollTo({
-    top: document.body.scrollHeight,
-    behavior: "smooth"
-  });
-
-  return message;
-}
-
-function saveChatHistory() {
-  try {
-    const history = JSON.parse(
-      localStorage.getItem("eranna_v38_history") || "[]"
-    );
-
-    history.push({
-      role: "assistant",
-      content: chatContext.at(-1)?.content || "",
-      time: Date.now()
-    });
-
-    localStorage.setItem(
-      "eranna_v38_history",
-      JSON.stringify(history.slice(-60))
-    );
-  } catch (error) {
-    console.warn("Could not save chat history:", error);
-  }
-}
-
-function showError(message) {
-  showStatus("AI needs attention");
-  addMessage("assistant", "⚠️ " + message);
-}
-/* ==========================================
-   PART 2 — QWEN MODEL LOADER
-========================================== */
-
-async function loadModel() {
-  if (generator) return generator;
-
-  if (loadingPromise) return loadingPromise;
-
-  loadingPromise = (async () => {
-    try {
-      showStatus("Preparing AI engine...");
-
-      const { pipeline, env } = await import(TRANSFORMERS_URL);
-
-      // Use browser cache for subsequent visits.
-      env.allowLocalModels = false;
-      env.useBrowserCache = true;
-
-      // Keep WASM resource usage controlled on phones.
-      if (env.backends?.onnx?.wasm) {
-        env.backends.onnx.wasm.numThreads = 1;
-        env.backends.onnx.wasm.proxy = true;
-      }
-
-      const progress = info => {
-        if (info.status === "progress" && info.progress != null) {
-          const percent = Math.round(info.progress);
-          showStatus(`Downloading AI model: ${percent}%`);
-        } else if (info.status === "done") {
-          showStatus("Model file ready...");
-        } else if (info.status === "initiate") {
-          showStatus("Loading AI model...");
-        }
-      };
-
-      // Try WebGPU first when available.
-      if (navigator.gpu) {
-        try {
-          showStatus("Starting AI with WebGPU...");
-
-          generator = await pipeline(
-            "text-generation",
-            MODEL_ID,
-            {
-              device: "webgpu",
-              dtype: "q4f16",
-              progress_callback: progress
-            }
-          );
-
-          showStatus("AI ready · WebGPU acceleration");
-          return generator;
-
-        } catch (gpuError) {
-          console.warn("WebGPU unavailable. Trying WASM.", gpuError);
-          generator = null;
-          showStatus("Switching to compatibility mode...");
-        }
-      }
-
-      // Compatibility fallback for browsers without WebGPU.
-      showStatus("Loading AI with WASM...");
-
-      generator = await pipeline(
-        "text-generation",
-        MODEL_ID,
-        {
-          device: "wasm",
-          dtype: "q4",
-          progress_callback: progress
-        }
-      );
-
-      showStatus("AI ready · WASM mode");
-      return generator;
-
-    } catch (error) {
-      generator = null;
-      console.error("Eranna model loading failed:", error);
-
-      showStatus("AI model failed to load");
-
-      throw new Error(
-        "Unable to load the Qwen AI model. Check your internet connection, refresh the page and try again. Details: " +
-        (error.message || "Unknown model loading error")
-      );
-
-    } finally {
-      loadingPromise = null;
-    }
-  })();
-
-  return loadingPromise;
-}
-/* ==========================================
-   PART 3 — INTELLIGENT ANSWER GENERATION
-========================================== */
-
-function buildPrompt(question) {
-  const diagramInstructions = `
-DIAGRAM REQUIREMENTS:
-- Include a diagram when the question involves a physical system,
-  circuit, machine, process, structure or mathematical graph.
-- Prefer a simple, clearly labelled SVG diagram.
-- For SVG diagrams, output a fenced code block beginning with
-  svg, containing valid SVG markup.
-- Use a white diagram background and dark readable labels.
-- Use simple shapes, arrows and labels.
-- Do not create a diagram when it is unnecessary.
-- Never claim a diagram is included if you did not provide one.
-`;
-
-  const recentMessages = chatContext
-    .slice(-6)
-    .map(item => ({
-      role: item.role,
-      content: item.content
-    }));
-
-  return [
-    {
-      role: "system",
-      content: SYSTEM_PROMPT + diagramInstructions
-    },
-    ...recentMessages,
-    {
-      role: "user",
-      content: question
-    }
-  ];
-}
-
-function extractGeneratedText(result) {
-  let answer = result?.[0]?.generated_text;
-
-  if (Array.isArray(answer)) {
-    const lastMessage = answer[answer.length - 1];
-    answer = lastMessage?.content || "";
-  }
-
-  if (typeof answer !== "string") {
-    answer = String(answer || "");
-  }
-
-  return answer.trim();
-}
-
-async function generateAnswer(userQuestion) {
-  const question = String(userQuestion || "").trim();
-
-  if (!question) {
-    throw new Error("Please enter a question first.");
-  }
-
-  showStatus("Preparing your answer...");
-
-  const model = await loadModel();
-
-  showStatus("Eranna AI is thinking...");
-
-  const messages = buildPrompt(question);
-
-  const result = await model(messages, {
-    max_new_tokens: thinkHarder ? 384 : 256,
-    do_sample: false,
-    repetition_penalty: 1.08
-  });
-
-  const answer = extractGeneratedText(result);
-
-  if (!answer) {
-    throw new Error("The AI returned an empty answer. Please try again.");
-  }
-
-  showStatus("Answer generated successfully");
-
-  return answer;
-}
-/* ==========================================
-   PART 4 — CHAT SYSTEM + SAFE SVG DIAGRAMS
-========================================== */
-
-// Build the prompt without repeating the latest question.
-function buildPrompt(question) {
-  const diagramInstructions = `
-DIAGRAM REQUIREMENTS:
-- Include diagrams when useful for circuits, machines,
-  structures, physical systems and processes.
-- Use fenced SVG code blocks for diagrams.
-- Label important parts clearly.
-- Do not invent diagram details.
-- Do not include a diagram when it is unnecessary.
-`;
-
-  const previous = [...chatContext];
-
-  // Prevent the current question from appearing twice.
-  const last = previous[previous.length - 1];
-
-  if (
-    last &&
-    last.role === "user" &&
-    last.content === question
-  ) {
-    previous.pop();
-  }
-
-  return [
-    {
-      role: "system",
-      content: SYSTEM_PROMPT + diagramInstructions
-    },
-    ...previous.slice(-6),
-    {
-      role: "user",
-      content: question
-    }
-  ];
+  })[character]);
 }
 
 
-// Allow only safe SVG elements and attributes.
+// SAFE SVG RENDERING
+
 function sanitizeSVG(source) {
   const allowedTags = new Set([
     "svg", "g", "rect", "circle", "ellipse",
@@ -423,12 +122,14 @@ function sanitizeSVG(source) {
       return "";
     }
 
-    const cleanDocument = document.implementation
-      .createDocument("http://www.w3.org/2000/svg", "svg");
+    const cleanDocument = document.implementation.createDocument(
+      "http://www.w3.org/2000/svg",
+      "svg"
+    );
 
     const svgNS = "http://www.w3.org/2000/svg";
 
-    function cleanNode(node, parent) {
+    function copyNode(node, parent) {
       if (node.nodeType === Node.TEXT_NODE) {
         parent.appendChild(
           cleanDocument.createTextNode(node.nodeValue || "")
@@ -442,10 +143,7 @@ function sanitizeSVG(source) {
 
       if (!allowedTags.has(tag)) return;
 
-      const cleanElement = cleanDocument.createElementNS(
-        svgNS,
-        tag
-      );
+      const element = cleanDocument.createElementNS(svgNS, tag);
 
       for (const attribute of Array.from(node.attributes)) {
         const name = attribute.name;
@@ -453,474 +151,1052 @@ function sanitizeSVG(source) {
 
         if (!allowedAttributes.has(name)) continue;
 
-        // Reject URLs and potentially dangerous values.
         if (/url\s*\(|javascript:|data:|https?:/i.test(value)) {
           continue;
         }
 
-        cleanElement.setAttribute(name, value);
+        element.setAttribute(name, value);
       }
 
-      parent.appendChild(cleanElement);
+      parent.appendChild(element);
 
       for (const child of Array.from(node.childNodes)) {
-        cleanNode(child, cleanElement);
+        copyNode(child, element);
       }
     }
 
-    cleanNode(original, cleanDocument.documentElement);
+    copyNode(original, cleanDocument.documentElement);
 
-    const cleanSVG = cleanDocument.documentElement;
+    const result = cleanDocument.documentElement;
 
-    if (!cleanSVG.hasAttribute("viewBox")) {
-      cleanSVG.setAttribute("viewBox", "0 0 600 300");
+    if (!result.hasAttribute("viewBox")) {
+      result.setAttribute("viewBox", "0 0 600 300");
     }
 
-    cleanSVG.setAttribute("role", "img");
-    cleanSVG.setAttribute("width", "100%");
-    cleanSVG.setAttribute("height", "auto");
+    result.setAttribute("width", "100%");
+    result.setAttribute("height", "auto");
+    result.setAttribute("role", "img");
 
-    return new XMLSerializer().serializeToString(cleanSVG);
+    return new XMLSerializer().serializeToString(result);
 
   } catch (error) {
-    console.warn("SVG could not be rendered:", error);
+    console.warn("SVG rendering failed:", error);
     return "";
   }
 }
 
 
-// Format answers and safely display valid SVG diagrams.
+// ANSWER FORMATTER
+
 function formatAnswer(text) {
   const diagrams = [];
 
-  let content = String(text || "").replace(
+  let output = String(text || "").replace(
     /```svg\s*([\s\S]*?)```/gi,
-    (_, svgSource) => {
-      const safeSVG = sanitizeSVG(svgSource);
+    (_, source) => {
+      const safe = sanitizeSVG(source);
 
-      if (!safeSVG) {
-        return "\n[Diagram could not be displayed]\n";
+      if (!safe) {
+        return "\n[Diagram unavailable]\n";
       }
 
-      const marker = `@@ERANNA_DIAGRAM_${diagrams.length}@@`;
+      const marker = `ERANNA_DIAGRAM_${diagrams.length}`;
 
       diagrams.push(
-        `<div class="diagram">${safeSVG}</div>`
+        `<div class="diagram">${safe}</div>`
       );
 
       return marker;
     }
   );
 
-  // Escape all ordinary answer text.
-  content = escapeHTML(content);
+  output = escapeHTML(output);
 
-  // Format ordinary code blocks.
-  content = content.replace(
+  output = output.replace(
     /```([\s\S]*?)```/g,
     (_, code) =>
       `<pre><code>${code.trim()}</code></pre>`
   );
 
-  content = content.replace(
+  output = output.replace(
     /^### (.*)$/gm,
     "<h3>$1</h3>"
   );
 
-  content = content.replace(
+  output = output.replace(
     /^## (.*)$/gm,
     "<h2>$1</h2>"
   );
 
-  content = content.replace(
+  output = output.replace(
     /^# (.*)$/gm,
     "<h1>$1</h1>"
   );
 
-  content = content.replace(
+  output = output.replace(
     /\*\*(.*?)\*\*/g,
     "<strong>$1</strong>"
   );
 
-  content = content.replace(/\n/g, "<br>");
+  output = output.replace(/\n/g, "<br>");
 
-  // Insert only sanitized diagrams.
   diagrams.forEach((diagram, index) => {
-    content = content.replace(
-      `@@ERANNA_DIAGRAM_${index}@@`,
+    output = output.replace(
+      `ERANNA_DIAGRAM_${index}`,
       diagram
     );
   });
 
-  return content;
+  return output;
 }
 
 
-// Save the complete conversation.
+// CHAT MESSAGE DISPLAY
+
+function addMessage(role, content) {
+  if (!chatMessages) return;
+
+  if (welcomeScreen) {
+    welcomeScreen.style.display = "none";
+  }
+
+  const message = document.createElement("div");
+  message.className = `message ${role}`;
+
+  const avatar = document.createElement("div");
+  avatar.className = "message-avatar";
+  avatar.textContent = role === "user" ? "Y" : "✦";
+
+  const body = document.createElement("div");
+  body.className = "message-content";
+
+  body.innerHTML = role === "assistant"
+    ? formatAnswer(content)
+    : escapeHTML(content);
+
+  message.appendChild(avatar);
+  message.appendChild(body);
+
+  chatMessages.appendChild(message);
+
+  message.scrollIntoView({
+    behavior: "smooth",
+    block: "nearest"
+  });
+
+  return message;
+}
+
+console.log("Eranna AI V39 core initialized.");
+/* ==========================================
+   ERANNA AI V39
+   PART 2 OF 4 — AI MODEL ENGINE
+========================================== */
+
+async function loadModel() {
+  if (generator) return generator;
+  if (loadingPromise) return loadingPromise;
+
+  loadingPromise = (async () => {
+    try {
+      showStatus("Preparing AI engine...");
+
+      const transformers = await import(TRANSFORMERS_URL);
+
+      transformers.env.allowLocalModels = false;
+      transformers.env.useBrowserCache = true;
+
+      const pipeline = transformers.pipeline;
+
+      if (!pipeline) {
+        throw new Error("AI pipeline could not be loaded.");
+      }
+
+      const progressCallback = progress => {
+        if (progress && progress.status) {
+          showStatus("Loading AI: " + progress.status);
+        }
+      };
+
+      // Try WebGPU first for faster performance.
+      if ("gpu" in navigator) {
+        try {
+          showStatus("Starting Qwen AI with WebGPU...");
+
+          generator = await pipeline(
+            "text-generation",
+            MODEL_ID,
+            {
+              device: "webgpu",
+              dtype: "q4f16",
+              progress_callback: progressCallback
+            }
+          );
+
+          showStatus("AI model ready (WebGPU).");
+          return generator;
+        } catch (gpuError) {
+          console.warn("WebGPU unavailable. Trying WASM.", gpuError);
+          generator = null;
+        }
+      }
+
+      // Compatibility fallback for devices without WebGPU.
+      showStatus("Starting AI with compatibility mode...");
+
+      generator = await pipeline(
+        "text-generation",
+        MODEL_ID,
+        {
+          device: "wasm",
+          dtype: "q4",
+          progress_callback: progressCallback
+        }
+      );
+
+      showStatus("AI model ready (WASM).");
+      return generator;
+
+    } catch (error) {
+      generator = null;
+      console.error("Model loading error:", error);
+
+      throw new Error(
+        "The AI model could not start. Check your internet connection and reload the app. Details: " +
+        (error.message || "Unknown error")
+      );
+    } finally {
+      loadingPromise = null;
+    }
+  })();
+
+  return loadingPromise;
+}
+
+
+function buildPrompt(question) {
+  const messages = [
+    {
+      role: "system",
+      content: SYSTEM_PROMPT
+    }
+  ];
+
+  const history = chatContext.slice(-8);
+
+  for (const item of history) {
+    if (
+      item &&
+      (item.role === "user" || item.role === "assistant") &&
+      typeof item.content === "string"
+    ) {
+      messages.push({
+        role: item.role,
+        content: item.content
+      });
+    }
+  }
+
+  messages.push({
+    role: "user",
+    content: question
+  });
+
+  return messages;
+}
+
+
+function extractGeneratedText(result) {
+  if (!result || !result.length) return "";
+
+  const generated = result[0].generated_text;
+
+  if (typeof generated === "string") {
+    return generated.trim();
+  }
+
+  if (Array.isArray(generated)) {
+    const lastMessage = generated[generated.length - 1];
+
+    if (lastMessage && typeof lastMessage.content === "string") {
+      return lastMessage.content
+        .replace(/<think>[\s\S]*?<\/think>/gi, "")
+        .trim();
+    }
+  }
+
+  return "";
+}
+
+
+async function generateAnswer(question) {
+  const cleanQuestion = String(question || "").trim();
+
+  if (!cleanQuestion) {
+    throw new Error("Please enter a question.");
+  }
+
+  const ai = await loadModel();
+
+  showStatus("Thinking...");
+
+  const messages = buildPrompt(cleanQuestion);
+
+  const useDeepThinking = window.erannaThinkHarder === true;
+
+  const result = await ai(messages, {
+    max_new_tokens: useDeepThinking ? 384 : 192,
+    do_sample: false,
+    repetition_penalty: 1.08
+  });
+
+  const answer = extractGeneratedText(result);
+
+  if (!answer) {
+    throw new Error("The model returned an empty answer. Please try again.");
+  }
+
+  return answer;
+}
+
+console.log("Eranna AI V39 model engine initialized.");
+/* ==========================================
+   ERANNA AI V39
+   PART 3 OF 4 — CHAT AND CONTROLS
+========================================== */
+
 function saveChatHistory() {
   try {
     localStorage.setItem(
-      "eranna_v38_history",
-      JSON.stringify(chatContext.slice(-60))
+      "eranna_v39_history",
+      JSON.stringify(chatContext)
     );
   } catch (error) {
-    console.warn("Chat history could not be saved:", error);
+    console.warn("Could not save chat history:", error);
   }
 }
 
 
-// Main Ask AI function.
 async function handleAsk() {
   if (isBusy) return;
 
   const question = questionInput?.value.trim();
 
   if (!question) {
-    showStatus("Enter a question first");
+    showStatus("Type a question first.");
     questionInput?.focus();
     return;
   }
 
   setBusy(true);
-
   addMessage("user", question);
 
-  if (questionInput) {
-    questionInput.value = "";
-  }
-
-  chatContext.push({
-    role: "user",
-    content: question
-  });
+  // Clear immediately after sending.
+  questionInput.value = "";
+  questionInput.style.height = "auto";
 
   try {
     const answer = await generateAnswer(question);
 
-    chatContext.push({
-      role: "assistant",
-      content: answer
-    });
-
-    addMessage("assistant", answer);
-
-    saveChatHistory();
-
-    showStatus("AI ready");
-
-  } catch (error) {
-    console.error("Ask AI error:", error);
-
-    showError(
-      error.message || "Something went wrong. Please try again."
+    chatContext.push(
+      { role: "user", content: question },
+      { role: "assistant", content: answer }
     );
 
+    addMessage("assistant", answer);
+    saveChatHistory();
+    showStatus("Ready");
+
+  } catch (error) {
+    console.error(error);
+
+    addMessage(
+      "assistant",
+      "I couldn't generate an answer.\n\n" +
+      (error.message || "Please try again.")
+    );
+
+    showStatus("AI error. Please try again.");
   } finally {
     setBusy(false);
+    questionInput?.focus();
   }
 }
 
 
-// Connect the Ask AI button.
+// ASK BUTTON
 if (askBtn) {
   askBtn.addEventListener("click", handleAsk);
 }
 
 
-// Enter sends the question.
-// Shift + Enter creates a new line.
+// ENTER TO SEND
 if (questionInput) {
   questionInput.addEventListener("keydown", event => {
-    if (
-      event.key === "Enter" &&
-      !event.shiftKey &&
-      !event.isComposing
-    ) {
+    if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
       handleAsk();
     }
   });
 }
 
-console.log("Eranna AI V38 Part 4 loaded.");
-/* ==========================================
-   ERANNA AI V38 — PART 5 OF 5
-   APP CONTROLS + NAVIGATION
-========================================== */
 
-// PAGE NAVIGATION
-function openPage(pageId, title) {
-  document.querySelectorAll(".page").forEach(page => {
-    page.classList.remove("active");
+// NEW CHAT
+const newChatBtn = $("newChatBtn");
+
+if (newChatBtn) {
+  newChatBtn.addEventListener("click", () => {
+    if (isBusy) return;
+
+    chatContext = [];
+
+    if (chatMessages) chatMessages.innerHTML = "";
+
+    if (welcomeScreen) welcomeScreen.style.display = "";
+
+    if (questionInput) questionInput.value = "";
+
+    saveChatHistory();
+    showStatus("New chat started.");
   });
-
-  const selectedPage = $(pageId);
-
-  if (selectedPage) {
-    selectedPage.classList.add("active");
-  }
-
-  const titleElement = $("currentPageTitle");
-
-  if (titleElement) {
-    titleElement.textContent = title;
-  }
-
-  $("mainSidebar")?.classList.remove("open");
 }
 
+
+// SUGGESTED QUESTIONS
+document.querySelectorAll("[data-question]").forEach(card => {
+  card.addEventListener("click", () => {
+    if (!questionInput || isBusy) return;
+
+    questionInput.value = card.dataset.question || "";
+    questionInput.focus();
+  });
+});
+
+
+// PAGE NAVIGATION
 document.querySelectorAll("[data-page]").forEach(button => {
   button.addEventListener("click", () => {
     const pageId = button.dataset.page;
-    const title = button.textContent.trim();
+    const targetPage = $(pageId);
 
-    openPage(pageId, title);
+    if (!targetPage) return;
+
+    document.querySelectorAll(".page").forEach(page => {
+      page.classList.remove("active");
+    });
+
+    targetPage.classList.add("active");
+
+    document.querySelectorAll("[data-page]").forEach(item => {
+      item.classList.remove("active");
+    });
+
+    button.classList.add("active");
+
+    const title = $("currentPageTitle");
+    if (title) {
+      title.textContent = button.textContent.trim();
+    }
+
+    $("mainSidebar")?.classList.remove("open");
   });
 });
 
 
 // MOBILE SIDEBAR
-$("sidebarToggle")?.addEventListener("click", () => {
-  $("mainSidebar")?.classList.toggle("open");
-});
+const sidebarToggle = $("sidebarToggle");
+
+if (sidebarToggle) {
+  sidebarToggle.addEventListener("click", () => {
+    $("mainSidebar")?.classList.toggle("open");
+  });
+}
 
 
-// NEW CHAT
-$("newChatBtn")?.addEventListener("click", () => {
-  chatContext = [];
+// THEME
+const themeBtn = $("themeBtn");
 
-  if (chatMessages) {
-    chatMessages.innerHTML = "";
+if (themeBtn) {
+  const savedTheme = localStorage.getItem("eranna_v39_theme");
+
+  if (savedTheme === "light") {
+    document.body.classList.add("light-theme");
   }
 
-  if (welcomeScreen) {
-    welcomeScreen.style.display = "";
-  }
+  themeBtn.addEventListener("click", () => {
+    document.body.classList.toggle("light-theme");
 
-  if (questionInput) {
-    questionInput.value = "";
-    questionInput.focus();
-  }
-
-  showStatus("New chat started");
-  $("mainSidebar")?.classList.remove("open");
-});
-
-
-// THEME SWITCH
-$("themeBtn")?.addEventListener("click", () => {
-  document.body.classList.toggle("light-theme");
-
-  const light = document.body.classList.contains("light-theme");
-
-  localStorage.setItem("eranna_v38_theme", light ? "light" : "dark");
-
-  $("themeBtn").textContent = light ? "☀️" : "🌙";
-});
-
-// Restore saved theme.
-if (localStorage.getItem("eranna_v38_theme") === "light") {
-  document.body.classList.add("light-theme");
-
-  if ($("themeBtn")) {
-    $("themeBtn").textContent = "☀️";
-  }
+    localStorage.setItem(
+      "eranna_v39_theme",
+      document.body.classList.contains("light-theme")
+        ? "light"
+        : "dark"
+    );
+  });
 }
 
 
 // VOICE INPUT
-const SpeechRecognition =
-  window.SpeechRecognition ||
-  window.webkitSpeechRecognition;
+const voiceBtn = $("voiceBtn");
 
-if (SpeechRecognition && $("voiceBtn")) {
-  const recognition = new SpeechRecognition();
+if (voiceBtn) {
+  const SpeechRecognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
 
-  recognition.lang = "en-IN";
-  recognition.continuous = false;
-  recognition.interimResults = false;
+  if (!SpeechRecognition) {
+    voiceBtn.title = "Voice input is not supported in this browser.";
+  } else {
+    const recognition = new SpeechRecognition();
 
-  $("voiceBtn").addEventListener("click", () => {
-    try {
-      recognition.start();
-      showStatus("Listening...");
-    } catch (error) {
-      showStatus("Voice input is already active");
-    }
-  });
+    recognition.lang = "en-IN";
+    recognition.continuous = false;
+    recognition.interimResults = false;
 
-  recognition.onresult = event => {
-    const spokenText =
-      event.results[0][0].transcript;
+    voiceBtn.addEventListener("click", () => {
+      if (isBusy) return;
 
-    if (questionInput) {
-      questionInput.value = spokenText;
-      questionInput.focus();
-    }
+      try {
+        recognition.start();
+        showStatus("Listening...");
+      } catch (error) {
+        showStatus("Voice input is already active.");
+      }
+    });
 
-    showStatus("Voice captured");
-  };
+    recognition.onresult = event => {
+      const transcript =
+        event.results[0][0].transcript;
 
-  recognition.onerror = () => {
-    showStatus("Voice input unavailable");
-  };
+      if (questionInput) {
+        questionInput.value = transcript;
+        questionInput.focus();
+      }
 
-  recognition.onend = () => {
-    if (!isBusy) showStatus("AI ready");
-  };
+      showStatus("Voice captured. Press Ask AI.");
+    };
 
-} else {
-  $("voiceBtn")?.addEventListener("click", () => {
-    showStatus("Voice input is not supported in this browser");
-  });
+    recognition.onerror = () => {
+      showStatus("Voice input unavailable.");
+    };
+
+    recognition.onend = () => {
+      if (!isBusy) showStatus("Ready");
+    };
+  }
 }
 
 
-// CLEAR CHAT
-$("clearBtn")?.addEventListener("click", () => {
+// RESTORE SAVED CHAT
+try {
+  const savedChat = JSON.parse(
+    localStorage.getItem("eranna_v39_history") || "[]"
+  );
+
+  if (Array.isArray(savedChat)) {
+    chatContext = savedChat.filter(item =>
+      item &&
+      (item.role === "user" || item.role === "assistant") &&
+      typeof item.content === "string"
+    );
+
+    chatContext.forEach(item => {
+      addMessage(item.role, item.content);
+    });
+  }
+} catch (error) {
+  console.warn("Could not restore chat:", error);
   chatContext = [];
-
-  if (chatMessages) {
-    chatMessages.innerHTML = "";
-  }
-
-  if (welcomeScreen) {
-    welcomeScreen.style.display = "";
-  }
-
-  localStorage.removeItem("eranna_v38_history");
-
-  showStatus("Chat cleared");
-});
+}
 
 
-// EXAM PREPARATION
-$("generateExamBtn")?.addEventListener("click", async () => {
-  const subject = $("examSubject")?.value.trim();
-  const topic = $("examTopic")?.value.trim();
-  const format = $("examFormat")?.value;
-
-  if (!subject || !topic) {
-    $("examResult").textContent =
-      "Enter the subject and topic first.";
-    return;
-  }
-
-  const button = $("generateExamBtn");
-
-  button.disabled = true;
-  button.textContent = "Generating...";
-
-  try {
-    const prompt = `
-Prepare engineering exam material.
-
-Subject: ${subject}
-Topic: ${topic}
-Format: ${format}
-
-Use simple English.
-Give accurate, structured answers.
-Include examples and diagrams when useful.
-`;
-
-    const answer = await generateAnswer(prompt);
-
-    $("examResult").innerHTML = formatAnswer(answer);
-
-  } catch (error) {
-    $("examResult").textContent = error.message;
-
-  } finally {
-    button.disabled = false;
-    button.textContent = "Generate";
-  }
-});
-
-
-// CODING ASSISTANT
-$("generateCodeBtn")?.addEventListener("click", async () => {
-  const language = $("codingLanguage")?.value;
-  const task = $("codingTask")?.value.trim();
-
-  if (!task) {
-    $("codingResult").textContent =
-      "Enter a programming task first.";
-    return;
-  }
-
-  const button = $("generateCodeBtn");
-
-  button.disabled = true;
-  button.textContent = "Generating...";
-
-  try {
-    const prompt = `
-Programming language: ${language}
-
-Task:
-${task}
-
-Give beginner-friendly working code.
-Explain how it works.
-Mention how to run it.
-`;
-
-    const answer = await generateAnswer(prompt);
-
-    $("codingResult").innerHTML = formatAnswer(answer);
-
-  } catch (error) {
-    $("codingResult").textContent = error.message;
-
-  } finally {
-    button.disabled = false;
-    button.textContent = "Generate Code";
-  }
-});
-
-
-// ENGINEERING CALCULATOR
-$("calculateBtn")?.addEventListener("click", () => {
-  const expression = $("calcExpression")?.value.trim();
-
-  if (!expression) {
-    $("calcResult").textContent = "Enter an expression.";
-    return;
-  }
-
-  // Accept only basic arithmetic characters.
-  if (!/^[0-9+\-*/().%\s]+$/.test(expression)) {
-    $("calcResult").textContent =
-      "Invalid expression.";
-    return;
-  }
-
-  try {
-    const result = Function(
-      `"use strict"; return (${expression})`
-    )();
-
-    $("calcResult").textContent =
-      Number.isFinite(result)
-        ? String(result)
-        : "Invalid calculation";
-
-  } catch (error) {
-    $("calcResult").textContent =
-      "Unable to calculate this expression.";
-  }
-});
-
-
-// EXPOSE PUBLIC APP FUNCTIONS
+// PUBLIC APP CONTROLS
 window.ErannaAI = {
-  version: VERSION,
+  version: ERANNA_VERSION,
   loadModel,
   generateAnswer,
   handleAsk
 };
 
-showStatus("Eranna AI V38 loaded · Model loads when needed");
+showStatus("Ready. Ask Eranna AI anything.");
 
-console.log("Eranna AI V38 fully initialized.");
+console.log("Eranna AI V39 chat controls initialized.");
+/* ==========================================
+   ERANNA AI V39
+   PART 4 OF 4 — STUDENT TOOLS
+========================================== */
+
+// SAFE TOOL OUTPUT
+function showToolResult(elementId, content) {
+  const element = $(elementId);
+  if (!element) return;
+
+  element.textContent = content;
+}
+
+
+// RUN AI TOOL PROMPTS
+async function runStudentTool(button, outputId, prompt) {
+  if (isBusy) return;
+
+  if (button) button.disabled = true;
+
+  showToolResult(outputId, "Generating answer...");
+
+  try {
+    const answer = await generateAnswer(prompt);
+    const output = $(outputId);
+
+    if (output) {
+      output.innerHTML = formatAnswer(answer);
+    }
+
+  } catch (error) {
+    showToolResult(
+      outputId,
+      "Unable to generate: " + error.message
+    );
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+
+// EXAM PREPARATION
+const generateExamBtn = $("generateExamBtn");
+
+if (generateExamBtn) {
+  generateExamBtn.addEventListener("click", () => {
+    const subject = $("examSubject")?.value.trim();
+    const topic = $("examTopic")?.value.trim();
+    const format = $("examFormat")?.value;
+
+    if (!subject || !topic) {
+      showToolResult(
+        "examResult",
+        "Please enter both subject and topic."
+      );
+      return;
+    }
+
+    const prompt = `
+Prepare engineering exam material.
+
+Subject: ${subject}
+Topic: ${topic}
+Requested format: ${format}
+
+Use simple English.
+Give accurate, well-structured answers.
+Include important points and examples.
+Include relevant formulas with SI units.
+Include a labelled SVG diagram when useful.
+Do not invent information.
+`;
+
+    runStudentTool(
+      generateExamBtn,
+      "examResult",
+      prompt
+    );
+  });
+}
+
+
+// CODING ASSISTANT
+const generateCodeBtn = $("generateCodeBtn");
+
+if (generateCodeBtn) {
+  generateCodeBtn.addEventListener("click", () => {
+    const language = $("codingLanguage")?.value;
+    const task = $("codingTask")?.value.trim();
+
+    if (!task) {
+      showToolResult(
+        "codingResult",
+        "Please describe what program you need."
+      );
+      return;
+    }
+
+    const prompt = `
+Act as a beginner-friendly programming tutor.
+
+Programming language: ${language}
+Task: ${task}
+
+Provide:
+1. Complete working code.
+2. Explanation of the logic.
+3. Step-by-step instructions.
+4. Sample input and output.
+5. Common mistakes to avoid.
+
+Use beginner-friendly language.
+Put the code in a code block.
+`;
+
+    runStudentTool(
+      generateCodeBtn,
+      "codingResult",
+      prompt
+    );
+  });
+}
+
+
+// PDF READER
+let extractedPDFText = "";
+
+const extractPdfBtn = $("extractPdfBtn");
+const summarizePdfBtn = $("summarizePdfBtn");
+
+if (extractPdfBtn) {
+  extractPdfBtn.addEventListener("click", async () => {
+    const file = $("pdfFile")?.files?.[0];
+
+    if (!file) {
+      showToolResult("pdfText", "Please select a PDF file.");
+      return;
+    }
+
+    if (file.type !== "application/pdf") {
+      showToolResult("pdfText", "Please select a valid PDF.");
+      return;
+    }
+
+    if (!window.pdfjsLib) {
+      showToolResult(
+        "pdfText",
+        "PDF reader is loading. Please refresh and try again."
+      );
+      return;
+    }
+
+    extractPdfBtn.disabled = true;
+    showToolResult("pdfText", "Reading PDF...");
+
+    try {
+      const data = await file.arrayBuffer();
+
+      const pdf = await window.pdfjsLib.getDocument({
+        data
+      }).promise;
+
+      let text = "";
+
+      for (let pageNumber = 1;
+           pageNumber <= pdf.numPages;
+           pageNumber++) {
+
+        const page = await pdf.getPage(pageNumber);
+        const content = await page.getTextContent();
+
+        const pageText = content.items
+          .map(item => item.str || "")
+          .join(" ");
+
+        text += `\n\nPAGE ${pageNumber}\n${pageText}`;
+      }
+
+      extractedPDFText = text.trim();
+
+      if (!extractedPDFText) {
+        extractedPDFText =
+          "No selectable text found. This PDF may contain scanned images.";
+      }
+
+      showToolResult("pdfText", extractedPDFText);
+
+    } catch (error) {
+      showToolResult(
+        "pdfText",
+        "Could not read this PDF: " + error.message
+      );
+    } finally {
+      extractPdfBtn.disabled = false;
+    }
+  });
+}
+
+
+if (summarizePdfBtn) {
+  summarizePdfBtn.addEventListener("click", () => {
+    if (!extractedPDFText) {
+      showToolResult(
+        "pdfText",
+        "Extract a PDF first."
+      );
+      return;
+    }
+
+    // Limit the amount of text sent to the small local model.
+    const limitedText = extractedPDFText.slice(0, 10000);
+
+    const prompt = `
+Summarize the following engineering study material.
+
+Provide:
+1. Main concepts.
+2. Important definitions.
+3. Important formulas.
+4. Key exam points.
+5. Short revision notes.
+
+Do not invent details.
+
+PDF CONTENT:
+${limitedText}
+`;
+
+    runStudentTool(
+      summarizePdfBtn,
+      "pdfText",
+      prompt
+    );
+  });
+}
+
+
+// STUDY NOTES
+const NOTES_KEY = "eranna_v39_notes";
+
+function getNotes() {
+  try {
+    const notes = JSON.parse(
+      localStorage.getItem(NOTES_KEY) || "[]"
+    );
+
+    return Array.isArray(notes) ? notes : [];
+  } catch {
+    return [];
+  }
+}
+
+
+function saveNotes(notes) {
+  localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
+}
+
+
+function renderNotes(search = "") {
+  const list = $("notesList");
+  if (!list) return;
+
+  list.innerHTML = "";
+
+  const filtered = getNotes().filter(note =>
+    `${note.title} ${note.subject} ${note.content}`
+      .toLowerCase()
+      .includes(search.toLowerCase())
+  );
+
+  if (!filtered.length) {
+    list.textContent = "No study notes found.";
+    return;
+  }
+
+  filtered.forEach(note => {
+    const card = document.createElement("div");
+    card.className = "note-card";
+
+    const heading = document.createElement("h3");
+    heading.textContent = note.title;
+
+    const subject = document.createElement("p");
+    subject.textContent = note.subject;
+
+    const content = document.createElement("p");
+    content.textContent = note.content;
+
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.textContent = "Delete";
+
+    deleteButton.addEventListener("click", () => {
+      const updated = getNotes().filter(
+        item => item.id !== note.id
+      );
+
+      saveNotes(updated);
+      renderNotes($("noteSearch")?.value || "");
+    });
+
+    card.append(heading, subject, content, deleteButton);
+    list.appendChild(card);
+  });
+}
+
+
+const saveNoteBtn = $("saveNoteBtn");
+
+if (saveNoteBtn) {
+  saveNoteBtn.addEventListener("click", () => {
+    const title = $("noteTitle")?.value.trim();
+    const subject = $("noteSubject")?.value;
+    const content = $("noteContent")?.value.trim();
+
+    if (!title || !content) {
+      showStatus("Enter a note title and content.");
+      return;
+    }
+
+    const notes = getNotes();
+
+    notes.unshift({
+      id: Date.now().toString(),
+      title,
+      subject: subject || "General",
+      content,
+      created: new Date().toISOString()
+    });
+
+    try {
+      saveNotes(notes);
+
+      $("noteTitle").value = "";
+      $("noteContent").value = "";
+
+      renderNotes();
+      showStatus("Study note saved.");
+
+    } catch (error) {
+      showStatus("Could not save note. Storage may be full.");
+    }
+  });
+}
+
+
+const noteSearch = $("noteSearch");
+
+if (noteSearch) {
+  noteSearch.addEventListener("input", () => {
+    renderNotes(noteSearch.value);
+  });
+}
+
+renderNotes();
+
+
+// SAFE ENGINEERING CALCULATOR
+function calculateExpression(expression) {
+  const tokens = expression.match(
+    /\d*\.?\d+|[()+\-*/%]/g
+  );
+
+  if (!tokens || tokens.join("") !== expression.replace(/\s/g, "")) {
+    throw new Error("Invalid calculation.");
+  }
+
+  let position = 0;
+
+  function parseExpression() {
+    let value = parseTerm();
+
+    while (
+      tokens[position] === "+" ||
+      tokens[position] === "-"
+    ) {
+      const operator = tokens[position++];
+
+      const next = parseTerm();
+
+      value = operator === "+"
+        ? value + next
+        : value - next;
+    }
+
+    return value;
+  }
+
+  function parseTerm() {
+    let value = parseFactor();
+
+    while (
+      tokens[position] === "*" ||
+      tokens[position] === "/" ||
+      tokens[position] === "%"
+    ) {
+      const operator = tokens[position++];
+      const next = parseFactor();
+
+      if (
+        (operator === "/" || operator === "%") &&
+        next === 0
+      ) {
+        throw new Error("Cannot divide by zero.");
+      }
+
+      if (operator === "*") value *= next;
+      if (operator === "/") value /= next;
+      if (operator === "%") value %= next;
+    }
+
+    return value;
+  }
+
+  function parseFactor() {
+    const token = tokens[position];
+
+    if (token === "+" || token === "-") {
+      position++;
+      const value = parseFactor();
+      return token === "-" ? -value : value;
+    }
+
+    if (token === "(") {
+      position++;
+      const value = parseExpression();
+
+      if (tokens[position] !== ")") {
+        throw new Error("Missing closing bracket.");
+      }
+
+      position++;
+      return value;
+    }
+
+    if (!token || !/^\d*\.?\d+$/.test(token)) {
+      throw new Error("Invalid number.");
+    }
+
+    position++;
+    return Number(token);
+  }
+
+  const result = parseExpression();
+
+  if (position !== tokens.length || !Number.isFinite(result)) {
+    throw new Error("Invalid calculation.");
+  }
+
+  return Number(result.toPrecision(12));
+}
+
+
+const calcExpression = $("calcExpression");
+const calculateBtn = $("calculateBtn");
+
+if (calculateBtn) {
+  calculateBtn.addEventListener("click", () => {
+    try {
+      const result = calculateExpression(
+        calcExpression?.value || ""
+      );
+
+      if (calcExpression) {
+        calcExpression.value = String(result);
+      }
+
+      showStatus("Calculation complete.");
+
+    } catch (error) {
+      showStatus(error.message);
+    }
+  });
+}
+
+
+// FINAL INITIALIZATION
+console.log("Eranna AI V39 student tools initialized.");
+showStatus("Eranna AI V39 ready.");
